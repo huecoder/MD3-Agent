@@ -76,6 +76,7 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.roundedfilled.Stop
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.attachments.Attachment
+import dev.huecoder.md3agent.skills.Skill
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import dev.huecoder.md3agent.ui.haptics.rememberHaptics
 import dev.huecoder.md3agent.voice.DictationState
@@ -105,8 +106,10 @@ fun ChatInput(
     focusRequester: FocusRequester = remember { FocusRequester() },
     onLetterTyped: (Offset) -> Unit = {},
     steerable: Boolean = false,
+    skills: List<Skill> = emptyList(),
 ) {
     val haptics = rememberHaptics()
+    val slashMatches = SlashCommands.matches(text, skills)
     val dictationState = dictation?.state ?: DictationState.Idle
     val isDictating = dictationState != DictationState.Idle
     val steering = steerable && isStreaming && canSend && !isDictating
@@ -187,6 +190,7 @@ fun ChatInput(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(COMPOSER_INSET).animateContentSize()) {
+            if (slashMatches.isNotEmpty()) SlashSuggestions(slashMatches, onPick = { onTextChange(SlashCommands.insertion(it)) })
             if (attachments.isNotEmpty() || isImporting) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 4.dp)) {
                     AttachmentStrip(attachments, onRemove = onRemoveAttachment, modifier = Modifier.weight(1f, fill = false))

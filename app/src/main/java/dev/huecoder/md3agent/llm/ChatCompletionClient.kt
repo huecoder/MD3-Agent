@@ -1,6 +1,7 @@
 package dev.huecoder.md3agent.llm
 
 import dev.huecoder.md3agent.data.settings.ProviderProfile
+import dev.huecoder.md3agent.llm.auth.ProviderAuthorizer
 import dev.huecoder.md3agent.llm.wire.ChatRequest
 import dev.huecoder.md3agent.llm.wire.ChatStream
 import dev.huecoder.md3agent.llm.wire.ChatWire
@@ -25,6 +26,7 @@ import java.io.IOException
 class ChatCompletionClient(
     private val httpClients: HttpClientProvider,
     private val diagnostics: StreamDiagnostics = NoStreamDiagnostics,
+    private val authorizer: ProviderAuthorizer = ProviderAuthorizer.None,
 ) {
     fun stream(
         provider: ProviderProfile,
@@ -34,7 +36,7 @@ class ChatCompletionClient(
         options: CompletionOptions = CompletionOptions(),
     ): Flow<CompletionEvent> = flow {
         val wire = ChatWire.of(provider.format)
-        val request = wire.request(ProviderEndpoint(provider), ChatRequest(model, turns, tools, options))
+        val request = wire.request(ProviderEndpoint(authorizer.authorize(provider)), ChatRequest(model, turns, tools, options))
         val call = httpClients.current().newCall(request)
         val trace = StreamTrace()
         try {

@@ -46,6 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +62,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import dev.huecoder.md3agent.data.memory.MemoryStore
+import dev.huecoder.md3agent.skills.Skill
+import dev.huecoder.md3agent.skills.SkillStore
+import dev.huecoder.md3agent.tools.UseSkillTool
 
 class ConversationRunner(
     private val chats: ChatRepository,
@@ -74,8 +78,10 @@ class ConversationRunner(
     private val catalog: ModelCatalog,
     private val generatedImages: GeneratedImages,
     private val memories: MemoryStore,
+    private val skills: SkillStore,
     private val scope: CoroutineScope,
     private val gate: ToolGate = ToolGate.Open,
+    private val incognito: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val jobs = ConcurrentHashMap<String, Job>()
@@ -109,8 +115,14 @@ class ConversationRunner(
     }
 
     suspend fun send(chatId: String, text: String, attached: List<Attachment>, screenNote: String? = null) {
-        chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(screenNote))
+        chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(withSkillNote(text, screenNote)))
         launchReply(chatId)
+    }
+
+    private suspend fun withSkillNote(text: String, screenNote: String?): String? {
+        val invoked = skills.invoked(text)?.takeIf { tools.permission(UseSkillTool.NAME, settings.current().tools) != ToolPermission.OFF }
+        val note = invoked?.let { "The user invoked the skill \"${it.name}\" with a slash command. Call use_skill with this name first and follow its instructions." }
+        return listOfNotNull(screenNote, note).joinToString("\n").ifEmpty { null }
     }
 
     suspend fun edit(chatId: String, messageId: String, text: String, added: List<Attachment>) {
@@ -130,6 +142,10 @@ class ConversationRunner(
 
     fun cancel(chatId: String) {
         jobs.remove(chatId)?.cancel()
+    }
+
+    suspend fun cancelAndWait(chatId: String) {
+        jobs.remove(chatId)?.cancelAndJoin()
     }
 
     fun cancelAll() {
@@ -185,7 +201,7 @@ class ConversationRunner(
     }
 
     private fun labelLater(chatId: String, model: ResolvedModel, current: AppSettings) {
-        if (current.chat.autoTitle) scope.launch { titler.labelIfNeeded(chatId, model) }
+        if (!incognito && current.chat.autoTitle) scope.launch { titler.labelIfNeeded(chatId, model) }
     }
 
     private suspend fun streamRound(
@@ -273,8 +289,11 @@ class ConversationRunner(
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
             attachments.contentFor(attachment)?.let { contents[attachment.id] = it }
         }
-        return TurnAssembler.assemble(systemPrompt.render(agent, tools.promptNotes(toolSettings), if (gate.privateContextAllowed()) memories.instant() else emptyList()), history, contents, continuing)
+        return TurnAssembler.assemble(systemPrompt.render(agent, tools.promptNotes(toolSettings), if (gate.privateContextAllowed()) memories.instant() else emptyList(), activeSkills(toolSettings)), history, contents, continuing)
     }
+
+    private fun activeSkills(toolSettings: ToolSettings): List<Skill> =
+        if (tools.permission(UseSkillTool.NAME, toolSettings) == ToolPermission.OFF) emptyList() else skills.enabled()
 
     private suspend fun resolveModel(chatId: String, current: AppSettings): ResolvedModel? {
         val chat = chats.chat(chatId)

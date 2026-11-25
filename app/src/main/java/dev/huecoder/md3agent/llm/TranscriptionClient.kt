@@ -27,7 +27,7 @@ class TranscriptionClient(private val httpClients: HttpClientProvider) {
 
     suspend fun transcribe(provider: ProviderProfile, model: String, language: String, audio: File, mimeType: String): String =
         when (provider.format) {
-            ApiFormat.OPENAI -> openAi(provider, model, language, audio, mimeType)
+            ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> openAi(provider, model, language, audio, mimeType)
             ApiFormat.GEMINI -> gemini(provider, model, language, audio, mimeType)
             ApiFormat.ELEVENLABS -> elevenLabs(provider, model, language, audio, mimeType)
             ApiFormat.ANTHROPIC -> throw ProviderException.InvalidConfiguration("Anthropic has no speech recognition API")

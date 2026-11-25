@@ -23,9 +23,10 @@ import dev.huecoder.md3agent.ui.components.appViewModel
 
 @Composable
 fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
-    val viewModel = appViewModel(key = "provider-$providerId") { ProviderEditorViewModel(providerId, it.settings, it.modelCatalog, it.applicationScope) }
+    val viewModel = appViewModel(key = "provider-$providerId") { ProviderEditorViewModel(providerId, it.settings, it.modelCatalog, it.applicationScope, it.chatGptAuth) }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
+    val signIn by viewModel.signIn.collectAsStateWithLifecycle()
     var headersOpen by rememberSaveable { mutableStateOf(false) }
 
     SettingsScaffold(
@@ -50,7 +51,21 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                         hint = stringResource(R.string.provider_format_hint),
                         onSelect = { format -> viewModel.edit { it.withFormat(format) } },
                         shape = shape,
+                        subscription = current.subscription,
+                        onSubscription = { viewModel.edit { it.withSubscription() } },
                     )
+                }
+                if (current.subscription) {
+                    card { shape ->
+                        ChatGptSignInCard(
+                            auth = current.chatGptAuth,
+                            state = signIn,
+                            onSignIn = viewModel::startSignIn,
+                            onCancel = viewModel::cancelSignIn,
+                            onSignOut = viewModel::signOut,
+                            shape = shape,
+                        )
+                    }
                 }
                 card { shape ->
                     EndpointCard(
@@ -63,6 +78,7 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                         apiKey = current.apiKey,
                         onApiKey = { value -> viewModel.edit { it.copy(apiKey = value) } },
                         shape = shape,
+                        showEndpoint = !current.subscription,
                     )
                 }
             }

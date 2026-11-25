@@ -35,7 +35,7 @@ fun <T> OptionDropdown(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
-            shape = MaterialTheme.shapes.medium,
+            shape = MaterialTheme.shapes.small,
             singleLine = true,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),

@@ -60,6 +60,7 @@ import dev.huecoder.md3agent.data.settings.AssistantGlow
 import dev.huecoder.md3agent.data.settings.AssistantLayout
 import dev.huecoder.md3agent.data.settings.InvokeInput
 import dev.huecoder.md3agent.feature.chat.ChatInput
+import dev.huecoder.md3agent.feature.chat.rememberSlashSkills
 import dev.huecoder.md3agent.feature.chat.ChatViewModel
 import dev.huecoder.md3agent.feature.chat.MessageList
 import dev.huecoder.md3agent.feature.chat.PromptPanel
@@ -228,6 +229,7 @@ fun AssistantOverlay(
                 } else {
                     ChatInput(
                         text = input,
+                        skills = rememberSlashSkills(),
                         onTextChange = { input = it },
                         isStreaming = state.isStreaming,
                         canSend = state.canSend(input),

@@ -13,6 +13,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Attach_file
 import com.composables.icons.materialsymbols.rounded.Auto_awesome
 import com.composables.icons.materialsymbols.rounded.Autorenew
+import com.composables.icons.materialsymbols.rounded.Visibility_off
 import com.composables.icons.materialsymbols.rounded.Data_usage
 import com.composables.icons.materialsymbols.rounded.Numbers
 import com.composables.icons.materialsymbols.rounded.Pie_chart
@@ -101,6 +102,16 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                         summary = stringResource(R.string.chat_settings_auto_retry_summary),
                         checked = current.chat.autoRetry,
                         onCheckedChange = { value -> viewModel.updateChat { it.copy(autoRetry = value) } },
+                        shape = shape,
+                    )
+                }
+                card { shape ->
+                    SwitchCard(
+                        icon = MaterialSymbols.Rounded.Visibility_off,
+                        title = stringResource(R.string.chat_settings_block_screenshots),
+                        summary = stringResource(R.string.chat_settings_block_screenshots_summary),
+                        checked = current.chat.blockIncognitoScreenshots,
+                        onCheckedChange = { value -> viewModel.updateChat { it.copy(blockIncognitoScreenshots = value) } },
                         shape = shape,
                     )
                 }

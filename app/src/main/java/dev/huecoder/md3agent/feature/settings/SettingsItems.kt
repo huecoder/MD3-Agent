@@ -23,6 +23,7 @@ val SETTINGS_ITEMS: List<SettingsItem> = listOf(
     SettingsItem(SettingsPage.CHAT, R.string.chat_settings_show_context, R.string.chat_settings_section_replies),
     SettingsItem(SettingsPage.CHAT, R.string.chat_settings_auto_title, R.string.chat_settings_section_replies),
     SettingsItem(SettingsPage.CHAT, R.string.chat_settings_auto_retry, R.string.chat_settings_section_replies),
+    SettingsItem(SettingsPage.CHAT, R.string.chat_settings_block_screenshots, R.string.chat_settings_section_replies),
     SettingsItem(SettingsPage.CHAT, R.string.chat_settings_attach_menu, R.string.chat_settings_section_input),
     SettingsItem(SettingsPage.CHAT, R.string.chat_settings_section_typing),
 

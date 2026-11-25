@@ -1,7 +1,10 @@
 package dev.huecoder.md3agent.feature.chat
 
 import android.Manifest
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
@@ -86,7 +89,14 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit, focusMessageId: String? = null) {
-    val viewModel = appViewModel(key = "chat-$chatId") { ChatViewModel(chatId, focusMessageId, it.chats, it.conversations, it.attachments, it.approvals, it.prompts, it.settings, it.modelCatalog, it.applicationScope, it::newSpeechSynthesizer) }
+    var incognito by rememberSaveable { mutableStateOf(false) }
+    val viewModel = appViewModel(key = "chat-$chatId-$incognito") { container ->
+        val space = container.chatSpace(incognito)
+        ChatViewModel(
+            chatId, focusMessageId, space.chats, space.runner, space.attachments, container.approvals, container.prompts, container.settings,
+            container.modelCatalog, container.applicationScope, container::newSpeechSynthesizer, incognito = incognito,
+        )
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val error by viewModel.errors.collectAsStateWithLifecycle()
     val speechError by viewModel.speechError.collectAsStateWithLifecycle()
@@ -160,6 +170,19 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
         if (attachMenu.isOpen) attachMenu.slide.release()
     }
     BackHandler(enabled = editingId != null && !attachMenu.isOpen) { finishEdit() }
+    var confirmingLeave by rememberSaveable { mutableStateOf(false) }
+    val needsLeaveConfirmation = state.incognito && hasMessages
+    val leave = { if (needsLeaveConfirmation) confirmingLeave = true else onBack() }
+    BackHandler(enabled = needsLeaveConfirmation && editingId == null && !attachMenu.isOpen) { confirmingLeave = true }
+    if (confirmingLeave) {
+        IncognitoLeaveDialog(onConfirm = { confirmingLeave = false; onBack() }, onDismiss = { confirmingLeave = false })
+    }
+    val activity = LocalActivity.current
+    val screenProtected = state.incognito && state.blockScreenshots
+    DisposableEffect(screenProtected) {
+        if (screenProtected) activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { if (screenProtected) activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    }
     val dictationModel = appViewModel(key = "dictation-$chatId") { DictationViewModel(it.newVoiceRecorder(), it.transcriptions, it.settings) }
     val askMicrophone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) dictationModel.start() else dictationModel.fail(UiText.Resource(R.string.dictation_error_microphone_denied))
@@ -206,13 +229,14 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                     ChatTopBar(
                         title = state.title.asString(),
                         state = state,
-                        onBack = onBack,
+                        onBack = leave,
                         onPickModel = { pickingModel = true },
                         onOpenContext = { showingContext = true },
                         onRename = viewModel::rename,
-                        onDelete = { viewModel.delete(); onBack() },
+                        onDelete = { if (state.incognito) onBack() else { viewModel.delete(); onBack() } },
                         onLookChange = viewModel::setLook,
                         modifier = barModifier,
+                        onToggleIncognito = { incognito = !incognito }.takeIf { chatId == null && !state.isStarted },
                     )
                 }
                 Scaffold(
@@ -242,7 +266,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                 sendEntrance = sendEntrance,
                                 onEdit = startEdit.takeUnless { state.isStreaming },
                                 onSelectVersion = selectVersion.takeUnless { state.isStreaming },
-                                onFork = { reply -> viewModel.fork(reply, forkTitle, onOpenChat) },
+                                onFork = { reply: ChatItem.Reply -> viewModel.fork(reply, forkTitle, onOpenChat) }.takeUnless { state.incognito },
                             )
                         }
                         if (isEmpty || handoff.isActive) {
@@ -253,6 +277,15 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                 listeningLevel = dictation.listeningLevel(),
                                 knockout = knockout,
                                 handoff = handoff,
+                            )
+                        }
+                        if (isEmpty && state.incognito) {
+                            Text(
+                                stringResource(R.string.incognito_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 32.dp, end = 32.dp, bottom = composerHeight + COMPOSER_GAP),
                             )
                         }
                         val composerModifier = Modifier
@@ -270,6 +303,7 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                 if (editingId != null) EditBanner(onCancel = finishEdit)
                                 ChatInput(
                                     text = input,
+                                    skills = rememberSlashSkills(),
                                     onTextChange = updateInput,
                                     isStreaming = state.isStreaming,
                                     canSend = state.canSend(input),

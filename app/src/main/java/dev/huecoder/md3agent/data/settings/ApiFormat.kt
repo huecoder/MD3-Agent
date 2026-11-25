@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class ApiFormat(val defaultBaseUrl: String) {
     OPENAI("https://api.openai.com/v1"),
+    OPENAI_RESPONSES("https://api.openai.com/v1"),
     ANTHROPIC("https://api.anthropic.com/v1"),
     GEMINI("https://generativelanguage.googleapis.com/v1beta"),
     ELEVENLABS("https://api.elevenlabs.io/v1"),
@@ -12,7 +13,7 @@ enum class ApiFormat(val defaultBaseUrl: String) {
 
     val hasChat: Boolean get() = this != ELEVENLABS
 
-    val hasVoice: Boolean get() = this != ANTHROPIC
+    val hasVoice: Boolean get() = this != ANTHROPIC && this != OPENAI_RESPONSES
 
     fun adoptBaseUrl(current: String): String = if (current.isBlank() || isDefaultBaseUrl(current)) defaultBaseUrl else current
 

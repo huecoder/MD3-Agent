@@ -11,6 +11,7 @@ data class ProviderProfile(
     val apiKey: String = "",
     val extraHeaders: List<HeaderEntry> = emptyList(),
     val format: ApiFormat = ApiFormat.OPENAI,
+    val chatGptAuth: ChatGptAuth? = null,
 )
 
 @Serializable

@@ -16,6 +16,7 @@ import com.composables.icons.materialsymbols.rounded.Folder_open
 import com.composables.icons.materialsymbols.rounded.Hub
 import com.composables.icons.materialsymbols.rounded.Perm_media
 import com.composables.icons.materialsymbols.rounded.Language
+import com.composables.icons.materialsymbols.rounded.Menu_book
 import com.composables.icons.materialsymbols.rounded.Partly_cloudy_day
 import com.composables.icons.materialsymbols.rounded.Quiz
 import com.composables.icons.materialsymbols.rounded.Screenshot_monitor
@@ -68,6 +69,7 @@ import dev.huecoder.md3agent.tools.system.RunPythonTool
 import dev.huecoder.md3agent.tools.weather.WeatherTool
 import dev.huecoder.md3agent.tools.web.ReadWebpageTool
 import dev.huecoder.md3agent.tools.web.WebSearchTool
+import dev.huecoder.md3agent.tools.UseSkillTool
 import dev.huecoder.md3agent.ui.text.UiText
 
 enum class ToolCategory(@StringRes val title: Int) {
@@ -96,6 +98,7 @@ data class ToolInfo(val icon: ImageVector, val title: UiText, val summary: UiTex
 
 object ToolCatalog {
     private val known = mapOf(
+        UseSkillTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Menu_book, R.string.tools_use_skill_title, R.string.tools_use_skill_summary),
         AskUserTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Quiz, R.string.tools_ask_user_title, R.string.tools_ask_user_summary),
         MemorySaveTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Bookmark_add, R.string.tools_memory_save_title, R.string.tools_memory_save_summary),
         MemoryUpdateTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Edit_note, R.string.tools_memory_update_title, R.string.tools_memory_update_summary),

@@ -1099,4 +1099,45 @@
     <string name="callout_quote">Quote</string>
     <string name="callout_summary">Summary</string>
     <string name="details_default_summary">Details</string>
+    <string name="chatgpt_sign_in_title">Sign in with ChatGPT</string>
+    <string name="chatgpt_sign_in_summary">Use your ChatGPT plan instead of an API key</string>
+    <string name="chatgpt_signed_in">Signed in</string>
+    <string name="chatgpt_sign_out">Sign out</string>
+    <string name="chatgpt_code_hint">Enter this code on the page</string>
+    <string name="chatgpt_open_page">Open page</string>
+    <string name="chatgpt_cancel">Cancel</string>
+    <string name="chatgpt_sign_in_failed">Could not sign in</string>
+    <string name="api_format_openai_responses" translatable="false">OpenAI Responses</string>
+    <string name="api_format_chatgpt_subscription" translatable="false">ChatGPT subscription</string>
+    <string name="settings_skills">Skills</string>
+    <string name="settings_skills_summary">Instructions the assistant loads when needed</string>
+    <string name="tools_use_skill_title">Use skills</string>
+    <string name="tools_use_skill_summary">Loads skill instructions when a request matches</string>
+    <string name="skills_installed_header">Installed</string>
+    <string name="skills_empty">No skills yet</string>
+    <string name="skills_delete">Delete skill</string>
+    <string name="skills_install_header">Install</string>
+    <string name="skills_link_label">GitHub link, file link or owner/repo</string>
+    <string name="skills_install_button">Install</string>
+    <string name="skills_from_file">From a file</string>
+    <string name="skills_from_file_summary">SKILL.md or a zip archive</string>
+    <string name="skills_search_header">Find on skills.sh</string>
+    <string name="skills_search_label">Search skills</string>
+    <string name="skills_search_button">Search</string>
+    <string name="skills_search_empty">Nothing found</string>
+    <string name="skills_hit_summary">%1$s · %2$d installs</string>
+    <string name="skills_installed">Installed: %1$s</string>
+    <string name="skills_error_link">This link is not supported</string>
+    <string name="skills_error_download">Could not download it</string>
+    <string name="skills_error_large">The file is too large</string>
+    <string name="skills_error_none">No skill found there</string>
+    <string name="skills_error_search">Search failed</string>
+    <string name="incognito_toggle">Incognito chat</string>
+    <string name="incognito_title">Incognito</string>
+    <string name="incognito_hint">Incognito: nothing is saved, the chat is deleted when you leave. The model provider still receives your messages</string>
+    <string name="incognito_leave_title">Leave incognito chat?</string>
+    <string name="incognito_leave_body">This chat is not saved. If you leave, it is deleted for good</string>
+    <string name="incognito_leave_confirm">Delete and leave</string>
+    <string name="chat_settings_block_screenshots">Block screenshots in incognito</string>
+    <string name="chat_settings_block_screenshots_summary">Hides incognito chats from screenshots, screen recording and recent apps</string>
 </resources>

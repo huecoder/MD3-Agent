@@ -111,7 +111,7 @@ class ProviderSpeechSynthesizer(
     override suspend fun prepare(text: String): PreparedSpeech = when (provider.format) {
         ApiFormat.GEMINI -> gemini(text)
         ApiFormat.ELEVENLABS -> elevenLabs(text)
-        ApiFormat.OPENAI -> openAi(text)
+        ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> openAi(text)
         ApiFormat.ANTHROPIC -> throw ProviderException.InvalidConfiguration("Anthropic has no speech API")
     }
 

@@ -56,8 +56,8 @@ sealed interface AttachmentContent {
 
 class AttachmentTooLargeException(val limitMb: Int) : IOException("Attachment is larger than $limitMb MB")
 
-class AttachmentStore(private val context: Context) {
-    val directory: File get() = File(context.filesDir, DIRECTORY).apply { mkdirs() }
+class AttachmentStore(private val context: Context, private val root: File = context.filesDir) {
+    val directory: File get() = File(root, DIRECTORY).apply { mkdirs() }
 
     suspend fun import(uri: Uri): Attachment = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver

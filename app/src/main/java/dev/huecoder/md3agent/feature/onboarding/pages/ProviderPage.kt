@@ -210,6 +210,7 @@ private fun android.content.Context.openUrl(url: String) {
 private val ApiFormat.nameRes: Int
     get() = when (this) {
         ApiFormat.OPENAI -> R.string.api_format_openai
+        ApiFormat.OPENAI_RESPONSES -> R.string.api_format_openai_responses
         ApiFormat.ANTHROPIC -> R.string.api_format_anthropic
         ApiFormat.GEMINI -> R.string.api_format_gemini
         ApiFormat.ELEVENLABS -> R.string.api_format_elevenlabs
@@ -217,7 +218,7 @@ private val ApiFormat.nameRes: Int
 
 private val ApiFormat.keyPageUrl: String
     get() = when (this) {
-        ApiFormat.OPENAI -> "https://platform.openai.com/api-keys"
+        ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> "https://platform.openai.com/api-keys"
         ApiFormat.ANTHROPIC -> "https://platform.claude.com/settings/keys"
         ApiFormat.GEMINI -> "https://aistudio.google.com/apikey"
         ApiFormat.ELEVENLABS -> "https://elevenlabs.io/app/settings/api-keys"

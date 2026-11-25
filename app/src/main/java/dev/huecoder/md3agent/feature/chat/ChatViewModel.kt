@@ -80,6 +80,8 @@ data class ChatUiState(
     val isImporting: Boolean = false,
     val look: ChatLook = ChatLook.Default,
     val focusItemId: String? = null,
+    val incognito: Boolean = false,
+    val blockScreenshots: Boolean = false,
 ) {
     val isStarted: Boolean get() = chatId != null
 
@@ -106,6 +108,7 @@ class ChatViewModel(
     private val appScope: CoroutineScope,
     synthesizers: (VoiceSettings, AgentProfile) -> SpeechSynthesizer,
     private val screenNote: () -> String? = { null },
+    private val incognito: Boolean = false,
 ) : ViewModel() {
     private val chatId = MutableStateFlow(initialChatId)
     private val pendingFocus = MutableStateFlow(focusMessageId)
@@ -149,7 +152,7 @@ class ChatViewModel(
                 }
             }
         }
-        .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0) }
+        .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0, incognito = incognito) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState(chatId = initialChatId))
 
     init {
@@ -242,6 +245,7 @@ class ChatViewModel(
     }
 
     fun delete() {
+        if (incognito) return
         val id = chatId.value ?: return
         runner.cancel(id)
         appScope.launch { chats.trash(setOf(id)) }
@@ -265,6 +269,7 @@ class ChatViewModel(
         header = chat.header,
         contextDisplay = chat.contextDisplay,
         typing = chat.typing,
+        blockScreenshots = chat.blockIncognitoScreenshots,
     )
 
     private suspend fun ChatUiState.withSelection(selection: ModelSelection?, chat: ChatSettings): ChatUiState {
@@ -386,6 +391,19 @@ class ChatViewModel(
 
     override fun onCleared() {
         speaker.stop()
+        if (incognito) discardIncognito()
+    }
+
+    private fun discardIncognito() {
+        val id = chatId.value
+        val unsent = pending.value.items
+        appScope.launch {
+            if (id != null) {
+                runner.cancelAndWait(id)
+                chats.deleteForever(setOf(id))
+            }
+            attachments.delete(unsent)
+        }
     }
 
     private data class PendingAttachments(val items: List<Attachment> = emptyList(), val importing: Int = 0)
