@@ -90,9 +90,9 @@
     <plurals name="settings_reminders_upcoming">
         <item quantity="other">%d akan datang</item>
     </plurals>
-    <string name="reminders_hint">Asisten membuatnya saat kamu memintanya mengingatkan sesuatu. Di waktu yang tepat kamu menerima notifikasi, ketuk untuk membuka obrolan asalnya.</string>
-    <string name="reminders_notifications_off">Notifikasi untuk aplikasi ini mati, jadi pengingat tidak akan muncul. Izinkan di Akses dan izin.</string>
-    <string name="reminders_empty">Belum ada pengingat. Coba minta asisten mengingatkanmu tentang sesuatu satu jam lagi.</string>
+    <string name="reminders_hint">Dibuat asisten saat kamu memintanya.</string>
+    <string name="reminders_notifications_off">Notifikasi mati. Izinkan di Akses dan izin.</string>
+    <string name="reminders_empty">Belum ada pengingat</string>
     <string name="reminders_cancel">Batalkan pengingat</string>
     <string name="tools_category_system">Sistem</string>
     <string name="tools_category_other">Lainnya</string>
@@ -410,6 +410,7 @@
     <string name="mcp_server_title">Server MCP</string>
     <string name="mcp_server_title_new">Server MCP baru</string>
     <string name="mcp_server_delete">Hapus server</string>
+    <string name="mcp_server_delete_confirm">Hapus server ini?</string>
     <string name="mcp_server_name">Nama</string>
     <string name="mcp_server_url">URL server</string>
     <string name="mcp_server_url_hint">Endpoint Streamable HTTP, biasanya diakhiri dengan /mcp</string>
@@ -477,26 +478,26 @@
     <string name="notifications_approvals">Tempat bertanya</string>
     <string name="notifications_approvals_notification">Notifikasi</string>
     <string name="notifications_approvals_overlay">Di atas aplikasi lain</string>
-    <string name="notifications_approvals_notification_hint">Tombol Izinkan, Tolak, dan Selalu langsung di notifikasi. Alat yang menjalankan perintah, menulis file, atau mengendalikan ponsel meminta kamu membuka kunci ponsel dulu.</string>
-    <string name="notifications_approvals_overlay_hint">Panel yang sama seperti saat kendali ponsel, digambar di atas aplikasi lain. Kendali ponsel harus aktif; saat nonaktif atau ponsel terkunci, tombol notifikasi yang dipakai.</string>
+    <string name="notifications_approvals_notification_hint">Tombol langsung di notifikasi. Alat berisiko meminta buka kunci dulu.</string>
+    <string name="notifications_approvals_overlay_hint">Panel kontrol ponsel di atas aplikasi lain. Perlu kontrol ponsel aktif.</string>
     <string name="notifications_section_live">Status langsung</string>
     <string name="notifications_live">Status langsung</string>
-    <string name="notifications_live_summary">Label berisi waktu atau token di bilah status dan langkah terbaru di notifikasi. Android 16 ke atas.</string>
+    <string name="notifications_live_summary">Label di bilah status dan langkah terbaru. Android 16+.</string>
     <string name="notifications_live_unavailable">Perlu Android 16 atau lebih baru</string>
     <string name="notifications_live_blocked">Pembaruan langsung dimatikan untuk aplikasi ini di pengaturan sistem</string>
     <string name="notifications_chip">Isi label</string>
     <string name="notifications_chip_time">Waktu</string>
     <string name="notifications_chip_tokens">Token</string>
     <string name="notifications_chip_both">Waktu dan token</string>
-    <string name="notifications_chip_hint">Token diperkirakan selagi balasan mengalir, jumlah pastinya datang di akhir. Ketuk label untuk melihat langkah-langkahnya.</string>
+    <string name="notifications_chip_hint">Token hanya perkiraan sampai balasan selesai.</string>
     <string name="notifications_section_lock">Layar kunci</string>
     <string name="notifications_lock">Yang ditampilkan layar kunci</string>
     <string name="notifications_lock_everything">Semuanya</string>
     <string name="notifications_lock_status">Hanya status</string>
     <string name="notifications_lock_nothing">Tidak ada</string>
-    <string name="notifications_lock_everything_hint">Pertanyaan, detail alat, dan langkah terbaru terlihat tanpa membuka kunci.</string>
-    <string name="notifications_lock_status_hint">Hanya menunjukkan asisten sedang bekerja atau menunggu, tanpa nama obrolan dan tanpa detail.</string>
-    <string name="notifications_lock_nothing_hint">Tidak ada notifikasi asisten di layar kunci.</string>
+    <string name="notifications_lock_everything_hint">Pertanyaan dan langkah terlihat tanpa membuka kunci.</string>
+    <string name="notifications_lock_status_hint">Hanya menunjukkan asisten sedang bekerja.</string>
+    <string name="notifications_lock_nothing_hint">Tidak ada apa pun di layar kunci.</string>
     <string name="chip_unit_second">d</string>
     <string name="chip_unit_minute">m</string>
     <string name="chip_unit_hour">j</string>
@@ -515,7 +516,7 @@
     <string name="notification_question_reply">Jawabanmu</string>
     <string name="notifications_section_results">Saat pekerjaan selesai</string>
     <string name="notifications_done">Tugas selesai</string>
-    <string name="notifications_done_summary">Notifikasi berisi nama obrolan dan awal balasan saat selesai ketika aplikasi ditutup. Balasan yang terputus juga dilaporkan.</string>
+    <string name="notifications_done_summary">Memberi tahu saat balasan selesai di latar belakang.</string>
     <plurals name="notification_work_title">
         <item quantity="other">Mengerjakan %1$d obrolan</item>
     </plurals>

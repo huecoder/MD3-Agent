@@ -90,9 +90,9 @@
     <plurals name="settings_reminders_upcoming">
         <item quantity="other">%d sắp tới</item>
     </plurals>
-    <string name="reminders_hint">Trợ lý đặt chúng khi bạn nhờ nhắc việc gì đó. Đến đúng lúc bạn sẽ nhận được thông báo, chạm vào sẽ mở cuộc trò chuyện đã tạo ra nó.</string>
-    <string name="reminders_notifications_off">Thông báo của ứng dụng đang tắt nên lời nhắc sẽ không hiện. Hãy cho phép trong Quyền truy cập và quyền.</string>
-    <string name="reminders_empty">Chưa có lời nhắc nào. Thử nhờ trợ lý nhắc bạn việc gì đó sau một giờ nữa.</string>
+    <string name="reminders_hint">Trợ lý đặt khi bạn nhờ.</string>
+    <string name="reminders_notifications_off">Thông báo đang tắt. Hãy cho phép trong Quyền truy cập và quyền.</string>
+    <string name="reminders_empty">Chưa có lời nhắc nào</string>
     <string name="reminders_cancel">Hủy lời nhắc</string>
     <string name="tools_category_system">Hệ thống</string>
     <string name="tools_category_other">Khác</string>
@@ -410,6 +410,7 @@
     <string name="mcp_server_title">Máy chủ MCP</string>
     <string name="mcp_server_title_new">Máy chủ MCP mới</string>
     <string name="mcp_server_delete">Xóa máy chủ</string>
+    <string name="mcp_server_delete_confirm">Xóa máy chủ này?</string>
     <string name="mcp_server_name">Tên</string>
     <string name="mcp_server_url">URL máy chủ</string>
     <string name="mcp_server_url_hint">Endpoint Streamable HTTP, thường kết thúc bằng /mcp</string>
@@ -477,26 +478,26 @@
     <string name="notifications_approvals">Hỏi ở đâu</string>
     <string name="notifications_approvals_notification">Thông báo</string>
     <string name="notifications_approvals_overlay">Trên ứng dụng khác</string>
-    <string name="notifications_approvals_notification_hint">Các nút Cho phép, Từ chối và Luôn luôn ngay trong thông báo. Công cụ chạy lệnh, ghi tệp hoặc điều khiển điện thoại sẽ yêu cầu mở khóa điện thoại trước.</string>
-    <string name="notifications_approvals_overlay_hint">Cùng bảng điều khiển như khi điều khiển điện thoại, hiển thị trên các ứng dụng khác. Cần bật điều khiển điện thoại; khi tắt hoặc điện thoại đang khóa, sẽ dùng các nút trong thông báo.</string>
+    <string name="notifications_approvals_notification_hint">Các nút ngay trong thông báo. Công cụ rủi ro yêu cầu mở khóa trước.</string>
+    <string name="notifications_approvals_overlay_hint">Bảng điều khiển điện thoại hiện trên các ứng dụng khác. Cần bật điều khiển điện thoại.</string>
     <string name="notifications_section_live">Trạng thái trực tiếp</string>
     <string name="notifications_live">Trạng thái trực tiếp</string>
-    <string name="notifications_live_summary">Một thẻ nhỏ hiện thời gian hoặc token trên thanh trạng thái và các bước gần nhất trong thông báo. Android 16 trở lên.</string>
+    <string name="notifications_live_summary">Thẻ nhỏ ở thanh trạng thái và các bước mới nhất. Android 16+.</string>
     <string name="notifications_live_unavailable">Cần Android 16 trở lên</string>
     <string name="notifications_live_blocked">Cập nhật trực tiếp đã bị tắt cho ứng dụng này trong cài đặt hệ thống</string>
     <string name="notifications_chip">Nội dung thẻ nhỏ</string>
     <string name="notifications_chip_time">Thời gian</string>
     <string name="notifications_chip_tokens">Token</string>
     <string name="notifications_chip_both">Thời gian và token</string>
-    <string name="notifications_chip_hint">Token được ước tính khi phản hồi đang truyền về, số chính xác có khi kết thúc. Chạm vào thẻ nhỏ để xem các bước.</string>
+    <string name="notifications_chip_hint">Token chỉ là ước tính cho đến khi phản hồi kết thúc.</string>
     <string name="notifications_section_lock">Màn hình khóa</string>
     <string name="notifications_lock">Màn hình khóa hiển thị gì</string>
     <string name="notifications_lock_everything">Tất cả</string>
     <string name="notifications_lock_status">Chỉ trạng thái</string>
     <string name="notifications_lock_nothing">Không gì cả</string>
-    <string name="notifications_lock_everything_hint">Câu hỏi, chi tiết công cụ và các bước gần nhất hiển thị mà không cần mở khóa.</string>
-    <string name="notifications_lock_status_hint">Chỉ cho biết trợ lý đang làm việc hoặc đang chờ, không có tên cuộc trò chuyện và không có chi tiết.</string>
-    <string name="notifications_lock_nothing_hint">Không có thông báo nào của trợ lý trên màn hình khóa.</string>
+    <string name="notifications_lock_everything_hint">Câu hỏi và các bước hiện mà không cần mở khóa.</string>
+    <string name="notifications_lock_status_hint">Chỉ cho biết trợ lý đang làm việc.</string>
+    <string name="notifications_lock_nothing_hint">Không hiện gì trên màn hình khóa.</string>
     <string name="chip_unit_second">s</string>
     <string name="chip_unit_minute">p</string>
     <string name="chip_unit_hour">h</string>
@@ -515,7 +516,7 @@
     <string name="notification_question_reply">Câu trả lời của bạn</string>
     <string name="notifications_section_results">Khi công việc kết thúc</string>
     <string name="notifications_done">Tác vụ hoàn tất</string>
-    <string name="notifications_done_summary">Thông báo kèm tên cuộc trò chuyện và phần đầu của phản hồi khi hoàn tất lúc ứng dụng đã đóng. Phản hồi bị gián đoạn cũng được báo.</string>
+    <string name="notifications_done_summary">Báo khi phản hồi xong ở chế độ nền.</string>
     <plurals name="notification_work_title">
         <item quantity="other">Đang xử lý %1$d cuộc trò chuyện</item>
     </plurals>
