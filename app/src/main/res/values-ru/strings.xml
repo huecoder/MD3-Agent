@@ -93,9 +93,9 @@
         <item quantity="many">%d впереди</item>
         <item quantity="other">%d впереди</item>
     </plurals>
-    <string name="reminders_hint">Их ставит ассистент, когда ты просишь о чём-то напомнить. В нужный момент придёт уведомление, по тапу откроется чат, из которого оно пришло.</string>
-    <string name="reminders_notifications_off">Уведомления для приложения выключены, поэтому напоминания не появятся. Разреши их в разделе «Доступ и разрешения».</string>
-    <string name="reminders_empty">Напоминаний пока нет. Попроси ассистента напомнить о чём-нибудь через час.</string>
+    <string name="reminders_hint">Ставит ассистент по твоей просьбе.</string>
+    <string name="reminders_notifications_off">Уведомления выключены. Разреши их в разделе \"Доступ и разрешения\".</string>
+    <string name="reminders_empty">Напоминаний пока нет</string>
     <string name="reminders_cancel">Отменить напоминание</string>
     <string name="tools_category_system">Система</string>
     <string name="tools_category_other">Другое</string>
@@ -118,7 +118,7 @@
     <string name="tools_search_custom_placeholders">{query}, {count} и {key} работают в адресе, теле и значениях заголовков.</string>
     <string name="tools_search_custom_body">Тело запроса (JSON)</string>
     <string name="tools_search_custom_response">Формат ответа</string>
-    <string name="tools_search_custom_response_summary">Результаты берутся из «%1$s»</string>
+    <string name="tools_search_custom_response_summary">Результаты берутся из \"%1$s\"</string>
     <string name="tools_search_custom_results_path">Список результатов, путь в ответе</string>
     <string name="tools_search_custom_title_field">Поле заголовка</string>
     <string name="tools_search_custom_link_field">Поле ссылки</string>
@@ -252,7 +252,7 @@
     <string name="chat_error_continue">Продолжить</string>
     <string name="chat_retry_waiting">Повтор через %1$d с · попытка %2$d из %3$d</string>
     <string name="chat_retry_now">Повтор · попытка %1$d из %2$d</string>
-    <string name="chat_error_network_dropped">Соединение оборвалось (%1$s). Возможно, сменилась сеть или Android ограничил приложение в фоне. Разрешите работу без ограничений в «Доступ и разрешения» → «Работа в фоне» и повторите.</string>
+    <string name="chat_error_network_dropped">Соединение оборвалось (%1$s). Возможно, сменилась сеть или Android ограничил приложение в фоне. Разрешите работу без ограничений в \"Доступ и разрешения\" → \"Работа в фоне\" и повторите.</string>
     <string name="chat_error_network_unreachable">Не удалось связаться с сервером (%1$s). Проверьте интернет и повторите.</string>
     <string name="chat_error_network_stalled">Сервер слишком долго молчал (%1$s). Возможно, модель ещё думает: повторите или выберите модель побыстрее.</string>
     <string name="chat_error_network_insecure">Не удалось установить защищённое соединение с сервером (%1$s). Проверьте адрес провайдера и сертификат сервера.</string>
@@ -278,7 +278,7 @@
     <string name="chat_tool_weather">Погода %1$s</string>
     <string name="chat_tool_reading_screen">Читаю экран</string>
     <string name="chat_tool_screen">Экран</string>
-    <string name="chat_tool_quoted">«%1$s»</string>
+    <string name="chat_tool_quoted">\"%1$s\"</string>
 
     <string name="settings_voice">Голос</string>
     <string name="settings_voice_summary">%1$s · озвучка %2$s</string>
@@ -326,7 +326,7 @@
     <string name="chat_tool_denied_result">Не выполнено: ты запретил</string>
     <string name="chat_tool_status_awaiting">Ждёт твоего разрешения</string>
     <string name="chat_tool_status_denied">Запрещено</string>
-    <string name="approval_title">Разрешить «%1$s»?</string>
+    <string name="approval_title">Разрешить \"%1$s\"?</string>
     <string name="approval_subtitle">Ассистент хочет это выполнить</string>
     <string name="approval_allow">Разрешить</string>
     <string name="approval_deny">Запретить</string>
@@ -338,7 +338,7 @@
     <string name="tools_group_builtin">Встроенные</string>
     <string name="tools_group_mcp">Свои MCP</string>
     <string name="tools_run_command_title">Команды shell</string>
-    <string name="tools_run_command_summary">Запускает команды на телефоне. Где именно, выбирается в «Доступе к устройству»</string>
+    <string name="tools_run_command_summary">Запускает команды на телефоне. Где именно, выбирается в \"Доступе к устройству\"</string>
     <string name="chat_tool_running_command">Выполняю %1$s</string>
     <string name="chat_tool_command">Команда %1$s</string>
     <string name="settings_access">Доступ и разрешения</string>
@@ -421,6 +421,7 @@
     <string name="mcp_server_title">MCP-сервер</string>
     <string name="mcp_server_title_new">Новый MCP-сервер</string>
     <string name="mcp_server_delete">Удалить сервер</string>
+    <string name="mcp_server_delete_confirm">Удалить сервер?</string>
     <string name="mcp_server_name">Название</string>
     <string name="mcp_server_url">Адрес сервера</string>
     <string name="mcp_server_url_hint">Адрес Streamable HTTP, обычно заканчивается на /mcp</string>
@@ -497,26 +498,26 @@
     <string name="notifications_approvals">Где спрашивать</string>
     <string name="notifications_approvals_notification">Уведомление</string>
     <string name="notifications_approvals_overlay">Поверх приложений</string>
-    <string name="notifications_approvals_notification_hint">Кнопки «Разрешить», «Отклонить» и «Всегда» прямо в уведомлении. Инструменты, которые выполняют команды, пишут файлы или управляют телефоном, сначала просят разблокировать телефон.</string>
-    <string name="notifications_approvals_overlay_hint">Та же панель, что при управлении телефоном, поверх других приложений. Нужно включённое управление телефоном; если оно выключено или телефон заблокирован, работают кнопки в уведомлении.</string>
+    <string name="notifications_approvals_notification_hint">Кнопки прямо в уведомлении. Для опасных инструментов сначала нужна разблокировка.</string>
+    <string name="notifications_approvals_overlay_hint">Панель управления телефоном поверх приложений. Нужно включённое управление.</string>
     <string name="notifications_section_live">Живой статус</string>
     <string name="notifications_live">Живой статус</string>
-    <string name="notifications_live_summary">Плашка с временем или токенами в строке состояния и последние шаги в уведомлении. Android 16 и новее.</string>
+    <string name="notifications_live_summary">Плашка в строке состояния и последние шаги. Android 16+.</string>
     <string name="notifications_live_unavailable">Нужен Android 16 или новее</string>
     <string name="notifications_live_blocked">Живые обновления выключены для приложения в системных настройках</string>
     <string name="notifications_chip">Что показывать в плашке</string>
     <string name="notifications_chip_time">Время</string>
     <string name="notifications_chip_tokens">Токены</string>
     <string name="notifications_chip_both">Время и токены</string>
-    <string name="notifications_chip_hint">Токены считаются приблизительно, пока идёт ответ, точное число придёт в конце. Нажмите на плашку, чтобы увидеть шаги.</string>
+    <string name="notifications_chip_hint">Токены приблизительные, пока идёт ответ.</string>
     <string name="notifications_section_lock">Экран блокировки</string>
     <string name="notifications_lock">Что видно на заблокированном экране</string>
     <string name="notifications_lock_everything">Всё</string>
     <string name="notifications_lock_status">Только статус</string>
     <string name="notifications_lock_nothing">Ничего</string>
-    <string name="notifications_lock_everything_hint">Вопросы, детали инструментов и последние шаги видны без разблокировки.</string>
-    <string name="notifications_lock_status_hint">Только то, что ассистент работает или ждёт, без названий чатов и подробностей.</string>
-    <string name="notifications_lock_nothing_hint">Уведомлений ассистента на экране блокировки нет.</string>
+    <string name="notifications_lock_everything_hint">Вопросы и шаги видны без разблокировки.</string>
+    <string name="notifications_lock_status_hint">Только то, что ассистент работает.</string>
+    <string name="notifications_lock_nothing_hint">Ничего на экране блокировки.</string>
     <string name="chip_unit_second">с</string>
     <string name="chip_unit_minute">м</string>
     <string name="chip_unit_hour">ч</string>
@@ -535,7 +536,7 @@
     <string name="notification_question_reply">Ваш ответ</string>
     <string name="notifications_section_results">Когда работа закончена</string>
     <string name="notifications_done">Задача выполнена</string>
-    <string name="notifications_done_summary">Уведомление с названием чата и началом ответа, когда он закончился при закрытом приложении. О прерванном ответе тоже сообщим.</string>
+    <string name="notifications_done_summary">Сообщит, когда ответ закончился в фоне.</string>
     <plurals name="notification_work_title">
         <item quantity="one">Работаю над %1$d чатом</item>
         <item quantity="few">Работаю над %1$d чатами</item>
@@ -573,7 +574,7 @@
     <string name="settings_memory_summary_gemini">Эмбеддинги Gemini</string>
     <string name="settings_memory_summary_openai">Эмбеддинги · %1$s</string>
     <string name="memory_section_search">Поиск по долгой памяти</string>
-    <string name="memory_search_hint">Без эмбеддингов агент ищет воспоминания по словам. С эмбеддингами ищет по смыслу, так что «мой кот» найдёт и «питомец по имени Моти».</string>
+    <string name="memory_search_hint">Без эмбеддингов агент ищет воспоминания по словам. С эмбеддингами ищет по смыслу, так что \"мой кот\" найдёт и \"питомец по имени Моти\".</string>
     <string name="memory_kind_off">По словам</string>
     <string name="memory_kind_gemini">Gemini</string>
     <string name="memory_kind_openai">OpenAI</string>
@@ -704,8 +705,8 @@
     <string name="chat_tool_shot_phone">Сделал скриншот</string>
     <string name="phone_use_looking">Смотрю на экран</string>
     <string name="phone_use_screenshot">Делаю скриншот</string>
-    <string name="phone_use_tap">Нажимаю «%1$s»</string>
-    <string name="phone_use_long_press">Удерживаю «%1$s»</string>
+    <string name="phone_use_tap">Нажимаю \"%1$s\"</string>
+    <string name="phone_use_long_press">Удерживаю \"%1$s\"</string>
     <string name="phone_use_tap_point">Нажимаю здесь</string>
     <string name="phone_use_swipe">Свайп %1$s</string>
     <string name="phone_use_scroll">Листаю %1$s</string>
@@ -713,7 +714,7 @@
     <string name="phone_use_down">вниз</string>
     <string name="phone_use_left">влево</string>
     <string name="phone_use_right">вправо</string>
-    <string name="phone_use_type">Ввожу «%1$s»</string>
+    <string name="phone_use_type">Ввожу \"%1$s\"</string>
     <string name="phone_use_press">Нажимаю: %1$s</string>
     <string name="phone_use_wait">Жду</string>
     <string name="phone_use_open">Открываю %1$s</string>
@@ -735,7 +736,7 @@
     <string name="settings_phone_use">Работа с телефоном</string>
     <string name="settings_phone_use_summary">Оверлей, курсор, чат и звуки</string>
     <string name="phone_use_overlay">Показывать оверлей</string>
-    <string name="phone_use_overlay_summary">Курсор, чат и кнопка «Стоп» поверх приложений, пока агент работает с телефоном</string>
+    <string name="phone_use_overlay_summary">Курсор, чат и кнопка \"Стоп\" поверх приложений, пока агент работает с телефоном</string>
     <string name="phone_use_start_glow">Свечение при старте</string>
     <string name="phone_use_start_glow_summary">Рамка-свечение ассистента один раз плавно стекает вниз по экрану, когда агент берёт управление</string>
     <string name="phone_use_section_screen">Экран</string>
@@ -765,7 +766,7 @@
     <string name="phone_use_section_sound">Звук нажатия</string>
     <string name="phone_use_section_python">Python</string>
     <string name="phone_use_python">Python может управлять телефоном</string>
-    <string name="phone_use_python_summary">Скриптам из инструмента «Запуск Python» доступен модуль phone: нажатия, ввод, прокрутка и ожидание, длинные сценарии идут за один вызов. Каждый скрипт по-прежнему просит одобрения, если вы не разрешили инструмент на время чата. По умолчанию выключено.</string>
+    <string name="phone_use_python_summary">Скриптам из инструмента \"Запуск Python\" доступен модуль phone: нажатия, ввод, прокрутка и ожидание, длинные сценарии идут за один вызов. Каждый скрипт по-прежнему просит одобрения, если вы не разрешили инструмент на время чата. По умолчанию выключено.</string>
     <string name="approval_python_phone">Этот скрипт управляет телефоном: пока он работает, он нажимает, вводит текст и прокручивает в любых приложениях. Прочитайте код перед разрешением.</string>
     <string name="phone_use_sound_off">Выключен</string>
     <string name="phone_use_sound_soft_a">Мягкий тап 1</string>
@@ -774,8 +775,8 @@
     <string name="phone_use_sound_volume">Громкость</string>
     <string name="phone_use_sound_preview">Прослушать</string>
     <string name="phone_use_percent">%1$d%%</string>
-    <string name="phone_use_double_tap">Двойной тап по «%1$s»</string>
-    <string name="phone_use_scroll_to">Ищу «%1$s»</string>
+    <string name="phone_use_double_tap">Двойной тап по \"%1$s\"</string>
+    <string name="phone_use_scroll_to">Ищу \"%1$s\"</string>
     <string name="phone_use_swipe_any">Смахиваю</string>
     <string name="phone_use_drag">Тащу</string>
     <string name="phone_use_wait_for">Жду: %1$s</string>
@@ -789,10 +790,10 @@
     <string name="phone_use_shape_rounded">Скруглённый</string>
     <string name="phone_use_test_click">Проверить клик</string>
     <string name="chat_tool_phone_action">Телефон: %1$s</string>
-    <string name="permission_phone_control_restricted">Переключатель серый? В «О приложении» нажмите ⋮ и выберите «Разрешить ограниченные настройки».</string>
+    <string name="permission_phone_control_restricted">Переключатель серый? В \"О приложении\" нажмите ⋮ и выберите \"Разрешить ограниченные настройки\".</string>
     <string name="permission_background_work">Работа в фоне</string>
     <string name="permission_background_work_summary">Батарея без ограничений, чтобы Android не рвал соединение, пока ответ или управление телефоном идут в фоне</string>
-    <string name="permission_background_work_hint">На Samsung, Xiaomi и некоторых других телефонах ещё отключите «Усыплять неиспользуемые приложения» и ограничения автозапуска для приложения в системных настройках.</string>    <string name="home_archive">Архив</string>
+    <string name="permission_background_work_hint">На Samsung, Xiaomi и некоторых других телефонах ещё отключите \"Усыплять неиспользуемые приложения\" и ограничения автозапуска для приложения в системных настройках.</string>    <string name="home_archive">Архив</string>
     <string name="home_trash">Корзина</string>
     <string name="home_action_trash">В корзину</string>
     <string name="home_action_archive">В архив</string>
@@ -825,8 +826,8 @@
     <string name="swipe_action_move">Переместить в группу</string>
     <string name="home_search_section_chats">Чаты</string>
     <string name="home_search_section_messages">Сообщения</string>
-    <string name="home_search_from_you">Вы в «%1$s»</string>
-    <string name="home_search_from_agent">Агент в «%1$s»</string>
+    <string name="home_search_from_you">Вы в \"%1$s\"</string>
+    <string name="home_search_from_agent">Агент в \"%1$s\"</string>
     <string name="files_title">Файлы</string>
     <string name="files_media">Медиа</string>
     <string name="files_media_all">Все</string>
@@ -862,7 +863,7 @@
     <string name="picker_search">Найти или ввести ID</string>
     <string name="picker_show_all">Все модели</string>
     <string name="picker_custom_hint">Свой ID</string>
-    <string name="picker_use_custom">Использовать «%1$s»</string>
+    <string name="picker_use_custom">Использовать \"%1$s\"</string>
     <string name="picker_no_match">Ничего не нашлось</string>
     <string name="picker_models_empty">Модели не загружены. Проверь адрес и ключ и обнови список или впиши ID модели выше.</string>
     <string name="picker_voices_empty">Голоса не загружены. Проверь адрес и ключ и обнови список или впиши ID голоса выше.</string>
@@ -936,7 +937,7 @@
     <string name="assistant_invoke_percent">%1$d%%</string>
     <string name="assistant_invoke_seconds">%1$.1f с</string>
     <string name="assistant_invoke_system_title">Белая рамка по краям</string>
-    <string name="assistant_invoke_system_hint">Некоторые прошивки рисуют её для сторонних ассистентов, пока система читает экран. Пропадает, если в системных настройках ассистента выключить «Использовать текст с экрана», но тогда агент не получит текст экрана.</string>
+    <string name="assistant_invoke_system_hint">Некоторые прошивки рисуют её для сторонних ассистентов, пока система читает экран. Пропадает, если в системных настройках ассистента выключить \"Использовать текст с экрана\", но тогда агент не получит текст экрана.</string>
     <string name="settings_mode">Режим</string>
     <string name="settings_agent_single">Агент</string>
     <string name="mode_everyday">Повседневный</string>
@@ -1135,7 +1136,6 @@
     <string name="skills_error_search">Поиск не удался</string>
     <string name="incognito_toggle">Чат инкогнито</string>
     <string name="incognito_title">Инкогнито</string>
-    <string name="incognito_hint">Инкогнито: ничего не сохраняется, чат удалится, когда выйдешь. Провайдер модели всё равно получает твои сообщения</string>
     <string name="incognito_leave_title">Выйти из чата инкогнито?</string>
     <string name="incognito_leave_body">Этот чат не сохраняется. Если выйти, он удалится навсегда</string>
     <string name="incognito_leave_confirm">Удалить и выйти</string>

@@ -43,6 +43,10 @@ internal fun <T> ChoicePill(
     fillWidth: Boolean = false,
     height: Dp = PILL_HEIGHT,
 ) {
+    if (choices.size > MAX_PILL_CHOICES) {
+        ChoiceDropdown(choices, selected, onSelect, modifier)
+        return
+    }
     val colors = MaterialTheme.colorScheme
     val track = if (enabled) colors.surfaceContainerHighest else colors.onSurface.copy(alpha = TRACK_DISABLED_ALPHA)
     Row(modifier.height(height).clip(CircleShape).background(track).selectableGroup()) {

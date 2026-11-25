@@ -279,15 +279,6 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
                                 handoff = handoff,
                             )
                         }
-                        if (isEmpty && state.incognito) {
-                            Text(
-                                stringResource(R.string.incognito_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 32.dp, end = 32.dp, bottom = composerHeight + COMPOSER_GAP),
-                            )
-                        }
                         val composerModifier = Modifier
                             .align(Alignment.BottomCenter)
                             .onSizeChanged { composerHeight = with(density) { it.height.toDp() } }
