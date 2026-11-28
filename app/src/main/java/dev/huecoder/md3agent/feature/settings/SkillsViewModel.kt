@@ -13,17 +13,38 @@ import dev.huecoder.md3agent.skills.SkillSearchClient
 import dev.huecoder.md3agent.skills.SkillStore
 import dev.huecoder.md3agent.ui.text.UiText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+sealed interface CatalogState {
+    data object Idle : CatalogState
+
+    data object Searching : CatalogState
+
+    data object Failed : CatalogState
+
+    data class Found(val hits: List<SkillHit>) : CatalogState
+}
+
+sealed interface InstallSource {
+    data object Link : InstallSource
+
+    data object File : InstallSource
+
+    data class Catalog(val hit: SkillHit) : InstallSource
+}
+
 data class SkillsUiState(
-    val installing: Boolean = false,
-    val searching: Boolean = false,
-    val hits: List<SkillHit>? = null,
+    val query: String = "",
+    val catalog: CatalogState = CatalogState.Idle,
+    val installing: InstallSource? = null,
     val message: UiText? = null,
+    val lastInstallSucceeded: Boolean = false,
 )
 
 class SkillsViewModel(
@@ -35,6 +56,38 @@ class SkillsViewModel(
 
     private val _state = MutableStateFlow(SkillsUiState())
     val state: StateFlow<SkillsUiState> = _state.asStateFlow()
+    private var searchJob: Job? = null
+
+    fun setQuery(query: String) {
+        _state.update { it.copy(query = query) }
+        searchJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.length < MIN_CATALOG_QUERY) {
+            _state.update { it.copy(catalog = CatalogState.Idle) }
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            searchCatalog(trimmed)
+        }
+    }
+
+    fun retrySearch() {
+        val trimmed = _state.value.query.trim()
+        if (trimmed.length < MIN_CATALOG_QUERY) return
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch { searchCatalog(trimmed) }
+    }
+
+    private suspend fun searchCatalog(query: String) {
+        _state.update { it.copy(catalog = CatalogState.Searching) }
+        val result = try {
+            CatalogState.Found(searchClient.search(query))
+        } catch (e: ProviderException) {
+            CatalogState.Failed
+        }
+        _state.update { it.copy(catalog = result) }
+    }
 
     fun setEnabled(name: String, enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO) { store.setEnabled(name, enabled) }
@@ -44,37 +97,26 @@ class SkillsViewModel(
         viewModelScope.launch(Dispatchers.IO) { store.delete(name) }
     }
 
-    fun installFromLink(link: String) = install { installer.fromLink(link) }
+    fun installFromLink(link: String) = install(InstallSource.Link) { installer.fromLink(link) }
 
-    fun installFromFile(fileName: String, content: ByteArray) = install { installer.fromFile(fileName, content) }
+    fun installFromFile(fileName: String, content: ByteArray) = install(InstallSource.File) { installer.fromFile(fileName, content) }
 
-    fun installHit(hit: SkillHit) = install { listOf(installer.fromHit(hit)) }
+    fun installHit(hit: SkillHit) = install(InstallSource.Catalog(hit)) { listOf(installer.fromHit(hit)) }
 
-    fun showMessage(message: UiText) = _state.update { it.copy(message = message) }
+    fun showMessage(message: UiText) = _state.update { it.copy(message = message, lastInstallSucceeded = false) }
 
-    fun search(query: String) {
-        if (query.isBlank()) return
+    fun consumeMessage() = _state.update { it.copy(message = null) }
+
+    private fun install(source: InstallSource, work: suspend () -> List<String>) {
+        if (_state.value.installing != null) return
         viewModelScope.launch {
-            _state.update { it.copy(searching = true, message = null) }
-            val failure = try {
-                _state.update { it.copy(hits = searchClient.search(query)) }
-                null
-            } catch (e: ProviderException) {
-                UiText.Resource(R.string.skills_error_search)
-            }
-            _state.update { it.copy(searching = false, message = failure) }
-        }
-    }
-
-    private fun install(work: suspend () -> List<String>) {
-        viewModelScope.launch {
-            _state.update { it.copy(installing = true, message = null) }
-            val message = try {
-                UiText.Resource(R.string.skills_installed, listOf(work().joinToString()))
+            _state.update { it.copy(installing = source, message = null, lastInstallSucceeded = false) }
+            val outcome = try {
+                UiText.Resource(R.string.skills_installed, listOf(work().joinToString())) to true
             } catch (e: SkillInstallException) {
-                UiText.Resource(e.failure.messageRes)
+                UiText.Resource(e.failure.messageRes) to false
             }
-            _state.update { it.copy(installing = false, message = message) }
+            _state.update { it.copy(installing = null, message = outcome.first, lastInstallSucceeded = outcome.second) }
         }
     }
 
@@ -85,4 +127,9 @@ class SkillsViewModel(
             SkillInstallFailure.TOO_LARGE -> R.string.skills_error_large
             SkillInstallFailure.NO_SKILLS -> R.string.skills_error_none
         }
+
+    private companion object {
+        const val MIN_CATALOG_QUERY = 2
+        const val SEARCH_DEBOUNCE_MS = 400L
+    }
 }

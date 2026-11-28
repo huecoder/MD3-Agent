@@ -1,6 +1,7 @@
 package dev.huecoder.md3agent.data.files
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import dev.huecoder.md3agent.data.attachments.TextFormats
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,10 +47,11 @@ object RemoteImages {
         return ViewableFile(File(directory, "${fingerprint(url)}.${TextFormats.extension(name)}"), name, mimeTypeOf(name), url)
     }
 
-    suspend fun materialize(client: OkHttpClient, target: ViewableFile): ViewableFile = withContext(Dispatchers.IO) {
+    suspend fun materialize(client: OkHttpClient, target: ViewableFile, viewerCache: (File) -> Boolean = { false }): ViewableFile = withContext(Dispatchers.IO) {
         val url = target.url ?: return@withContext target
-        if (target.file.length() > 0) return@withContext target
+        if (target.file.length() > 0) return@withContext corrected(target, sniffedMimeType(target.file))
         target.file.parentFile?.mkdirs()
+        if (viewerCache(target.file)) return@withContext corrected(target, sniffedMimeType(target.file))
         val partial = File(target.file.path + PARTIAL_SUFFIX)
         try {
             client.newCall(Request.Builder().url(url).build()).execute().use { response ->
@@ -82,7 +84,10 @@ object RemoteImages {
         return target.copy(name = target.name.substringBeforeLast('.', target.name) + "." + extension, mimeType = mime)
     }
 
-    private fun localFile(url: String): File? = when {
+    private fun sniffedMimeType(file: File): String? =
+        BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(file.path, it) }.outMimeType
+
+    internal fun localFile(url: String): File? = when {
         url.startsWith(FILE_URL_PREFIX) -> File(runCatching { URLDecoder.decode(url.removePrefix(FILE_URL_PREFIX), Charsets.UTF_8.name()) }.getOrDefault(url.removePrefix(FILE_URL_PREFIX)))
         url.startsWith("/") && !url.startsWith("//") -> File(url)
         else -> null

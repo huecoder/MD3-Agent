@@ -40,12 +40,26 @@ data class ModelInfo(
     val reasoningControl: ReasoningControl? = null,
     val toolUse: Boolean? = null,
     val details: ModelDetails? = null,
+    val pricing: ModelPrice? = null,
 ) {
     val family: ModelFamily? get() = ModelFamily.detect(id)
 
     val displayName: String get() = name?.substringAfter(": ")?.takeIf { it.isNotBlank() } ?: id.substringAfterLast('/')
 
     val traits: ModelTraits get() = ModelTraits.of(this)
+}
+
+@Serializable
+data class ModelPrice(val inputPerMillion: Double, val outputPerMillion: Double, val cachedPerMillion: Double? = null) {
+    fun costOf(promptTokens: Int, completionTokens: Int, cachedTokens: Int): Double {
+        val cached = cachedTokens.coerceIn(0, promptTokens)
+        val fresh = promptTokens - cached
+        return (fresh * inputPerMillion + cached * (cachedPerMillion ?: inputPerMillion) + completionTokens * outputPerMillion) / TOKENS_PER_MILLION
+    }
+
+    private companion object {
+        const val TOKENS_PER_MILLION = 1_000_000.0
+    }
 }
 
 @Serializable

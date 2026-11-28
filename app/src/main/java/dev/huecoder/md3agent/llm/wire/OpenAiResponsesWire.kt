@@ -23,6 +23,7 @@ object OpenAiResponsesWire : ChatWire {
     private const val RESPONSES_PATH = "responses"
     private const val ENCRYPTED_REASONING = "reasoning.encrypted_content"
     private const val SUMMARY_AUTO = "auto"
+    private const val IMAGE_GENERATION = "image_generation"
     private const val INSTRUCTIONS_SEPARATOR = "\n\n"
     private const val SUMMARY_PARAGRAPH_BREAK = "\n\n"
     private const val FINISH_TOOL_CALLS = "tool_calls"
@@ -51,9 +52,10 @@ object OpenAiResponsesWire : ChatWire {
                 inputItems(turn, turn.reasoning.takeIf { replay }).forEach { add(it) }
             }
         }
-        if (chat.tools.isNotEmpty()) {
+        if (chat.tools.isNotEmpty() || chat.options.nativeImageTool) {
             put("tool_choice", "auto")
             putJsonArray("tools") {
+                if (chat.options.nativeImageTool) addJsonObject { put("type", IMAGE_GENERATION) }
                 chat.tools.forEach { tool ->
                     addJsonObject {
                         put("type", "function")
@@ -185,6 +187,7 @@ object OpenAiResponsesWire : ChatWire {
             val index = chunk.int("output_index") ?: 0
             return when (item.text("type")) {
                 REASONING -> reasoningDone(item)
+                IMAGE_GENERATION_CALL -> listOfNotNull(item.text("result")?.takeIf { it.isNotEmpty() }?.let { CompletionEvent.ImageOutput(InlineData.url(GENERATED_MIME_TYPE, it)) })
                 FUNCTION_CALL -> {
                     val arguments = item.text("arguments")?.takeIf { it.isNotEmpty() && index !in streamedArguments }
                     listOfNotNull(arguments?.let { CompletionEvent.ToolCallDelta(index, id = null, name = null, arguments = it) })
@@ -223,6 +226,8 @@ object OpenAiResponsesWire : ChatWire {
         private companion object {
             const val FUNCTION_CALL = "function_call"
             const val REASONING = "reasoning"
+            const val IMAGE_GENERATION_CALL = "image_generation_call"
+            const val GENERATED_MIME_TYPE = "image/png"
         }
     }
 }

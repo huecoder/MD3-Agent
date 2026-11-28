@@ -16,6 +16,7 @@ class MarkdownBlocksTest {
             is MarkdownBlock.Pictures -> "pictures:${it.pictures.size}"
             is MarkdownBlock.Callout -> "callout:${it.type}"
             is MarkdownBlock.Details -> "details"
+            is MarkdownBlock.Media -> "media"
         }
     }
 

@@ -95,6 +95,7 @@ private fun Blocks(blocks: List<MarkdownBlock>, text: @Composable (MarkdownBlock
             when (block) {
                 is MarkdownBlock.Text -> text(block)
                 is MarkdownBlock.Pictures -> PictureGroupView(block)
+                is MarkdownBlock.Media -> MediaView(block.item)
                 is MarkdownBlock.Callout -> CalloutView(block) { body -> NestedBlocks(body, text) }
                 is MarkdownBlock.Details -> DetailsView(block) { body -> NestedBlocks(body, text) }
             }

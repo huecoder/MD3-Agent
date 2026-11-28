@@ -73,6 +73,7 @@ data class SettingsDestinations(
     val phoneUse: () -> Unit,
     val mcp: () -> Unit,
     val skills: () -> Unit,
+    val usage: () -> Unit,
     val mode: () -> Unit,
     val editAgent: (agentId: String?) -> Unit,
 ) {
@@ -87,6 +88,7 @@ data class SettingsDestinations(
         SettingsPage.TOOLS -> tools()
         SettingsPage.MCP -> mcp()
         SettingsPage.SKILLS -> skills()
+        SettingsPage.USAGE -> usage()
         SettingsPage.PHONE_USE -> phoneUse()
         SettingsPage.ACCESS -> access()
         SettingsPage.ASSISTANT_INVOKE -> assistantInvoke()
@@ -184,6 +186,7 @@ private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: Too
     SettingsPage.TOOLS -> toolsSummary(settings, registry)
     SettingsPage.MCP -> mcpSummary(settings)
     SettingsPage.SKILLS -> stringResource(R.string.settings_skills_summary)
+    SettingsPage.USAGE -> stringResource(R.string.settings_usage_summary)
     SettingsPage.PHONE_USE -> stringResource(R.string.settings_phone_use_summary)
     SettingsPage.ACCESS -> accessSummary(settings, isAssistant)
     SettingsPage.ASSISTANT_INVOKE -> stringResource(R.string.settings_assistant_invoke_summary)

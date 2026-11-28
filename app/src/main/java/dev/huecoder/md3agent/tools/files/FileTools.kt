@@ -29,7 +29,7 @@ import java.util.Date
 import java.util.Locale
 
 internal fun fileScopeNote(files: DeviceFiles, settings: ToolSettings): String {
-    val base = "File tools (${ListFilesTool.NAME}, ${ReadFileTool.NAME}, ${WriteFileTool.NAME}, ${SendFilesTool.NAME}) take absolute paths; " +
+    val base = "File tools (${ListFilesTool.NAME}, ${ReadFileTool.NAME}, ${WriteFileTool.NAME}, ${EditFileTool.NAME}, ${SendFilesTool.NAME}) take absolute paths; " +
         "relative paths resolve inside the app workspace ${files.workspace.path}. Files the user attached to the chat live in ${files.attachments.path} and are readable. " +
         "The user's own folder from the Files tab is ${files.uploads.path}, readable as well."
     val reach = when (settings.access.files) {
@@ -37,7 +37,7 @@ internal fun fileScopeNote(files: DeviceFiles, settings: ToolSettings): String {
         FileScope.SHARED_STORAGE -> "The phone's shared storage ${files.sharedStoragePath} (Download, DCIM, Pictures, Documents and so on) is reachable too, without root."
         FileScope.ROOT -> "Any path on the device is reachable through root."
     }
-    return "$base $reach"
+    return "$base $reach To change part of an existing file use ${EditFileTool.NAME} instead of rewriting it with ${WriteFileTool.NAME}."
 }
 
 class ListFilesTool(private val files: DeviceFiles) : Tool {

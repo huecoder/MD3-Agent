@@ -4,6 +4,7 @@ import android.content.ContextWrapper
 import dev.huecoder.md3agent.data.db.MemoryEntity
 import dev.huecoder.md3agent.data.db.MemoryTier
 import dev.huecoder.md3agent.data.settings.AgentProfile
+import dev.huecoder.md3agent.llm.models.ModelFamily
 import dev.huecoder.md3agent.ui.pictures.PictureOptions
 import dev.huecoder.md3agent.ui.pictures.PictureSyntax
 import org.junit.Assert.assertEquals
@@ -49,6 +50,15 @@ class SystemPromptRendererTest {
         val order = listOf("Hi.", "How your replies are displayed:", "Instant memory", "Device access available")
         assertEquals(order.map { prompt.indexOf(it) }.sorted(), order.map { prompt.indexOf(it) })
         assertTrue(order.all { prompt.contains(it) })
+    }
+
+    @Test
+    fun `the hidden layer comes first and hands priority to the agent`() {
+        val prompt = renderer.render(AgentProfile(systemPromptTemplate = "Be warm."), layer = PromptLayer.text(null))
+
+        assertTrue(prompt.startsWith("# Working style"))
+        assertTrue(prompt.indexOf("# Agent instructions") < prompt.indexOf("Be warm."))
+        assertTrue(PromptLayer.text(ModelFamily.CLAUDE).contains("comment density"))
     }
 
     @Test

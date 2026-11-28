@@ -34,6 +34,8 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -77,6 +79,7 @@ import com.composables.icons.materialsymbols.roundedfilled.Stop
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.skills.Skill
+import dev.huecoder.md3agent.ui.text.QuoteMarks
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import dev.huecoder.md3agent.ui.haptics.rememberHaptics
 import dev.huecoder.md3agent.voice.DictationState
@@ -156,7 +159,7 @@ fun ChatInput(
                 when (action) {
                     ComposerAction.STOP -> onStop()
                     ComposerAction.SEND -> {
-                        sentText = text.ifBlank { null }
+                        sentText = QuoteMarks.plain(text).ifBlank { null }
                         onSend()
                     }
                     ComposerAction.DICTATE -> dictation?.onStart?.invoke()
@@ -276,25 +279,39 @@ private fun MessageField(
     val latestOnTextChange by rememberUpdatedState(onTextChange)
     val reportEdits = remember {
         InputTransformation {
-            val edited = asCharSequence().toString()
-            if (!originalText.contentEquals(edited)) {
-                caret.onEdit(originalText.toString(), edited)
-                latestOnTextChange(edited)
+            val before = originalText.toString()
+            if (before.contentEquals(asCharSequence())) return@InputTransformation
+            if (QuoteMarks.hasQuotes(before)) {
+                val broken = QuoteMarks.brokenRanges(before, asCharSequence().toString())
+                if (broken == null) {
+                    revertAllChanges()
+                    return@InputTransformation
+                }
+                broken.asReversed().forEach { delete(it.first, it.last + 1) }
             }
+            val edited = asCharSequence().toString()
+            caret.onEdit(before, edited)
+            latestOnTextChange(edited)
         }
     }
     LaunchedEffect(text) {
         if (field.text.toString() != latestText) field.setTextAndPlaceCursorAtEnd(latestText)
     }
+    val scroll = rememberScrollState()
+    var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val pillStyle = rememberQuotePillStyle()
     BasicTextField(
         state = field,
         inputTransformation = reportEdits,
+        outputTransformation = QuotePillsOutput,
         textStyle = style,
         lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_VISIBLE_LINES),
+        scrollState = scroll,
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         onTextLayout = { layout ->
             layout()?.let { result ->
+                layoutResult = result
                 onLineCount(result.lineCount, result.layoutInput.text.text)
                 caret.onLayout(result)?.let(onLetterTyped)
             }
@@ -302,11 +319,25 @@ private fun MessageField(
         modifier = modifier
             .heightIn(min = FIELD_MIN_HEIGHT)
             .focusRequester(focusRequester)
+            .quoteClipboardMenu(field) { latestOnTextChange(it) }
             .then(if (onPasteImages == null) Modifier else Modifier.contentReceiver(pastedImages(onPasteImages))),
         decorator = { inner ->
             Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(vertical = FIELD_VERTICAL_INSET)) {
                 if (field.text.isEmpty()) Text(stringResource(R.string.chat_input_placeholder), style = style, color = colors.onSurfaceVariant)
-                Box(Modifier.onGloballyPositioned { caret.textCoordinates = it }) { inner() }
+                Box(
+                    Modifier
+                        .onGloballyPositioned { caret.textCoordinates = it }
+                        .quotePills(
+                            text = { field.text },
+                            layout = { layoutResult },
+                            scroll = scroll,
+                            style = pillStyle,
+                            onRemove = { pill ->
+                                field.edit { delete(pill.span.start, pill.span.end) }
+                                latestOnTextChange(field.text.toString())
+                            },
+                        ),
+                ) { inner() }
             }
         },
     )

@@ -16,6 +16,20 @@ object ModelInfoParser {
     private const val MODALITY_ARROW = "->"
     private const val GEMINI_MODEL_PREFIX = "models/"
     private const val DESCRIPTION_LIMIT = 400
+    private const val PER_TOKEN_CEILING = 0.001
+    private const val TOKENS_PER_MILLION = 1_000_000.0
+    private val CONTEXT_KEYS = listOf(
+        "context_length", "context_window", "max_context_length", "inputTokenLimit", "max_model_len",
+        "max_input_tokens", "contextLength", "context_size", "max_context_tokens", "context",
+    )
+    private val CONTEXT_LIMIT_KEYS = listOf("context", "context_length", "input")
+    private val PRICE_TABLE_KEYS = listOf("pricing", "price", "prices", "cost")
+    private val INPUT_PRICE_KEYS = arrayOf("prompt", "input", "input_tokens", "prompt_tokens", "input_price", "in")
+    private val OUTPUT_PRICE_KEYS = arrayOf("completion", "output", "output_tokens", "completion_tokens", "output_price", "out")
+    private val CACHED_PRICE_KEYS = arrayOf("input_cache_read", "cache_read", "cached_input", "cached_prompt", "cache_read_input_tokens")
+    private val FLAT_INPUT_PRICE_KEYS = arrayOf("input_price", "prompt_price", "input_cost_per_token", "price_input", "input_cost_per_million")
+    private val FLAT_OUTPUT_PRICE_KEYS = arrayOf("output_price", "completion_price", "output_cost_per_token", "price_output", "output_cost_per_million")
+    private val FLAT_CACHED_PRICE_KEYS = arrayOf("cache_read_input_token_cost", "cached_input_price")
 
     fun parseList(root: JsonElement, withDetails: Boolean = false): List<ModelInfo> {
         val entries = when (root) {
@@ -47,8 +61,9 @@ object ModelInfoParser {
         return ModelInfo(
             id = id,
             name = entry.string("displayName") ?: entry.string("name")?.takeIf { geminiName == null } ?: entry.string("display_name"),
-            contextLength = entry.int("context_length") ?: entry.int("context_window") ?: entry.int("max_context_length") ?: entry.int("inputTokenLimit")
-                ?: entry.obj("top_provider")?.int("context_length"),
+            contextLength = CONTEXT_KEYS.firstNotNullOfOrNull { entry.int(it) }
+                ?: entry.obj("top_provider")?.int("context_length")
+                ?: (entry.obj("limit") ?: entry.obj("limits"))?.let { limits -> CONTEXT_LIMIT_KEYS.firstNotNullOfOrNull { limits.int(it) } },
             vision = capabilities?.flag("vision", "image_input") ?: entry.flag("supports_vision", "vision") ?: inputs?.contains(IMAGE),
             reasoning = reasoning,
             output = outputs?.let(::outputOf) ?: capabilities?.flag("image_generation")?.let { if (it) ModelOutput.TEXT_AND_IMAGE else null },
@@ -60,7 +75,18 @@ object ModelInfoParser {
             },
             toolUse = parameters?.contains("tools") ?: capabilities?.flag("function_calling", "tools") ?: entry.flag("supports_tools"),
             details = if (withDetails) detailsOf(entry) else null,
+            pricing = priceOf(entry),
         )
+    }
+
+    internal fun priceOf(entry: JsonObject): ModelPrice? {
+        val table = PRICE_TABLE_KEYS.firstNotNullOfOrNull { entry.obj(it) }
+        val input = table?.number(*INPUT_PRICE_KEYS) ?: entry.number(*FLAT_INPUT_PRICE_KEYS) ?: return null
+        val output = table?.number(*OUTPUT_PRICE_KEYS) ?: entry.number(*FLAT_OUTPUT_PRICE_KEYS) ?: return null
+        val cached = table?.number(*CACHED_PRICE_KEYS) ?: entry.number(*FLAT_CACHED_PRICE_KEYS)
+        if (input < 0 || output < 0) return null
+        val scale = if (maxOf(input, output) < PER_TOKEN_CEILING) TOKENS_PER_MILLION else 1.0
+        return ModelPrice(input * scale, output * scale, cached?.takeIf { it >= 0 }?.times(scale))
     }
 
     private fun detailsOf(entry: JsonObject): ModelDetails? {
@@ -102,6 +128,9 @@ object ModelInfoParser {
     private fun JsonObject.string(name: String) = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
 
     private fun JsonObject.int(name: String) = (this[name] as? JsonPrimitive)?.intOrNull
+
+    private fun JsonObject.number(vararg names: String): Double? =
+        names.firstNotNullOfOrNull { name -> (this[name] as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() } }
 
     private fun JsonObject.strings(name: String) =
         (this[name] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.lowercase() }

@@ -38,6 +38,7 @@ import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.ui.files.openFile
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.feature.chat.lightbox.LocalLightbox
+import dev.huecoder.md3agent.feature.chat.lightbox.rememberFileOpener
 
 @Composable
 fun AttachmentStrip(attachments: List<Attachment>, modifier: Modifier = Modifier, onRemove: ((Attachment) -> Unit)? = null) {
@@ -46,11 +47,12 @@ fun AttachmentStrip(attachments: List<Attachment>, modifier: Modifier = Modifier
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.horizontalScroll(rememberScrollState()),
     ) {
-        val context = LocalContext.current
+        val store = (LocalContext.current.applicationContext as App).container.attachments
+        val openInApp = rememberFileOpener()
         val images = attachments.filter { it.isImage }
         attachments.forEach { attachment ->
             Box {
-                if (attachment.isImage) ImageThumb(attachment, images) else FilePill(attachment, onClick = { context.openAttachment(attachment) })
+                if (attachment.isImage) ImageThumb(attachment, images) else FilePill(attachment, onClick = { openInApp(store.viewable(attachment)) })
                 onRemove?.let { remove ->
                     FilledTonalIconButton(
                         onClick = { remove(attachment) },

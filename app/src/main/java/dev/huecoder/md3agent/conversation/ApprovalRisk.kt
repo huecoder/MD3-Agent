@@ -1,6 +1,7 @@
 package dev.huecoder.md3agent.conversation
 
 import dev.huecoder.md3agent.mcp.McpTool
+import dev.huecoder.md3agent.tools.files.EditFileTool
 import dev.huecoder.md3agent.tools.chats.ExportChatTool
 import dev.huecoder.md3agent.tools.chats.ListChatsTool
 import dev.huecoder.md3agent.tools.chats.ReadChatTool
@@ -24,6 +25,7 @@ object ApprovalRisk {
         RunCommandTool.NAME,
         RunPythonTool.NAME,
         WriteFileTool.NAME,
+        EditFileTool.NAME,
         PhoneScreenTool.NAME,
         PhoneScreenshotTool.NAME,
         PhoneActionTool.NAME,

@@ -115,6 +115,7 @@ dependencies {
     implementation(libs.material.kolor)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.gif)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     implementation(libs.dyn4j)

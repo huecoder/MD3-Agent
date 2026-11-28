@@ -38,7 +38,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -71,6 +73,8 @@ import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
 import dev.huecoder.md3agent.data.settings.TypingStyle
 import dev.huecoder.md3agent.conversation.ApprovalDecision
 import dev.huecoder.md3agent.feature.chat.lightbox.LightboxHost
+import dev.huecoder.md3agent.data.files.LibraryLocation
+import dev.huecoder.md3agent.ui.text.QuoteMarks
 import dev.huecoder.md3agent.ui.components.AgentAvatar
 import dev.huecoder.md3agent.ui.components.appViewModel
 import dev.huecoder.md3agent.ui.navigation.SlideBackHandler
@@ -88,7 +92,13 @@ import dev.huecoder.md3agent.ui.avatar.knockoutObstacle
 import kotlinx.coroutines.launch
 
 @Composable
-fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit, focusMessageId: String? = null) {
+fun ChatScreen(
+    chatId: String?,
+    onBack: () -> Unit,
+    onOpenChat: (String) -> Unit,
+    onOpenFolder: (LibraryLocation) -> Unit,
+    focusMessageId: String? = null,
+) {
     var incognito by rememberSaveable { mutableStateOf(false) }
     val viewModel = appViewModel(key = "chat-$chatId-$incognito") { container ->
         val space = container.chatSpace(incognito)
@@ -220,124 +230,135 @@ fun ChatScreen(chatId: String?, onBack: () -> Unit, onOpenChat: (String) -> Unit
         ContextSheet(contextMeter, load = viewModel::contextBreakdown, onChangeLimit = viewModel::setContextWindow, onDismiss = { showingContext = false })
     }
 
+    val referenceNavigation = remember(onOpenChat, onOpenFolder) { ReferenceNavigation(onOpenChat, onOpenFolder) }
+    val latestInput by rememberUpdatedState(input)
+    val latestUpdateInput by rememberUpdatedState(updateInput)
+    val quoteIntoComposer: (String) -> Unit = remember {
+        { quote ->
+            latestUpdateInput(QuoteMarks.appended(latestInput, quote))
+            composerFocus.requestFocus()
+        }
+    }
     ProvideAgentLook(state.agentId) {
         LightboxHost {
-            Box(Modifier.fillMaxSize()) {
-                val compactHeader = state.header == ChatHeaderStyle.COMPACT
-                val headerClearance = if (compactHeader) compactHeaderHeight() else 0.dp
-                val topBar: @Composable (Modifier) -> Unit = { barModifier ->
-                    ChatTopBar(
-                        title = state.title.asString(),
-                        state = state,
-                        onBack = leave,
-                        onPickModel = { pickingModel = true },
-                        onOpenContext = { showingContext = true },
-                        onRename = viewModel::rename,
-                        onDelete = { if (state.incognito) onBack() else { viewModel.delete(); onBack() } },
-                        onLookChange = viewModel::setLook,
-                        modifier = barModifier,
-                        onToggleIncognito = { incognito = !incognito }.takeIf { chatId == null && !state.isStarted },
-                    )
-                }
-                Scaffold(
-                    topBar = { if (!compactHeader) topBar(Modifier) },
-                    snackbarHost = { SnackbarHost(snackbarHost) },
-                    contentWindowInsets = if (compactHeader) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets,
-                ) { padding ->
-                    Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding().knockoutArea(knockout)) {
-                        val isEmpty = state.messages.isEmpty()
-                        if (!isEmpty) {
-                            MessageList(
-                                messages = state.messages,
-                                showUsage = state.showTokenUsage,
-                                typing = state.typing,
-                                speakingId = speakingId,
-                                onRegenerate = viewModel::regenerate,
-                                onContinue = viewModel::continueReply,
-                                onToggleSpeech = viewModel::toggleSpeech,
-                                onSend = viewModel::send,
-                                onApproval = viewModel::respondToApproval,
-                                bottomPadding = composerHeight + COMPOSER_GAP,
-                                topPadding = headerClearance,
-                                scrollButtonPadding = composerHeight,
-                                focusItemId = state.focusItemId,
-                                onFocusShown = viewModel::focusShown,
-                                avatarHandoff = handoff,
-                                sendEntrance = sendEntrance,
-                                onEdit = startEdit.takeUnless { state.isStreaming },
-                                onSelectVersion = selectVersion.takeUnless { state.isStreaming },
-                                onFork = { reply: ChatItem.Reply -> viewModel.fork(reply, forkTitle, onOpenChat) }.takeUnless { state.incognito },
-                            )
-                        }
-                        if (isEmpty || handoff.isActive) {
-                            EmptyConversation(
-                                Modifier.align(Alignment.Center).padding(top = headerClearance),
-                                interactive = isEmpty,
-                                typing = typingAttention,
-                                listeningLevel = dictation.listeningLevel(),
-                                knockout = knockout,
-                                handoff = handoff,
-                            )
-                        }
-                        val composerModifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .onSizeChanged { composerHeight = with(density) { it.height.toDp() } }
-                            .knockoutObstacle(knockout, COMPOSER_OBSTACLE)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .navigationBarsPadding()
-                            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)
-                        val asked = prompt
-                        if (asked != null) {
-                            PromptPanel(asked, onAnswer = { viewModel.answerPrompt(asked, it) }, modifier = composerModifier)
-                        } else {
-                            Column(composerModifier) {
-                                if (editingId != null) EditBanner(onCancel = finishEdit)
-                                ChatInput(
-                                    text = input,
-                                    skills = rememberSlashSkills(),
-                                    onTextChange = updateInput,
-                                    isStreaming = state.isStreaming,
-                                    canSend = state.canSend(input),
-                                    onSend = {
-                                        val editing = editingId
-                                        if (editing != null) {
-                                            viewModel.edit(editing, input)
-                                            finishEdit()
-                                        } else {
-                                            sendEntrance.arm()
-                                            viewModel.send(input)
-                                            updateInput("")
-                                        }
-                                    },
-                                    onStop = viewModel::stop,
-                                    attachments = state.pendingAttachments,
-                                    isImporting = state.isImporting,
-                                    onAttach = openPanel.takeIf { state.attachMenu == AttachMenuStyle.PANEL },
-                                    attachIcon = MaterialSymbols.Rounded.Add,
-                                    attachMenu = compactAttachMenu.takeIf { state.attachMenu == AttachMenuStyle.COMPACT },
-                                    onRemoveAttachment = viewModel::removeAttachment,
-                                    onPasteImages = viewModel::attach,
-                                    dictation = dictation,
-                                    focusRequester = composerFocus,
-                                    onLetterTyped = typingAttention::onLetter,
+            CompositionLocalProvider(LocalReferenceNavigation provides referenceNavigation, LocalQuoteSink provides quoteIntoComposer) {
+                Box(Modifier.fillMaxSize()) {
+                    val compactHeader = state.header == ChatHeaderStyle.COMPACT
+                    val headerClearance = if (compactHeader) compactHeaderHeight() else 0.dp
+                    val topBar: @Composable (Modifier) -> Unit = { barModifier ->
+                        ChatTopBar(
+                            title = state.title.asString(),
+                            state = state,
+                            onBack = leave,
+                            onPickModel = { pickingModel = true },
+                            onOpenContext = { showingContext = true },
+                            onRename = viewModel::rename,
+                            onDelete = { if (state.incognito) onBack() else { viewModel.delete(); onBack() } },
+                            onLookChange = viewModel::setLook,
+                            modifier = barModifier,
+                            onToggleIncognito = { incognito = !incognito }.takeIf { chatId == null && !state.isStarted },
+                        )
+                    }
+                    Scaffold(
+                        topBar = { if (!compactHeader) topBar(Modifier) },
+                        snackbarHost = { SnackbarHost(snackbarHost) },
+                        contentWindowInsets = if (compactHeader) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets,
+                    ) { padding ->
+                        Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding().knockoutArea(knockout)) {
+                            val isEmpty = state.messages.isEmpty()
+                            if (!isEmpty) {
+                                MessageList(
+                                    messages = state.messages,
+                                    showUsage = state.showTokenUsage,
+                                    typing = state.typing,
+                                    speakingId = speakingId,
+                                    onRegenerate = viewModel::regenerate,
+                                    onContinue = viewModel::continueReply,
+                                    onToggleSpeech = viewModel::toggleSpeech,
+                                    onSend = viewModel::send,
+                                    onApproval = viewModel::respondToApproval,
+                                    bottomPadding = composerHeight + COMPOSER_GAP,
+                                    topPadding = headerClearance,
+                                    scrollButtonPadding = composerHeight,
+                                    focusItemId = state.focusItemId,
+                                    onFocusShown = viewModel::focusShown,
+                                    avatarHandoff = handoff,
+                                    sendEntrance = sendEntrance,
+                                    onEdit = startEdit.takeUnless { state.isStreaming },
+                                    onSelectVersion = selectVersion.takeUnless { state.isStreaming },
+                                    onFork = { reply: ChatItem.Reply -> viewModel.fork(reply, forkTitle, onOpenChat) }.takeUnless { state.incognito },
                                 )
                             }
+                            if (isEmpty || handoff.isActive) {
+                                EmptyConversation(
+                                    Modifier.align(Alignment.Center).padding(top = headerClearance),
+                                    interactive = isEmpty,
+                                    typing = typingAttention,
+                                    listeningLevel = dictation.listeningLevel(),
+                                    knockout = knockout,
+                                    handoff = handoff,
+                                )
+                            }
+                            val composerModifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .onSizeChanged { composerHeight = with(density) { it.height.toDp() } }
+                                .knockoutObstacle(knockout, COMPOSER_OBSTACLE)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .navigationBarsPadding()
+                                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)
+                            val asked = prompt
+                            if (asked != null) {
+                                PromptPanel(asked, onAnswer = { viewModel.answerPrompt(asked, it) }, modifier = composerModifier)
+                            } else {
+                                Column(composerModifier) {
+                                    if (editingId != null) EditBanner(onCancel = finishEdit)
+                                    ChatInput(
+                                        text = input,
+                                        skills = rememberSlashSkills(),
+                                        onTextChange = updateInput,
+                                        isStreaming = state.isStreaming,
+                                        canSend = state.canSend(input),
+                                        onSend = {
+                                            val editing = editingId
+                                            if (editing != null) {
+                                                viewModel.edit(editing, input)
+                                                finishEdit()
+                                            } else {
+                                                sendEntrance.arm()
+                                                viewModel.send(input)
+                                                updateInput("")
+                                            }
+                                        },
+                                        onStop = viewModel::stop,
+                                        attachments = state.pendingAttachments,
+                                        isImporting = state.isImporting,
+                                        onAttach = openPanel.takeIf { state.attachMenu == AttachMenuStyle.PANEL },
+                                        attachIcon = MaterialSymbols.Rounded.Add,
+                                        attachMenu = compactAttachMenu.takeIf { state.attachMenu == AttachMenuStyle.COMPACT },
+                                        onRemoveAttachment = viewModel::removeAttachment,
+                                        onPasteImages = viewModel::attach,
+                                        dictation = dictation,
+                                        focusRequester = composerFocus,
+                                        onLetterTyped = typingAttention::onLetter,
+                                    )
+                                }
+                            }
+                            if (compactHeader) topBar(Modifier.align(Alignment.TopCenter))
                         }
-                        if (compactHeader) topBar(Modifier.align(Alignment.TopCenter))
                     }
+                    AttachMenuLayer(
+                        menu = attachMenu,
+                        library = library,
+                        onSource = { source ->
+                            attachMenu.close()
+                            pickAttachment(source)
+                        },
+                        onPickFiles = { files ->
+                            attachMenu.close()
+                            viewModel.attachFiles(files)
+                        },
+                    )
                 }
-                AttachMenuLayer(
-                    menu = attachMenu,
-                    library = library,
-                    onSource = { source ->
-                        attachMenu.close()
-                        pickAttachment(source)
-                    },
-                    onPickFiles = { files ->
-                        attachMenu.close()
-                        viewModel.attachFiles(files)
-                    },
-                )
             }
         }
     }

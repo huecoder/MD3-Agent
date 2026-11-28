@@ -13,6 +13,7 @@ import com.composables.icons.materialsymbols.rounded.Hub
 import com.composables.icons.materialsymbols.rounded.Info
 import com.composables.icons.materialsymbols.rounded.Menu_book
 import com.composables.icons.materialsymbols.rounded.Mic
+import com.composables.icons.materialsymbols.rounded.Monitoring
 import com.composables.icons.materialsymbols.rounded.Neurology
 import com.composables.icons.materialsymbols.rounded.Notification_settings
 import com.composables.icons.materialsymbols.rounded.Notifications_active
@@ -41,6 +42,7 @@ enum class SettingsPage(
     MODE(MaterialSymbols.Rounded.Tune, R.string.settings_mode, SettingsSection.ASSISTANT),
     AGENT(MaterialSymbols.Rounded.Face, R.string.settings_agent, SettingsSection.ASSISTANT),
     MEMORY(MaterialSymbols.Rounded.Neurology, R.string.settings_memory, SettingsSection.ASSISTANT),
+    USAGE(MaterialSymbols.Rounded.Monitoring, R.string.settings_usage, SettingsSection.ASSISTANT),
     CHAT(MaterialSymbols.Rounded.Chat, R.string.settings_chat, SettingsSection.CHAT),
     APPEARANCE(MaterialSymbols.Rounded.Palette, R.string.settings_appearance, SettingsSection.CHAT),
     VOICE(MaterialSymbols.Rounded.Mic, R.string.settings_voice, SettingsSection.CHAT),

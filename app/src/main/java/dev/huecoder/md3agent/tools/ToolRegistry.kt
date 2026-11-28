@@ -20,7 +20,11 @@ interface ToolSource {
     suspend fun awaitReady()
 }
 
-class ToolRegistry(private val builtIn: List<Tool>, private val sources: List<ToolSource> = emptyList()) {
+class ToolRegistry(
+    private val builtIn: List<Tool>,
+    private val sources: List<ToolSource> = emptyList(),
+    private val overflow: ToolOutputOverflow? = null,
+) {
     private val json = Json { ignoreUnknownKeys = true }
     private val builtInByName = builtIn.associateBy { it.spec.name }
 
@@ -43,8 +47,16 @@ class ToolRegistry(private val builtIn: List<Tool>, private val sources: List<To
     fun endsTurn(call: ToolCall): Boolean = find(call.name)?.endsTurn == true
 
     suspend fun run(call: ToolCall, settings: ToolSettings, context: ToolContext): ToolOutcome {
+        val outcome = execute(call, settings, context)
+        return overflow?.bound(call, outcome) ?: outcome
+    }
+
+    private suspend fun execute(call: ToolCall, settings: ToolSettings, context: ToolContext): ToolOutcome {
         val tool = find(call.name)?.takeIf { permission(it, settings) != ToolPermission.OFF }
-            ?: return ToolOutcome.error("Tool \"${call.name}\" is not available")
+            ?: return ToolOutcome.error(
+                "Tool \"${call.name}\" does not exist or is turned off. Available tools: ${specs(settings).joinToString { it.name }}. " +
+                    "Pick one of them or answer without a tool.",
+            )
         val arguments = parseArguments(call.arguments)
             ?: return ToolOutcome.error("Arguments are not a JSON object: ${call.arguments.take(ARGUMENT_PREVIEW_CHARS)}")
         return try {

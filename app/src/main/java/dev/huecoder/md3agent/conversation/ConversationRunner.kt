@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.conversation
 
+import dev.huecoder.md3agent.ui.text.QuoteMarks
 import android.util.Log
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.data.attachments.AttachmentContent
@@ -19,6 +20,7 @@ import dev.huecoder.md3agent.llm.ChatCompletionClient
 import dev.huecoder.md3agent.llm.ChatTurn
 import dev.huecoder.md3agent.llm.CompletionOptions
 import dev.huecoder.md3agent.llm.models.ModelFamily
+import dev.huecoder.md3agent.prompt.PromptLayer
 import dev.huecoder.md3agent.llm.models.ModelInfo
 import dev.huecoder.md3agent.llm.models.ModelOutput
 import dev.huecoder.md3agent.llm.models.ReasoningEffort
@@ -26,6 +28,8 @@ import dev.huecoder.md3agent.data.models.ModelCatalog
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.llm.CompletionEvent
 import dev.huecoder.md3agent.llm.ProviderException
+import dev.huecoder.md3agent.llm.isOfficialOpenAi
+import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.llm.ReasoningBlock
 import dev.huecoder.md3agent.llm.STREAM_LOG_TAG
 import dev.huecoder.md3agent.llm.ReasoningTrace
@@ -219,11 +223,12 @@ class ConversationRunner(
             reasoningControl = traits.reasoningControl,
             output = traits.output,
             explicitCaching = info.family == ModelFamily.CLAUDE,
+            nativeImageTool = model.provider.format == ApiFormat.OPENAI_RESPONSES && model.provider.isOfficialOpenAi,
         )
         val toolSpecs = toolSpecsFor(info, toolSettings)
         val message = resumed?.let { chats.reopen(it, model.modelId) } ?: chats.startAssistantMessage(chatId, model.modelId)
         val written = resumed?.content.orEmpty()
-        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written)
+        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family)
         val prompt = promptFingerprint(turns, toolSpecs)
         val accumulator = ToolCallAccumulator()
         var draft = StreamingDraft(message.id, content = written, reasoning = "", toolCalls = emptyList(), runningCallIds = emptySet(), awaitingCallId = null, usage = null)
@@ -237,7 +242,7 @@ class ConversationRunner(
                     is CompletionEvent.ImageOutput -> draft.copy(images = draft.images + event.url)
                     is CompletionEvent.ToolCallDelta -> draft.copy(toolCalls = accumulator.apply { add(event) }.calls())
                     is CompletionEvent.Finished -> draft
-                    is CompletionEvent.Usage -> draft.copy(usage = event.usage)
+                    is CompletionEvent.Usage -> draft.copy(usage = event.usage.pricedWith(info.pricing))
                 }
                 publish(chatId, draft)
             }
@@ -259,7 +264,7 @@ class ConversationRunner(
         val toolSettings = agent.tools(current.tools)
         tools.awaitReady()
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
-        return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = ""), toolSpecsFor(info, toolSettings))
+        return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = "", family = info.family), toolSpecsFor(info, toolSettings))
     }
 
     private fun toolSpecsFor(info: ModelInfo, toolSettings: ToolSettings): List<ToolSpec> =
@@ -284,12 +289,18 @@ class ConversationRunner(
         return approvals.request(chatId, call)
     }
 
-    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, history: List<MessageEntity>, continuing: String): List<ChatTurn> {
+    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, history: List<MessageEntity>, continuing: String, family: ModelFamily?): List<ChatTurn> {
         val contents = mutableMapOf<String, AttachmentContent>()
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
             attachments.contentFor(attachment)?.let { contents[attachment.id] = it }
         }
-        return TurnAssembler.assemble(systemPrompt.render(agent, tools.promptNotes(toolSettings), if (gate.privateContextAllowed()) memories.instant() else emptyList(), activeSkills(toolSettings)), history, contents, continuing)
+        return TurnAssembler.assemble(systemPrompt.render(
+                agent,
+                tools.promptNotes(toolSettings),
+                if (gate.privateContextAllowed()) memories.instant() else emptyList(),
+                activeSkills(toolSettings),
+                layer = PromptLayer.text(family),
+            ), history, contents, continuing)
     }
 
     private fun activeSkills(toolSettings: ToolSettings): List<Skill> =
@@ -336,6 +347,7 @@ class ConversationRunner(
             promptTokens = draft.usage?.promptTokens,
             completionTokens = draft.usage?.completionTokens,
             cachedTokens = draft.usage?.cachedTokens?.takeIf { it > 0 },
+            costUsd = draft.usage?.costUsd,
         )
         chats.save(saved)
         return saved
@@ -347,7 +359,7 @@ class ConversationRunner(
     private fun publish(chatId: String, draft: StreamingDraft) = _drafts.update { it + (chatId to draft) }
 
     private fun titleFrom(text: String, attached: List<Attachment>): String {
-        val singleLine = text.trim().replace(WHITESPACE, " ").ifEmpty { attached.firstOrNull()?.name.orEmpty() }
+        val singleLine = QuoteMarks.plain(text).trim().replace(WHITESPACE, " ").ifEmpty { attached.firstOrNull()?.name.orEmpty() }
         return if (singleLine.length <= TITLE_MAX_CHARS) singleLine else singleLine.take(TITLE_MAX_CHARS).trimEnd() + "…"
     }
 

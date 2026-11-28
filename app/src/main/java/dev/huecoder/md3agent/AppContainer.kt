@@ -14,6 +14,9 @@ import dev.huecoder.md3agent.conversation.ConversationRunner
 import dev.huecoder.md3agent.system.lifecycle.AppVisibility
 import dev.huecoder.md3agent.conversation.GeneratedImages
 import dev.huecoder.md3agent.conversation.UserPrompts
+import dev.huecoder.md3agent.tools.TodoWriteTool
+import dev.huecoder.md3agent.tools.ToolOutputOverflow
+import dev.huecoder.md3agent.tools.files.EditFileTool
 import dev.huecoder.md3agent.tools.AskUserTool
 import dev.huecoder.md3agent.data.models.ModelCatalog
 import dev.huecoder.md3agent.conversation.ToolApprovals
@@ -97,6 +100,7 @@ import dev.huecoder.md3agent.tools.web.WebSearchTool
 import dev.huecoder.md3agent.tools.web.WebSearcher
 import dev.huecoder.md3agent.data.settings.AgentProfile
 import dev.huecoder.md3agent.data.settings.VoiceSettings
+import dev.huecoder.md3agent.data.media.InlineMedia
 import dev.huecoder.md3agent.voice.ProviderSpeechSynthesizer
 import dev.huecoder.md3agent.voice.SpeechSynthesizer
 import dev.huecoder.md3agent.voice.SystemSpeechSynthesizer
@@ -157,6 +161,7 @@ class AppContainer(context: Context) {
     val modelCatalog = ModelCatalog(modelCatalogClient, File(appContext.filesDir, MODEL_CATALOG_DIR))
     val transcriptions = TranscriptionClient(httpClients)
     val voicePreviews = VoicePreviewPlayer(httpClients, appContext.cacheDir, applicationScope)
+    val inlineMedia = InlineMedia(appContext, visibility, applicationScope)
     val systemPrompt = SystemPromptRenderer(DeviceInfoProvider(context))
 
     val screenContext = ScreenContextStore()
@@ -205,6 +210,7 @@ class AppContainer(context: Context) {
             ShowDiagramTool(),
             AskUserTool(prompts),
             UseSkillTool(skills),
+            TodoWriteTool(),
             MemorySaveTool(memories),
             MemoryUpdateTool(memories),
             MemoryDeleteTool(memories),
@@ -214,6 +220,7 @@ class AppContainer(context: Context) {
             ListFilesTool(deviceFiles),
             ReadFileTool(deviceFiles, attachments),
             WriteFileTool(deviceFiles),
+            EditFileTool(deviceFiles),
             SendFilesTool(deviceFiles, attachments),
             SetReminderTool(reminders),
             ListRemindersTool(reminders),
@@ -226,6 +233,7 @@ class AppContainer(context: Context) {
             ExportChatTool(chats, deviceFiles),
         ),
         sources = listOf(mcp),
+        overflow = ToolOutputOverflow(File(shellAccess.workspace, ToolOutputOverflow.DIRECTORY)),
     )
 
     private suspend fun saveMcpSession(serverId: String, session: McpOAuthSession) = settings.updateTools { tools ->

@@ -23,6 +23,7 @@ import com.composables.icons.materialsymbols.rounded.Handyman
 import com.composables.icons.materialsymbols.rounded.Neurology
 import com.composables.icons.materialsymbols.rounded.Shield_question
 import dev.huecoder.md3agent.R
+import dev.huecoder.md3agent.tools.files.EditFileTool
 import dev.huecoder.md3agent.tools.ReadScreenTool
 import dev.huecoder.md3agent.tools.files.ListFilesTool
 import dev.huecoder.md3agent.tools.files.ReadFileTool
@@ -219,6 +220,10 @@ private data class ToolLook(val icon: ImageVector, val title: UiText) {
                 )
                 WriteFileTool.NAME -> UiText.Resource(
                     if (running) R.string.chat_tool_writing_file else R.string.chat_tool_wrote_file,
+                    listOf(fileName(args.optionalString("path"))),
+                )
+                EditFileTool.NAME -> UiText.Resource(
+                    if (running) R.string.chat_tool_editing_file else R.string.chat_tool_edited_file,
                     listOf(fileName(args.optionalString("path"))),
                 )
                 SendFilesTool.NAME -> UiText.Plural(R.plurals.chat_tool_sent_files, args.optionalArray("paths").size, listOf(args.optionalArray("paths").size))

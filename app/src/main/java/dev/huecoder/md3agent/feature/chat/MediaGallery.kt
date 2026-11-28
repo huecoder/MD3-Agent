@@ -15,7 +15,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.data.attachments.Attachment
+import dev.huecoder.md3agent.feature.chat.lightbox.rememberFileOpener
+import dev.huecoder.md3agent.ui.media.MediaKind
 import dev.huecoder.md3agent.ui.pictures.GroupLayout
 
 @Composable
@@ -28,8 +31,12 @@ fun MediaGallery(attachments: List<Attachment>, modifier: Modifier = Modifier) {
             images.size > GroupLayout.MAX_ALBUM_SIZE -> Slider(images)
         }
         if (files.isNotEmpty()) {
-            val context = LocalContext.current
-            files.forEach { file -> FilePill(file, onClick = { context.openAttachment(file) }) }
+            val store = (LocalContext.current.applicationContext as App).container.attachments
+            val openInApp = rememberFileOpener()
+            files.forEach { file ->
+                val kind = MediaKind.ofMimeType(file.mimeType, file.name)
+                if (kind != null) AttachmentMedia(file, kind) else FilePill(file, onClick = { openInApp(store.viewable(file)) })
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.llm
 
+import dev.huecoder.md3agent.llm.models.ModelPrice
 import dev.huecoder.md3agent.llm.models.ModelOutput
 import dev.huecoder.md3agent.llm.models.ReasoningControl
 import dev.huecoder.md3agent.llm.models.ReasoningEffort
@@ -26,6 +27,7 @@ data class CompletionOptions(
     val reasoningControl: ReasoningControl = ReasoningControl.EFFORT_FIELD,
     val output: ModelOutput = ModelOutput.TEXT,
     val explicitCaching: Boolean = false,
+    val nativeImageTool: Boolean = false,
 )
 
 data class ToolSpec(val name: String, val description: String, val parameters: JsonObject)
@@ -40,7 +42,14 @@ sealed interface CompletionEvent {
     data class Usage(val usage: TokenUsage) : CompletionEvent
 }
 
-data class TokenUsage(val promptTokens: Int, val completionTokens: Int, val cachedTokens: Int = 0) {
-    operator fun plus(other: TokenUsage) =
-        TokenUsage(promptTokens + other.promptTokens, completionTokens + other.completionTokens, cachedTokens + other.cachedTokens)
+data class TokenUsage(val promptTokens: Int, val completionTokens: Int, val cachedTokens: Int = 0, val costUsd: Double? = null) {
+    operator fun plus(other: TokenUsage) = TokenUsage(
+        promptTokens + other.promptTokens,
+        completionTokens + other.completionTokens,
+        cachedTokens + other.cachedTokens,
+        if (costUsd == null && other.costUsd == null) null else (costUsd ?: 0.0) + (other.costUsd ?: 0.0),
+    )
+
+    fun pricedWith(price: ModelPrice?): TokenUsage =
+        if (costUsd != null || price == null) this else copy(costUsd = price.costOf(promptTokens, completionTokens, cachedTokens))
 }
