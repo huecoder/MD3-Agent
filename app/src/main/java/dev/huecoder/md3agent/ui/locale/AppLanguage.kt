@@ -17,6 +17,7 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
     INDONESIAN("id", "Bahasa Indonesia"),
     TURKISH("tr", "Türkçe"),
     GERMAN("de", "Deutsch"),
+    CHINESE_SIMPLIFIED("zh-CN", "中文 (中国)"),
     ;
 
     val locale: Locale get() = Locale.forLanguageTag(tag)

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="greetings_any">
+        <item>我能帮什么忙?</item>
+        <item>你在想什么?</item>
+        <item>我们做点什么?</item>
+        <item>随便问我</item>
+        <item>从哪里开始?</item>
+        <item>你需要什么?</item>
+        <item>我们在忙什么?</item>
+        <item>有问题吗?</item>
+        <item>一起做点事吧</item>
+    </string-array>
+    <string-array name="greetings_morning">
+        <item>早上好! 我能帮什么忙?</item>
+        <item>早上好! 今天有什么计划?</item>
+        <item>新的一天, 新的想法?</item>
+        <item>先喝咖啡, 再问问题?</item>
+        <item>早上好! 从哪里开始?</item>
+        <item>起床啦! 有什么事?</item>
+        <item>新的一天. 我们要做点什么?</item>
+        <item>早上好! 你准备好我就开始</item>
+        <item>早上好! 今天有安排吗?</item>
+        <item>起得真早! 你需要什么?</item>
+    </string-array>
+    <string-array name="greetings_day">
+        <item>下午好! 我能帮什么忙?</item>
+        <item>嘿! 今天过得怎么样?</item>
+        <item>下午有什么事?</item>
+        <item>午间问候. 有什么事?</item>
+        <item>下午好! 我们要干点什么?</item>
+        <item>今天很忙? 我来帮忙</item>
+        <item>午休时有问题?</item>
+        <item>你好! 有什么事?</item>
+        <item>让下午过得有价值</item>
+        <item>我能帮你干点什么?</item>
+    </string-array>
+    <string-array name="greetings_evening">
+        <item>晚上好! 我能帮什么忙?</item>
+        <item>晚上好! 你在想什么?</item>
+        <item>今天过得怎么样?</item>
+        <item>准备休息还是开始干活?</item>
+        <item>晚上好! 我们要做什么?</item>
+        <item>晚上有安排? 聊聊吧</item>
+        <item>还在忙? 你需要什么吗?</item>
+        <item>该放松还是该做事?</item>
+        <item>Hey, 晚上好! 有什么事?</item>
+        <item>今晚我们要干什么?</item>
+    </string-array>
+    <string-array name="greetings_night">
+        <item>还没睡? 你在想什么?</item>
+        <item>深夜想法?</item>
+        <item>睡不着? 聊聊吧</item>
+        <item>夜猫子模式: 我能帮什么忙?</item>
+        <item>夜还长. 有什么事?</item>
+        <item>在熬夜吗?</item>
+        <item>安静时刻. 你在想什么?</item>
+        <item>很晚了. 你有什么计划?</item>
+    </string-array>
+</resources>
