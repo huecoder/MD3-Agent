@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -277,8 +278,26 @@ private fun Caption(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun DeleteSkillDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        modifier = Modifier.clickHaptics(),
+        onDismissRequest = onDismiss,
+        icon = { Icon(MaterialSymbols.Rounded.Delete, contentDescription = null) },
+        title = { Text(stringResource(R.string.skills_delete)) },
+        text = { Text(stringResource(R.string.skills_delete_confirm)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.skills_delete), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.skills_cancel)) } },
+    )
+}
+
+@Composable
 private fun SkillDetailsSheet(skill: Skill, onEnabled: (Boolean) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
     var confirmingDelete by remember(skill.name) { mutableStateOf(false) }
+    if (confirmingDelete) {
+        DeleteSkillDialog(onConfirm = onDelete, onDismiss = { confirmingDelete = false })
+    }
     AppBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.clickHaptics()) {
         Column(
             Modifier
@@ -302,27 +321,13 @@ private fun SkillDetailsSheet(skill: Skill, onEnabled: (Boolean) -> Unit, onDele
                 supportingContent = { Text(stringResource(R.string.skills_enabled_summary)) },
                 trailingContent = { CheckSwitch(checked = skill.enabled, onCheckedChange = onEnabled) },
             ) { Text(stringResource(R.string.skills_enabled), style = MaterialTheme.typography.titleMediumEmphasized) }
-            if (confirmingDelete) {
-                Text(stringResource(R.string.skills_delete_confirm), style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { confirmingDelete = false }, modifier = Modifier.weight(1f).heightIn(min = BUTTON_HEIGHT)) {
-                        Text(stringResource(R.string.skills_cancel))
-                    }
-                    Button(
-                        onClick = onDelete,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
-                        modifier = Modifier.weight(1f).heightIn(min = BUTTON_HEIGHT),
-                    ) { Text(stringResource(R.string.skills_delete)) }
-                }
-            } else {
-                OutlinedButton(
-                    onClick = { confirmingDelete = true },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
-                ) {
-                    Icon(MaterialSymbols.Rounded.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Text(stringResource(R.string.skills_delete), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
-                }
+            OutlinedButton(
+                onClick = { confirmingDelete = true },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+            ) {
+                Icon(MaterialSymbols.Rounded.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Text(stringResource(R.string.skills_delete), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
             }
             Box(Modifier.padding(bottom = 8.dp))
         }

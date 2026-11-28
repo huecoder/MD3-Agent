@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,13 +69,15 @@ data class TintColors(val container: Color, val content: Color)
 @Composable
 fun ChatBadge(look: ChatLook, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     val colors = look.tint.colors()
-    val shape = look.shape.polygon.toShape()
-    Surface(shape = shape, color = colors.container, contentColor = colors.content, modifier = modifier.size(size)) {
+    Surface(shape = look.badgeShape(), color = colors.container, contentColor = colors.content, modifier = modifier.size(size)) {
         Box(contentAlignment = Alignment.Center) {
             Icon(look.glyph.icon, contentDescription = null, modifier = Modifier.size(size * ICON_FRACTION))
         }
     }
 }
+
+@Composable
+fun ChatLook.badgeShape(): Shape = shape.polygon.toShape()
 
 @Composable
 fun ChatTint.colors(): TintColors {

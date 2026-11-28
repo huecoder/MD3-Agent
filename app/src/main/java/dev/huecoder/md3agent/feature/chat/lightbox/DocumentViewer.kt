@@ -1,5 +1,7 @@
 package dev.huecoder.md3agent.feature.chat.lightbox
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import android.annotation.SuppressLint
 import android.webkit.WebView
 import android.widget.Toast
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -23,9 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +47,8 @@ import com.composables.icons.materialsymbols.rounded.Close
 import com.composables.icons.materialsymbols.rounded.Content_copy
 import com.composables.icons.materialsymbols.rounded.Open_in_new
 import com.composables.icons.materialsymbols.rounded.Share
+import dev.huecoder.md3agent.feature.settings.ChoicePill
+import dev.huecoder.md3agent.feature.settings.Choice
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.attachments.ByteSize
 import dev.huecoder.md3agent.data.attachments.TextFormats
@@ -108,74 +108,68 @@ internal fun DocumentViewer(document: ViewableFile, onDismiss: () -> Unit, onLea
     }
     val ready = state as? DocumentState.Ready
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .systemBarsPadding(),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .systemBarsPadding(),
         ) {
-            IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
-                Icon(MaterialSymbols.Rounded.Close, contentDescription = stringResource(R.string.lightbox_close))
-            }
-            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                Text(document.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                ready?.let {
-                    Text(
-                        stringResource(R.string.document_details, ByteSize.describe(it.content.sizeBytes), it.content.lines.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-            ready?.let { loaded ->
-                IconButton(onClick = {
-                    scope.launch { clipboard.copyText(loaded.content.text) }
-                    Toast.makeText(context, R.string.document_copied, Toast.LENGTH_SHORT).show()
-                }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MaterialSymbols.Rounded.Content_copy, contentDescription = stringResource(R.string.document_copy))
-                }
-            }
-            IconButton(onClick = { context.shareFiles(listOf(document)); onLeaveApp() }, shapes = IconButtonDefaults.shapes()) {
-                Icon(MaterialSymbols.Rounded.Share, contentDescription = stringResource(R.string.files_share))
-            }
-            IconButton(onClick = { context.openFile(document); onLeaveApp() }, shapes = IconButtonDefaults.shapes()) {
-                Icon(MaterialSymbols.Rounded.Open_in_new, contentDescription = stringResource(R.string.lightbox_open))
-            }
-        }
-        if (isPage) {
-            SingleChoiceSegmentedButtonRow(
-                Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .widthIn(max = SEGMENTS_MAX_WIDTH)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             ) {
-                DocumentMode.entries.forEachIndexed { index, entry ->
-                    SegmentedButton(
-                        selected = mode == entry,
-                        onClick = { mode = entry },
-                        shape = SegmentedButtonDefaults.itemShape(index, DocumentMode.entries.size),
-                    ) { Text(stringResource(entry.label)) }
+                IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MaterialSymbols.Rounded.Close, contentDescription = stringResource(R.string.lightbox_close))
+                }
+                Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                    Text(document.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ready?.let {
+                        Text(
+                            stringResource(R.string.document_details, ByteSize.describe(it.content.sizeBytes), it.content.lines.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                ready?.let { loaded ->
+                    IconButton(onClick = {
+                        scope.launch { clipboard.copyText(loaded.content.text) }
+                        Toast.makeText(context, R.string.document_copied, Toast.LENGTH_SHORT).show()
+                    }, shapes = IconButtonDefaults.shapes()) {
+                        Icon(MaterialSymbols.Rounded.Content_copy, contentDescription = stringResource(R.string.document_copy))
+                    }
+                }
+                IconButton(onClick = { context.shareFiles(listOf(document)); onLeaveApp() }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MaterialSymbols.Rounded.Share, contentDescription = stringResource(R.string.files_share))
+                }
+                IconButton(onClick = { context.openFile(document); onLeaveApp() }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MaterialSymbols.Rounded.Open_in_new, contentDescription = stringResource(R.string.lightbox_open))
                 }
             }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            when (val current = state) {
-                DocumentState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
-                DocumentState.Failed -> Text(
-                    stringResource(R.string.document_unreadable),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            if (isPage) {
+                ChoicePill(
+                    choices = DocumentMode.entries.map { Choice(it, it.label) },
+                    selected = mode,
+                    onSelect = { mode = it },
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
+                    height = SWITCH_HEIGHT,
                 )
-                is DocumentState.Ready -> if (isPage && mode == DocumentMode.PAGE) PageView(current.content.text) else SourceView(current.content)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                when (val current = state) {
+                    DocumentState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
+                    DocumentState.Failed -> Text(
+                        stringResource(R.string.document_unreadable),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    )
+                    is DocumentState.Ready -> if (isPage && mode == DocumentMode.PAGE) PageView(current.content.text) else SourceView(current.content)
+                }
             }
         }
     }
@@ -235,4 +229,4 @@ private fun SourceView(content: DocumentText) {
 
 private const val PAGE_MIME = "text/html"
 private const val PAGE_ENCODING = "utf-8"
-private val SEGMENTS_MAX_WIDTH = 360.dp
+private val SWITCH_HEIGHT = 36.dp

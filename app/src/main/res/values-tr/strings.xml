@@ -1168,4 +1168,11 @@
     <string name="usage_unpriced">%1$d yanıtın fiyatı yok, yalnızca token olarak sayılıyor</string>
     <string name="usage_empty">Bu dönemde kullanım yok</string>
     <string name="usage_empty_body">Asistan yanıt verdikten sonra token ve fiyatlar burada görünür</string>
+    <string name="incognito_toggle">Gizli sohbet</string>
+    <string name="incognito_title">Gizli</string>
+    <string name="incognito_leave_title">Gizli sohbetten çıkılsın mı?</string>
+    <string name="incognito_leave_body">Bu sohbet kaydedilmez. Çıkarsan kalıcı olarak silinir</string>
+    <string name="incognito_leave_confirm">Sil ve çık</string>
+    <string name="chat_settings_block_screenshots">Gizli modda ekran görüntülerini engelle</string>
+    <string name="chat_settings_block_screenshots_summary">Gizli sohbetleri ekran görüntülerinden, ekran kayıtlarından ve son uygulamalardan gizler</string>
 </resources>

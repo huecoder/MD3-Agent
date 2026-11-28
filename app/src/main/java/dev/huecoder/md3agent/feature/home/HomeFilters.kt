@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.home
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -86,7 +87,7 @@ private fun FolderChip(
         shape = shape,
         color = container,
         contentColor = content,
-        modifier = Modifier.combinedClickable(
+        modifier = Modifier.clip(shape).combinedClickable(
             onClick = onClick,
             onLongClick = onLongClick,
             onLongClickLabel = onLongClick?.let { stringResource(R.string.home_folder_edit) },

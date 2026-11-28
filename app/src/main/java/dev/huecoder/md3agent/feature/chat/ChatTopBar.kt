@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -46,6 +45,7 @@ import dev.huecoder.md3agent.feature.home.NameDialog
 import dev.huecoder.md3agent.feature.models.label
 import dev.huecoder.md3agent.ui.components.BackButton
 import dev.huecoder.md3agent.ui.components.ChatBadge
+import dev.huecoder.md3agent.ui.components.badgeShape
 import dev.huecoder.md3agent.ui.components.GhostIcon
 import dev.huecoder.md3agent.ui.components.ModelChip
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
@@ -168,7 +168,7 @@ private fun StartedChatTitle(title: String, look: ChatLook, onOpenLook: () -> Un
         ChatBadge(
             look,
             size = BADGE_SIZE,
-            modifier = Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(R.string.chat_look_title), onClick = onOpenLook),
+            modifier = Modifier.clip(look.badgeShape()).clickable(onClickLabel = stringResource(R.string.chat_look_title), onClick = onOpenLook),
         )
         Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.renameOnLongPress(onRename))
     }

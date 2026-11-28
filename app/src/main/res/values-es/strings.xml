@@ -1182,4 +1182,11 @@
     <string name="usage_unpriced">%1$d respuestas no tienen precio y cuentan solo como tokens</string>
     <string name="usage_empty">Sin uso en este periodo</string>
     <string name="usage_empty_body">Los tokens y precios aparecen aquí cuando el asistente responde</string>
+    <string name="incognito_toggle">Chat incógnito</string>
+    <string name="incognito_title">Incógnito</string>
+    <string name="incognito_leave_title">¿Salir del chat incógnito?</string>
+    <string name="incognito_leave_body">Este chat no se guarda. Si sales, se elimina para siempre</string>
+    <string name="incognito_leave_confirm">Eliminar y salir</string>
+    <string name="chat_settings_block_screenshots">Bloquear capturas en incógnito</string>
+    <string name="chat_settings_block_screenshots_summary">Oculta los chats incógnito en capturas, grabaciones de pantalla y apps recientes</string>
 </resources>

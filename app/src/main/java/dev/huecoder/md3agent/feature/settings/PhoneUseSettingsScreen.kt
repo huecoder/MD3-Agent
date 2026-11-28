@@ -99,18 +99,21 @@ fun PhoneUseSettingsScreen(onBack: () -> Unit) {
         ) {
             Card {
                 LabeledSwitch(
+                    highlightBleed = CARD_ROW_BLEED,
                     title = stringResource(R.string.phone_use_overlay),
                     summary = stringResource(R.string.phone_use_overlay_summary),
                     checked = current.overlay,
                     onCheckedChange = { value -> update { it.copy(overlay = value) } },
                 )
                 LabeledSwitch(
+                    highlightBleed = CARD_ROW_BLEED,
                     title = stringResource(R.string.phone_use_start_glow),
                     summary = stringResource(R.string.phone_use_start_glow_summary),
                     checked = current.startGlow,
                     onCheckedChange = { value -> update { it.copy(startGlow = value) } },
                 )
                 LabeledSwitch(
+                    highlightBleed = CARD_ROW_BLEED,
                     title = stringResource(R.string.phone_use_help_sound),
                     summary = stringResource(R.string.phone_use_help_sound_summary),
                     checked = current.helpSound,
@@ -128,12 +131,14 @@ fun PhoneUseSettingsScreen(onBack: () -> Unit) {
                     hint = stringResource(if (current.touchGuard == TouchGuard.BLOCK) R.string.phone_use_guard_block_hint else R.string.phone_use_guard_observe_hint),
                 )
                 LabeledSwitch(
+                    highlightBleed = CARD_ROW_BLEED,
                     title = stringResource(R.string.phone_use_keep_awake),
                     summary = stringResource(R.string.phone_use_keep_awake_summary),
                     checked = current.keepAwake,
                     onCheckedChange = { value -> update { it.copy(keepAwake = value) } },
                 )
                 LabeledSwitch(
+                    highlightBleed = CARD_ROW_BLEED,
                     title = stringResource(R.string.phone_use_dim),
                     summary = stringResource(R.string.phone_use_dim_summary),
                     checked = current.dimScreen,
@@ -163,12 +168,14 @@ fun PhoneUseSettingsScreen(onBack: () -> Unit) {
                     onSelect = { value -> update { it.copy(agentPlacement = value) } },
                 )
                 LabeledSwitch(
+                    highlightBleed = CARD_ROW_BLEED,
                     title = stringResource(R.string.phone_use_caption),
                     summary = stringResource(R.string.phone_use_caption_summary),
                     checked = current.cursorCaption,
                     onCheckedChange = { value -> update { it.copy(cursorCaption = value) } },
                 )
                 LabeledSwitch(
+                    highlightBleed = CARD_ROW_BLEED,
                     title = stringResource(R.string.phone_use_trail),
                     summary = stringResource(R.string.phone_use_trail_summary),
                     checked = current.cursorTrail,
@@ -209,6 +216,7 @@ fun PhoneUseSettingsScreen(onBack: () -> Unit) {
             SectionHeader(stringResource(R.string.phone_use_section_python), topPadding = 12.dp)
             Card {
                 LabeledSwitch(
+                    highlightBleed = CARD_ROW_BLEED,
                     title = stringResource(R.string.phone_use_python),
                     summary = stringResource(R.string.phone_use_python_summary),
                     checked = current.pythonControl,
@@ -309,6 +317,7 @@ private val CursorShape.title: Int
 private val PREVIEW_BASE_SIZE = 28.dp
 private val PREVIEW_HEIGHT = 96.dp
 private val SELECTED_BORDER = 2.dp
+private val CARD_ROW_BLEED = 12.dp
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {

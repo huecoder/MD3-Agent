@@ -1154,4 +1154,11 @@
     <string name="usage_unpriced">%1$d phản hồi không có giá và chỉ tính theo token</string>
     <string name="usage_empty">Không có sử dụng trong khoảng này</string>
     <string name="usage_empty_body">Token và giá sẽ hiện ở đây sau khi trợ lý trả lời</string>
+    <string name="incognito_toggle">Chat ẩn danh</string>
+    <string name="incognito_title">Ẩn danh</string>
+    <string name="incognito_leave_title">Thoát chat ẩn danh?</string>
+    <string name="incognito_leave_body">Chat này không được lưu. Nếu thoát, chat sẽ bị xóa vĩnh viễn</string>
+    <string name="incognito_leave_confirm">Xóa và thoát</string>
+    <string name="chat_settings_block_screenshots">Chặn chụp màn hình ở chế độ ẩn danh</string>
+    <string name="chat_settings_block_screenshots_summary">Ẩn chat ẩn danh khỏi ảnh chụp màn hình, quay màn hình và ứng dụng gần đây</string>
 </resources>

@@ -1,5 +1,12 @@
 package dev.huecoder.md3agent.feature.chat
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -86,6 +93,7 @@ import dev.huecoder.md3agent.voice.DictationState
 
 private val InlineShape = RoundedCornerShape(percent = 50)
 private val StackedShape = RoundedCornerShape(28.dp)
+private val SUGGESTIONS_GAP = 8.dp
 private const val MAX_VISIBLE_LINES = 8
 private const val SENT_FADE_MS = 160
 
@@ -187,30 +195,43 @@ fun ChatInput(
         }
     }
 
-    Surface(
-        shape = if (stacked || attachments.isNotEmpty() || isImporting) StackedShape else InlineShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(COMPOSER_INSET).animateContentSize()) {
-            if (slashMatches.isNotEmpty()) SlashSuggestions(slashMatches, onPick = { onTextChange(SlashCommands.insertion(it)) })
-            if (attachments.isNotEmpty() || isImporting) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 4.dp)) {
-                    AttachmentStrip(attachments, onRemove = onRemoveAttachment, modifier = Modifier.weight(1f, fill = false))
-                    if (isImporting) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
+    var composerWidth by remember { mutableIntStateOf(0) }
+    Box(modifier.fillMaxWidth().onSizeChanged { composerWidth = it.width }) {
+        Surface(
+            shape = if (stacked || attachments.isNotEmpty() || isImporting) StackedShape else InlineShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(COMPOSER_INSET).animateContentSize()) {
+                if (attachments.isNotEmpty() || isImporting) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 4.dp)) {
+                        AttachmentStrip(attachments, onRemove = onRemoveAttachment, modifier = Modifier.weight(1f, fill = false))
+                        if (isImporting) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
+                    }
                 }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!stacked) leadingButton()
-                field(Modifier.weight(1f).padding(start = if (stacked || leading == null) FIELD_SIDE_INSET else 0.dp, end = if (stacked) FIELD_SIDE_INSET else 4.dp))
-                if (!stacked) actionButton()
-            }
-            if (stacked) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    leadingButton()
-                    Spacer(Modifier.weight(1f))
-                    actionButton()
+                    if (!stacked) leadingButton()
+                    field(Modifier.weight(1f).padding(start = if (stacked || leading == null) FIELD_SIDE_INSET else 0.dp, end = if (stacked) FIELD_SIDE_INSET else 4.dp))
+                    if (!stacked) actionButton()
                 }
+                if (stacked) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        leadingButton()
+                        Spacer(Modifier.weight(1f))
+                        actionButton()
+                    }
+                }
+            }
+        }
+        if (slashMatches.isNotEmpty() && composerWidth > 0) {
+            val density = LocalDensity.current
+            val positioner = remember(density) { AboveAnchorPositioner(with(density) { SUGGESTIONS_GAP.roundToPx() }) }
+            Popup(popupPositionProvider = positioner, properties = PopupProperties(focusable = false)) {
+                SlashSuggestions(
+                    slashMatches,
+                    onPick = { onTextChange(SlashCommands.insertion(it)) },
+                    modifier = Modifier.width(with(density) { composerWidth.toDp() }),
+                )
             }
         }
     }
@@ -376,6 +397,8 @@ private val FIELD_SIDE_INSET = 12.dp
 private val FIELD_VERTICAL_INSET = 12.dp
 private val FIELD_MIN_HEIGHT = 48.dp
 private val ACTION_SIZE = 48.dp
+private const val LIGHT_CONTAINER_LUMINANCE = 0.5f
+private val ICON_ON_LIGHT = Color(0xFF1B1B21)
 private val SIDE_BUTTON_GAP = 6.dp
 
 private enum class ComposerAction(val icon: ImageVector, @StringRes val description: Int) {
@@ -393,6 +416,8 @@ private fun ActionButton(action: ComposerAction, enabled: Boolean, onClick: () -
         enabled = enabled,
         shape = CircleShape,
         colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = scheme.primary,
+            contentColor = if (scheme.primary.luminance() > LIGHT_CONTAINER_LUMINANCE) ICON_ON_LIGHT else scheme.onPrimary,
             disabledContainerColor = scheme.surfaceContainerHighest,
             disabledContentColor = scheme.onSurfaceVariant,
         ),

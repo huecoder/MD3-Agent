@@ -1182,4 +1182,11 @@
     <string name="usage_unpriced">%1$d respostas não têm preço e contam só como tokens</string>
     <string name="usage_empty">Nada usado neste período</string>
     <string name="usage_empty_body">Tokens e preços aparecem aqui depois que o assistente responde</string>
+    <string name="incognito_toggle">Chat anônimo</string>
+    <string name="incognito_title">Anônimo</string>
+    <string name="incognito_leave_title">Sair do chat anônimo?</string>
+    <string name="incognito_leave_body">Este chat não é salvo. Se você sair, ele será apagado para sempre</string>
+    <string name="incognito_leave_confirm">Apagar e sair</string>
+    <string name="chat_settings_block_screenshots">Bloquear capturas no modo anônimo</string>
+    <string name="chat_settings_block_screenshots_summary">Oculta os chats anônimos de capturas de tela, gravações de tela e apps recentes</string>
 </resources>

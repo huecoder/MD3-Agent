@@ -1154,4 +1154,11 @@
     <string name="usage_unpriced">%1$d balasan tanpa harga dan hanya dihitung sebagai token</string>
     <string name="usage_empty">Tidak ada penggunaan pada periode ini</string>
     <string name="usage_empty_body">Token dan harga muncul di sini setelah asisten membalas</string>
+    <string name="incognito_toggle">Obrolan penyamaran</string>
+    <string name="incognito_title">Penyamaran</string>
+    <string name="incognito_leave_title">Keluar dari obrolan penyamaran?</string>
+    <string name="incognito_leave_body">Obrolan ini tidak disimpan. Jika keluar, obrolan dihapus selamanya</string>
+    <string name="incognito_leave_confirm">Hapus dan keluar</string>
+    <string name="chat_settings_block_screenshots">Blokir tangkapan layar di mode penyamaran</string>
+    <string name="chat_settings_block_screenshots_summary">Menyembunyikan obrolan penyamaran dari tangkapan layar, rekaman layar, dan aplikasi terbaru</string>
 </resources>

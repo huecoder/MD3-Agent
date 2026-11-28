@@ -92,6 +92,7 @@ internal fun MediaTile(
         modifier
             .aspectRatio(1f)
             .semantics { this.selected = selected }
+            .clip(MaterialTheme.shapes.medium)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = stringResource(R.string.home_select)),
     ) {
         AsyncImage(

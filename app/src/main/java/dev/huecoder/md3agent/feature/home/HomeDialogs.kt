@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.home
 
+import androidx.compose.ui.draw.clip
 import dev.huecoder.md3agent.ui.components.AppBottomSheet
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -99,7 +100,7 @@ private fun SheetAction(icon: ImageVector, label: String, onClick: () -> Unit, t
         onClick = onClick,
         leadingContent = { Icon(icon, contentDescription = null, tint = tint.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant }) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.padding(horizontal = 8.dp),
+        modifier = Modifier.padding(horizontal = 8.dp).clip(MaterialTheme.shapes.large),
     ) { Text(label, color = tint.takeOrElse { MaterialTheme.colorScheme.onSurface }) }
 }
 

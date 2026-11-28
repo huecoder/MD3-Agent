@@ -46,6 +46,7 @@ import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.chat.ChatLook
 import dev.huecoder.md3agent.data.settings.ContextDisplay
 import dev.huecoder.md3agent.ui.components.ChatBadge
+import dev.huecoder.md3agent.ui.components.badgeShape
 import dev.huecoder.md3agent.ui.components.GhostIcon
 import dev.huecoder.md3agent.ui.components.VendorGlyph
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
@@ -220,7 +221,7 @@ private fun HeaderAvatar(state: ChatUiState, actions: ChatMenuActions) {
         Box(
             Modifier
                 .size(HEADER_BUTTON)
-                .clip(CircleShape)
+                .clip(state.look.badgeShape())
                 .combinedClickable(
                     onClickLabel = stringResource(R.string.chat_more_options),
                     onLongClickLabel = stringResource(R.string.chat_look_title),

@@ -1168,4 +1168,11 @@
     <string name="usage_unpriced">%1$d Antworten haben keinen Preis und zählen nur als Tokens</string>
     <string name="usage_empty">In diesem Zeitraum nichts verbraucht</string>
     <string name="usage_empty_body">Tokens und Preise erscheinen hier, sobald der Assistent antwortet</string>
+    <string name="incognito_toggle">Inkognito-Chat</string>
+    <string name="incognito_title">Inkognito</string>
+    <string name="incognito_leave_title">Inkognito-Chat verlassen?</string>
+    <string name="incognito_leave_body">Dieser Chat wird nicht gespeichert. Wenn du ihn verlässt, wird er endgültig gelöscht</string>
+    <string name="incognito_leave_confirm">Löschen und verlassen</string>
+    <string name="chat_settings_block_screenshots">Screenshots im Inkognito-Modus blockieren</string>
+    <string name="chat_settings_block_screenshots_summary">Blendet Inkognito-Chats in Screenshots, Bildschirmaufnahmen und der Liste zuletzt verwendeter Apps aus</string>
 </resources>
