@@ -144,6 +144,12 @@
     <string name="chat_settings_header_style">Başlık stili</string>
     <string name="chat_header_compact">Kompakt</string>
     <string name="chat_header_classic">Klasik</string>
+    <string name="chat_settings_decoration">Başlık süsü</string>
+    <string name="chat_decoration_off">Kapalı</string>
+    <string name="chat_decoration_auto">Mevsime göre</string>
+    <string name="chat_decoration_snow">Kar</string>
+    <string name="chat_decoration_leaves">Yapraklar</string>
+    <string name="chat_decoration_petals">Taç yaprakları</string>
     <string name="chat_settings_context_display">Bağlam görünümü</string>
     <string name="chat_context_display_numbers">Sayılar</string>
     <string name="chat_context_display_ring">Yalnızca grafik</string>

@@ -34,6 +34,7 @@ internal fun ChatHeaderPreview(chat: ChatSettings, modifier: Modifier = Modifier
         contextTokens = SAMPLE_TOKENS,
         showContext = chat.showContext,
         header = chat.header,
+        decoration = chat.decoration,
         contextDisplay = chat.contextDisplay,
     )
     val colors = MaterialTheme.colorScheme

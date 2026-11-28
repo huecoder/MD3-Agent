@@ -27,6 +27,7 @@ import dev.huecoder.md3agent.data.settings.AttachMenuStyle
 import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
 import dev.huecoder.md3agent.data.settings.ChatSettings
 import dev.huecoder.md3agent.data.settings.ContextDisplay
+import dev.huecoder.md3agent.data.settings.HeaderDecoration
 import dev.huecoder.md3agent.data.models.ModelCatalog
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.llm.models.ModelFamily
@@ -70,6 +71,7 @@ data class ChatUiState(
     val showContext: Boolean = false,
     val attachMenu: AttachMenuStyle = AttachMenuStyle.COMPACT,
     val header: ChatHeaderStyle = ChatHeaderStyle.COMPACT,
+    val decoration: HeaderDecoration = HeaderDecoration.OFF,
     val contextDisplay: ContextDisplay = ContextDisplay.NUMBERS,
     val contextTokens: Int? = null,
     val contextLimit: Int = ContextMeter.DEFAULT_LIMIT,
@@ -267,6 +269,7 @@ class ChatViewModel(
         showContext = chat.showContext,
         attachMenu = chat.attachMenu,
         header = chat.header,
+        decoration = chat.decoration,
         contextDisplay = chat.contextDisplay,
         typing = chat.typing,
         blockScreenshots = chat.blockIncognitoScreenshots,

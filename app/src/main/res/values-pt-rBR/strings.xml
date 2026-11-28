@@ -145,6 +145,12 @@
     <string name="chat_settings_header_style">Estilo do cabeçalho</string>
     <string name="chat_header_compact">Compacto</string>
     <string name="chat_header_classic">Clássico</string>
+    <string name="chat_settings_decoration">Decoração do cabeçalho</string>
+    <string name="chat_decoration_off">Desativada</string>
+    <string name="chat_decoration_auto">Pela estação</string>
+    <string name="chat_decoration_snow">Neve</string>
+    <string name="chat_decoration_leaves">Folhas</string>
+    <string name="chat_decoration_petals">Pétalas</string>
     <string name="chat_settings_context_display">Exibição do contexto</string>
     <string name="chat_context_display_numbers">Números</string>
     <string name="chat_context_display_ring">Só o gráfico</string>

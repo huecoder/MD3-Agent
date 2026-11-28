@@ -15,6 +15,7 @@ import com.composables.icons.materialsymbols.rounded.Auto_awesome
 import com.composables.icons.materialsymbols.rounded.Autorenew
 import com.composables.icons.materialsymbols.rounded.Visibility_off
 import com.composables.icons.materialsymbols.rounded.Data_usage
+import com.composables.icons.materialsymbols.rounded.Eco
 import com.composables.icons.materialsymbols.rounded.Numbers
 import com.composables.icons.materialsymbols.rounded.Pie_chart
 import com.composables.icons.materialsymbols.rounded.Web_asset
@@ -22,6 +23,7 @@ import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.AttachMenuStyle
 import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
 import dev.huecoder.md3agent.data.settings.ContextDisplay
+import dev.huecoder.md3agent.data.settings.HeaderDecoration
 import dev.huecoder.md3agent.ui.components.DropdownOption
 import dev.huecoder.md3agent.ui.components.SectionHeader
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
@@ -34,6 +36,7 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
     val attachMenus = attachMenuOptions()
     val headerStyles = ChatHeaderStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
     val contextDisplays = ContextDisplay.entries.map { DropdownOption(it, stringResource(it.label)) }
+    val decorations = HeaderDecoration.entries.map { DropdownOption(it, stringResource(it.label)) }
 
     SettingsScaffold(stringResource(R.string.settings_chat), onBack) { padding ->
         val current = settings ?: return@SettingsScaffold
@@ -50,6 +53,18 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                         onSelect = { style -> viewModel.updateChat { it.copy(header = style) } },
                         shape = shape,
                     )
+                }
+                if (current.chat.header == ChatHeaderStyle.COMPACT) {
+                    card { shape ->
+                        MenuCard(
+                            icon = MaterialSymbols.Rounded.Eco,
+                            title = stringResource(R.string.chat_settings_decoration),
+                            options = decorations,
+                            selected = current.chat.decoration,
+                            onSelect = { decoration -> viewModel.updateChat { it.copy(decoration = decoration) } },
+                            shape = shape,
+                        )
+                    }
                 }
                 card { shape ->
                     MenuCard(
@@ -153,6 +168,16 @@ private val ChatHeaderStyle.label: Int
     get() = when (this) {
         ChatHeaderStyle.COMPACT -> R.string.chat_header_compact
         ChatHeaderStyle.CLASSIC -> R.string.chat_header_classic
+    }
+
+@get:StringRes
+private val HeaderDecoration.label: Int
+    get() = when (this) {
+        HeaderDecoration.OFF -> R.string.chat_decoration_off
+        HeaderDecoration.AUTO -> R.string.chat_decoration_auto
+        HeaderDecoration.SNOW -> R.string.chat_decoration_snow
+        HeaderDecoration.LEAVES -> R.string.chat_decoration_leaves
+        HeaderDecoration.PETALS -> R.string.chat_decoration_petals
     }
 
 @get:StringRes

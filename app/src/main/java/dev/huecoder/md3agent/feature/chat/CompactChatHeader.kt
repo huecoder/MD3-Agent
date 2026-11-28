@@ -62,10 +62,23 @@ internal fun CompactChatHeader(
     actions: ChatMenuActions,
     modifier: Modifier = Modifier,
 ) {
+    Box(modifier.fillMaxWidth().headerFade(MaterialTheme.colorScheme.background)) {
+        HeaderDecorationLayer(state.decoration, Modifier.matchParentSize())
+        CompactHeaderRow(title, state, topInset, onBack, actions)
+    }
+}
+
+@Composable
+private fun CompactHeaderRow(
+    title: String,
+    state: ChatUiState,
+    topInset: Dp,
+    onBack: () -> Unit,
+    actions: ChatMenuActions,
+) {
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
-            .headerFade(MaterialTheme.colorScheme.background)
             .padding(top = topInset)
             .height(COMPACT_HEADER_HEIGHT)
             .padding(horizontal = SIDE_PADDING),

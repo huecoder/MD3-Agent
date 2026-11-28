@@ -144,6 +144,12 @@
     <string name="chat_settings_header_style">Kopfzeilenstil</string>
     <string name="chat_header_compact">Kompakt</string>
     <string name="chat_header_classic">Klassisch</string>
+    <string name="chat_settings_decoration">Kopfzeilen-Dekoration</string>
+    <string name="chat_decoration_off">Aus</string>
+    <string name="chat_decoration_auto">Nach Jahreszeit</string>
+    <string name="chat_decoration_snow">Schnee</string>
+    <string name="chat_decoration_leaves">Blätter</string>
+    <string name="chat_decoration_petals">Blütenblätter</string>
     <string name="chat_settings_context_display">Kontextanzeige</string>
     <string name="chat_context_display_numbers">Zahlen</string>
     <string name="chat_context_display_ring">Nur Diagramm</string>

@@ -143,6 +143,12 @@
     <string name="chat_settings_header_style">Gaya header</string>
     <string name="chat_header_compact">Ringkas</string>
     <string name="chat_header_classic">Klasik</string>
+    <string name="chat_settings_decoration">Dekorasi header</string>
+    <string name="chat_decoration_off">Mati</string>
+    <string name="chat_decoration_auto">Sesuai musim</string>
+    <string name="chat_decoration_snow">Salju</string>
+    <string name="chat_decoration_leaves">Daun</string>
+    <string name="chat_decoration_petals">Kelopak</string>
     <string name="chat_settings_context_display">Tampilan konteks</string>
     <string name="chat_context_display_numbers">Angka</string>
     <string name="chat_context_display_ring">Hanya grafik</string>

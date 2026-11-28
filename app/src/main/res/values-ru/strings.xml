@@ -143,6 +143,12 @@
     <string name="chat_settings_header_style">Стиль шапки</string>
     <string name="chat_header_compact">Компактная</string>
     <string name="chat_header_classic">Классическая</string>
+    <string name="chat_settings_decoration">Декорация шапки</string>
+    <string name="chat_decoration_off">Выкл</string>
+    <string name="chat_decoration_auto">По сезону</string>
+    <string name="chat_decoration_snow">Снег</string>
+    <string name="chat_decoration_leaves">Листья</string>
+    <string name="chat_decoration_petals">Лепестки</string>
     <string name="chat_settings_context_display">Показ контекста</string>
     <string name="chat_context_display_numbers">Цифры</string>
     <string name="chat_context_display_ring">Только диаграмма</string>

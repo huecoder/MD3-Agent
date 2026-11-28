@@ -143,6 +143,12 @@
     <string name="chat_settings_header_style">Kiểu phần đầu</string>
     <string name="chat_header_compact">Gọn</string>
     <string name="chat_header_classic">Cổ điển</string>
+    <string name="chat_settings_decoration">Trang trí phần đầu</string>
+    <string name="chat_decoration_off">Tắt</string>
+    <string name="chat_decoration_auto">Theo mùa</string>
+    <string name="chat_decoration_snow">Tuyết</string>
+    <string name="chat_decoration_leaves">Lá</string>
+    <string name="chat_decoration_petals">Cánh hoa</string>
     <string name="chat_settings_context_display">Cách hiện ngữ cảnh</string>
     <string name="chat_context_display_numbers">Số</string>
     <string name="chat_context_display_ring">Chỉ biểu đồ</string>
