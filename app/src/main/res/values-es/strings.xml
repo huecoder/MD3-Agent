@@ -245,6 +245,7 @@
     <string name="chat_input_placeholder">Pregunta lo que quieras</string>
     <string name="chat_send">Enviar</string>
     <string name="chat_stop">Detener</string>
+    <string name="chat_queue_remove">Quitar de la cola</string>
     <string name="dictation_cancel">Cancelar dictado</string>
     <string name="dictation_start">Dictar</string>
     <string name="dictation_finish">Listo, transcribir</string>
@@ -341,6 +342,8 @@
     <string name="tools_group_mcp">MCP propias</string>
     <string name="tools_run_command_title">Comandos de shell</string>
     <string name="tools_run_command_summary">Ejecuta comandos en el teléfono. Dónde se ejecutan se define en Acceso al dispositivo</string>
+    <string name="tools_stop_command_title">Detener comando en segundo plano</string>
+    <string name="tools_stop_command_summary">Detiene un comando que pasó a segundo plano</string>
     <string name="chat_tool_running_command">Ejecutando %1$s</string>
     <string name="chat_tool_command">Comando %1$s</string>
     <string name="settings_access">Acceso y permisos</string>

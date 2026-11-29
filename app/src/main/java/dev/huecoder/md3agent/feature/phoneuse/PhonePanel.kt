@@ -54,6 +54,7 @@ import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.conversation.PromptAnswer
 import dev.huecoder.md3agent.data.settings.PhoneUseSettings
 import dev.huecoder.md3agent.feature.chat.ChatInput
+import dev.huecoder.md3agent.feature.chat.QueueControls
 import dev.huecoder.md3agent.feature.chat.ChatItem
 import dev.huecoder.md3agent.feature.chat.ChatUiState
 import dev.huecoder.md3agent.feature.chat.ReplyPart
@@ -68,6 +69,8 @@ import kotlinx.coroutines.delay
 class PanelActions(
     val onStop: () -> Unit,
     val onSend: (String) -> Unit,
+    val onRecallQueued: (String) -> String?,
+    val onDiscardQueued: (String) -> Unit,
     val onToggleCollapsed: () -> Unit,
     val onMinimize: () -> Unit,
     val onDrag: (Offset) -> Unit,
@@ -139,6 +142,11 @@ fun PhonePanel(
                 focusManager.clearFocus()
             },
             onStop = actions.onStop,
+            queue = QueueControls(
+                items = state.queued,
+                onEdit = { message -> actions.onRecallQueued(message.id)?.let { input = if (input.isBlank()) it else "$input\n$it" } },
+                onCancel = { message -> actions.onDiscardQueued(message.id) },
+            ),
             modifier = Modifier.alpha(opacity.coerceAtLeast(INPUT_MIN_OPACITY)).onFocusChanged { inputFocused = it.hasFocus },
         )
     }

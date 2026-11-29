@@ -243,6 +243,7 @@
     <string name="chat_input_placeholder">Hỏi bất cứ điều gì</string>
     <string name="chat_send">Gửi</string>
     <string name="chat_stop">Dừng</string>
+    <string name="chat_queue_remove">Xóa khỏi hàng đợi</string>
     <string name="dictation_cancel">Hủy nhập giọng nói</string>
     <string name="dictation_start">Nhập bằng giọng nói</string>
     <string name="dictation_finish">Xong, chuyển thành văn bản</string>
@@ -337,6 +338,8 @@
     <string name="tools_group_mcp">MCP riêng</string>
     <string name="tools_run_command_title">Lệnh shell</string>
     <string name="tools_run_command_summary">Chạy lệnh trên điện thoại. Nơi chạy được đặt trong Quyền truy cập thiết bị</string>
+    <string name="tools_stop_command_title">Dừng lệnh chạy nền</string>
+    <string name="tools_stop_command_summary">Dừng lệnh đã được chuyển xuống chạy nền</string>
     <string name="chat_tool_running_command">Đang chạy %1$s</string>
     <string name="chat_tool_command">Lệnh %1$s</string>
     <string name="settings_access">Quyền truy cập và quyền</string>

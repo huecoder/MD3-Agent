@@ -243,6 +243,7 @@
     <string name="chat_input_placeholder">Tanyakan apa saja</string>
     <string name="chat_send">Kirim</string>
     <string name="chat_stop">Berhenti</string>
+    <string name="chat_queue_remove">Hapus dari antrean</string>
     <string name="dictation_cancel">Batalkan dikte</string>
     <string name="dictation_start">Dikte</string>
     <string name="dictation_finish">Selesai, transkripsikan</string>
@@ -337,6 +338,8 @@
     <string name="tools_group_mcp">MCP kustom</string>
     <string name="tools_run_command_title">Perintah shell</string>
     <string name="tools_run_command_summary">Menjalankan perintah di ponsel. Tempat menjalankannya diatur di Akses perangkat</string>
+    <string name="tools_stop_command_title">Hentikan perintah latar belakang</string>
+    <string name="tools_stop_command_summary">Menghentikan perintah yang dipindahkan ke latar belakang</string>
     <string name="chat_tool_running_command">Menjalankan %1$s</string>
     <string name="chat_tool_command">Perintah %1$s</string>
     <string name="settings_access">Akses dan izin</string>

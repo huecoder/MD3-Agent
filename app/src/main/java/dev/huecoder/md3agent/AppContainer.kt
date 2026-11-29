@@ -71,6 +71,7 @@ import dev.huecoder.md3agent.skills.SkillInstaller
 import dev.huecoder.md3agent.skills.SkillSearchClient
 import dev.huecoder.md3agent.skills.SkillStore
 import dev.huecoder.md3agent.tools.system.RunCommandTool
+import dev.huecoder.md3agent.tools.system.StopCommandTool
 import dev.huecoder.md3agent.tools.system.RunPythonTool
 import dev.huecoder.md3agent.system.health.DeviceHealth
 import dev.huecoder.md3agent.system.health.NetworkWatch
@@ -216,6 +217,7 @@ class AppContainer(context: Context) {
             MemoryDeleteTool(memories),
             MemorySearchTool(memories),
             RunCommandTool(shellAccess),
+            StopCommandTool(),
             RunPythonTool(python, shellAccess.workspace, phoneControl),
             ListFilesTool(deviceFiles),
             ReadFileTool(deviceFiles, attachments),

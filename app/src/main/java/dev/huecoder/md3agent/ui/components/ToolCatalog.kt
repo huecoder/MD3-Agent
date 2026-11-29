@@ -22,6 +22,7 @@ import com.composables.icons.materialsymbols.rounded.Partly_cloudy_day
 import com.composables.icons.materialsymbols.rounded.Quiz
 import com.composables.icons.materialsymbols.rounded.Screenshot_monitor
 import com.composables.icons.materialsymbols.rounded.Smart_button
+import com.composables.icons.materialsymbols.rounded.Stop_circle
 import com.composables.icons.materialsymbols.rounded.Terminal
 import com.composables.icons.materialsymbols.rounded.Travel_explore
 import com.composables.icons.materialsymbols.rounded.Alarm_add
@@ -68,6 +69,7 @@ import dev.huecoder.md3agent.tools.phone.PhoneScreenTool
 import dev.huecoder.md3agent.tools.phone.PhoneHandoffTool
 import dev.huecoder.md3agent.tools.phone.PhoneScreenshotTool
 import dev.huecoder.md3agent.tools.system.RunCommandTool
+import dev.huecoder.md3agent.tools.system.StopCommandTool
 import dev.huecoder.md3agent.tools.system.RunPythonTool
 import dev.huecoder.md3agent.tools.weather.WeatherTool
 import dev.huecoder.md3agent.tools.web.ReadWebpageTool
@@ -124,6 +126,7 @@ object ToolCatalog {
         PhoneActionTool.NAME to known(ToolCategory.PHONE, MaterialSymbols.Rounded.Touch_app, R.string.tools_phone_action_title, R.string.tools_phone_action_summary),
         PhoneHandoffTool.NAME to known(ToolCategory.PHONE, MaterialSymbols.Rounded.Front_hand, R.string.tools_phone_handoff_title, R.string.tools_phone_handoff_summary),
         RunCommandTool.NAME to known(ToolCategory.SYSTEM, MaterialSymbols.Rounded.Terminal, R.string.tools_run_command_title, R.string.tools_run_command_summary),
+        StopCommandTool.NAME to known(ToolCategory.SYSTEM, MaterialSymbols.Rounded.Stop_circle, R.string.tools_stop_command_title, R.string.tools_stop_command_summary),
         RunPythonTool.NAME to known(ToolCategory.SYSTEM, MaterialSymbols.Rounded.Code, R.string.tools_run_python_title, R.string.tools_run_python_summary),
         ListFilesTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Folder_open, R.string.tools_list_files_title, R.string.tools_list_files_summary),
         ReadFileTool.NAME to known(ToolCategory.FILES, MaterialSymbols.Rounded.Description, R.string.tools_read_file_title, R.string.tools_read_file_summary),

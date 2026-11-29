@@ -324,12 +324,18 @@ fun ChatScreen(
                                                 viewModel.edit(editing, input)
                                                 finishEdit()
                                             } else {
-                                                sendEntrance.arm()
+                                                if (!state.isStreaming) sendEntrance.arm()
                                                 viewModel.send(input)
                                                 updateInput("")
                                             }
                                         },
                                         onStop = viewModel::stop,
+                                        steerable = true,
+                                        queue = QueueControls(
+                                            items = state.queued,
+                                            onEdit = { message -> viewModel.recallQueued(message.id)?.let { updateInput(if (input.isBlank()) it else "$input\n$it") } },
+                                            onCancel = { message -> viewModel.discardQueued(message.id) },
+                                        ),
                                         attachments = state.pendingAttachments,
                                         isImporting = state.isImporting,
                                         onAttach = openPanel.takeIf { state.attachMenu == AttachMenuStyle.PANEL },

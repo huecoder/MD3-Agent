@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.chat
 
+import dev.huecoder.md3agent.feature.chat.lightbox.LocalLightbox
 import android.net.Uri
 import android.widget.VideoView
 import androidx.compose.animation.core.animateFloatAsState
@@ -8,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -316,6 +316,7 @@ private fun MediaSlider(positionMs: Long, durationMs: Long, playing: Boolean, on
 @Composable
 private fun VideoPlayerView(item: MediaItem, modifier: Modifier) {
     val media = inlineMedia()
+    val lightbox = LocalLightbox.current
     val source = remember(item.location) { MediaSource(item.location) }
     val info by rememberInfo(media, item, source)
     val activeVideo by media.activeVideo.collectAsState()
@@ -333,7 +334,9 @@ private fun VideoPlayerView(item: MediaItem, modifier: Modifier) {
             when {
                 failed -> UnavailableMedia(Modifier.align(Alignment.Center))
                 activeVideo == item.location -> VideoSurface(source, media, onFailed = { failed = true })
-                else -> VideoPoster(item, info) { media.startVideo(item.location) }
+                else -> VideoPoster(item, info) {
+                    if (lightbox != null) lightbox.showVideo(item.location, item.title) else media.startVideo(item.location)
+                }
             }
         }
     }
@@ -376,12 +379,13 @@ private fun OverlayPill(text: String, modifier: Modifier) {
 }
 
 @Composable
-private fun VideoSurface(source: MediaSource, media: InlineMedia, onFailed: () -> Unit) {
+internal fun VideoSurface(source: MediaSource, media: InlineMedia, onFailed: () -> Unit) {
     var view by remember { mutableStateOf<VideoView?>(null) }
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var controlsVisible by remember { mutableStateOf(true) }
+    var seekHint by remember { mutableStateOf<SeekHint?>(null) }
     val appVisible by media.visibility.isVisible.collectAsState()
 
     DisposableEffect(source.location) { onDispose { media.stopVideo(source.location) } }
@@ -397,11 +401,27 @@ private fun VideoSurface(source: MediaSource, media: InlineMedia, onFailed: () -
             delay(POSITION_TICK_MS)
         }
     }
+    LaunchedEffect(seekHint) {
+        if (seekHint != null) {
+            delay(SEEK_HINT_MS)
+            seekHint = null
+        }
+    }
     LaunchedEffect(controlsVisible, playing) {
         if (controlsVisible && playing) {
             delay(CONTROLS_HIDE_MS)
             controlsVisible = false
         }
+    }
+    val skip = { forward: Boolean ->
+        view?.let { video ->
+            val step = if (forward) SKIP_MS else -SKIP_MS
+            val target = (video.currentPosition + step).coerceIn(0, video.duration.coerceAtLeast(0))
+            video.seekTo(target)
+            position = target.toLong()
+            seekHint = SeekHint(forward, (seekHint?.stamp ?: 0) + 1)
+        }
+        Unit
     }
     val togglePlayback = {
         view?.let { video ->
@@ -445,8 +465,19 @@ private fun VideoSurface(source: MediaSource, media: InlineMedia, onFailed: () -
         Box(
             Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { controlsVisible = !controlsVisible },
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { controlsVisible = !controlsVisible },
+                        onDoubleTap = { offset -> skip(offset.x > size.width / 2) },
+                    )
+                },
         ) {
+            seekHint?.let { hint ->
+                OverlayPill(
+                    "${if (hint.forward) "+" else "-"}${SKIP_MS / MS_PER_SECOND}",
+                    Modifier.align(if (hint.forward) Alignment.CenterEnd else Alignment.CenterStart).padding(horizontal = SEEK_HINT_INSET),
+                )
+            }
             if (controlsVisible) {
                 Box(Modifier.fillMaxSize().background(SCRIM_SOFT))
                 FilledIconButton(onClick = { togglePlayback() }, modifier = Modifier.align(Alignment.Center).size(VIDEO_PLAY_SIZE)) {
@@ -475,6 +506,8 @@ private fun VideoSurface(source: MediaSource, media: InlineMedia, onFailed: () -
     }
 }
 
+private data class SeekHint(val forward: Boolean, val stamp: Long)
+
 private fun fileName(location: String): String =
     Uri.decode(location.substringBefore('#').substringBefore('?').substringAfterLast('/'))
 
@@ -499,3 +532,7 @@ private val SCRIM_SOFT = Color.Black.copy(alpha = 0.35f)
 private const val DEFAULT_VIDEO_RATIO = 16f / 9f
 private const val POSITION_TICK_MS = 250L
 private const val CONTROLS_HIDE_MS = 3000L
+private const val SKIP_MS = 10_000
+private const val MS_PER_SECOND = 1000
+private const val SEEK_HINT_MS = 600L
+private val SEEK_HINT_INSET = 48.dp

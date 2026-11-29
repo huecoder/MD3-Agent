@@ -118,6 +118,7 @@ fun ChatInput(
     onLetterTyped: (Offset) -> Unit = {},
     steerable: Boolean = false,
     skills: List<Skill> = emptyList(),
+    queue: QueueControls? = null,
 ) {
     val haptics = rememberHaptics()
     val slashMatches = SlashCommands.matches(text, skills)
@@ -203,6 +204,7 @@ fun ChatInput(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(COMPOSER_INSET).animateContentSize()) {
+                if (queue != null && queue.items.isNotEmpty()) QueueStrip(queue)
                 if (attachments.isNotEmpty() || isImporting) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 4.dp)) {
                         AttachmentStrip(attachments, onRemove = onRemoveAttachment, modifier = Modifier.weight(1f, fill = false))

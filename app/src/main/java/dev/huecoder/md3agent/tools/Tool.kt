@@ -4,6 +4,7 @@ import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.data.settings.ToolPermission
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.llm.ToolSpec
+import dev.huecoder.md3agent.tools.system.BackgroundCommands
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -32,7 +33,7 @@ interface Tool {
     suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome = execute(arguments, settings)
 }
 
-data class ToolContext(val chatId: String)
+data class ToolContext(val chatId: String, val commands: BackgroundCommands? = null)
 
 interface ContextualTool : Tool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome =

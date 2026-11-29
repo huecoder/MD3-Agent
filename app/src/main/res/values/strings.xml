@@ -264,6 +264,7 @@
     <string name="chat_input_placeholder">Ask anything</string>
     <string name="chat_send">Send</string>
     <string name="chat_stop">Stop</string>
+    <string name="chat_queue_remove">Remove from queue</string>
     <string name="dictation_cancel">Cancel dictation</string>
     <string name="dictation_start">Dictate</string>
     <string name="dictation_finish">Done, transcribe</string>
@@ -360,6 +361,8 @@
     <string name="tools_group_mcp">Custom MCP</string>
     <string name="tools_run_command_title">Shell commands</string>
     <string name="tools_run_command_summary">Runs commands on the phone. Where they run is set in Device access</string>
+    <string name="tools_stop_command_title">Stop background command</string>
+    <string name="tools_stop_command_summary">Stops a command that was moved to the background</string>
     <string name="chat_tool_running_command">Running %1$s</string>
     <string name="chat_tool_command">Command %1$s</string>
     <string name="settings_access">Access and permissions</string>

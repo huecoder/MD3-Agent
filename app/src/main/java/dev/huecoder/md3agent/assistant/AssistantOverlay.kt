@@ -60,6 +60,7 @@ import dev.huecoder.md3agent.data.settings.AssistantGlow
 import dev.huecoder.md3agent.data.settings.AssistantLayout
 import dev.huecoder.md3agent.data.settings.InvokeInput
 import dev.huecoder.md3agent.feature.chat.ChatInput
+import dev.huecoder.md3agent.feature.chat.QueueControls
 import dev.huecoder.md3agent.feature.chat.rememberSlashSkills
 import dev.huecoder.md3agent.feature.chat.ChatViewModel
 import dev.huecoder.md3agent.feature.chat.MessageList
@@ -234,12 +235,18 @@ fun AssistantOverlay(
                         isStreaming = state.isStreaming,
                         canSend = state.canSend(input),
                         onSend = {
-                            sendEntrance.arm()
+                            if (!state.isStreaming) sendEntrance.arm()
                             viewModel.send(input)
                             input = ""
                             expandFromCompact()
                         },
                         onStop = viewModel::stop,
+                        steerable = true,
+                        queue = QueueControls(
+                            items = state.queued,
+                            onEdit = { message -> viewModel.recallQueued(message.id)?.let { input = if (input.isBlank()) it else "$input\n$it" } },
+                            onCancel = { message -> viewModel.discardQueued(message.id) },
+                        ),
                         attachments = state.pendingAttachments,
                         isImporting = state.isImporting,
                         onAttach = openMenu,

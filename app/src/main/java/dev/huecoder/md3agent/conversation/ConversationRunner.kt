@@ -45,6 +45,7 @@ import dev.huecoder.md3agent.prompt.SystemPromptRenderer
 import dev.huecoder.md3agent.tools.ToolContext
 import dev.huecoder.md3agent.tools.ToolOutcome
 import dev.huecoder.md3agent.tools.ToolRegistry
+import dev.huecoder.md3agent.tools.system.BackgroundCommands
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -64,6 +65,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import dev.huecoder.md3agent.data.memory.MemoryStore
 import dev.huecoder.md3agent.skills.Skill
@@ -91,17 +93,27 @@ class ConversationRunner(
     private val jobs = ConcurrentHashMap<String, Job>()
     private val titler = ChatTitler(chats, completions, catalog)
     private val _drafts = MutableStateFlow<Map<String, StreamingDraft>>(emptyMap())
+    private val queueLock = Any()
+    private val _queues = MutableStateFlow<Map<String, List<QueuedMessage>>>(emptyMap())
+    private val background = BackgroundCommands(scope)
 
     val drafts: StateFlow<Map<String, StreamingDraft>> = _drafts.asStateFlow()
 
-    val activity: Flow<Map<String, ChatActivity>> = combine(_drafts, prompts.pending) { drafts, asked ->
-        drafts.mapValues { (chatId, draft) ->
-            if (draft.awaitingCallId != null || chatId in asked) ChatActivity.NEEDS_INPUT else ChatActivity.WORKING
+    val queues: StateFlow<Map<String, List<QueuedMessage>>> = _queues.asStateFlow()
+
+    val activity: Flow<Map<String, ChatActivity>> = combine(_drafts, prompts.pending, background.running) { drafts, asked, backgrounded ->
+        (drafts.keys + backgrounded).associateWith { chatId ->
+            if (drafts[chatId]?.awaitingCallId != null || chatId in asked) ChatActivity.NEEDS_INPUT else ChatActivity.WORKING
         }
     }.distinctUntilChanged()
 
     init {
         scope.launch { chats.recoverInterruptedStreams() }
+        scope.launch { background.finished.collect(::receiveBackgroundReport) }
+    }
+
+    private suspend fun receiveBackgroundReport(report: BackgroundCommands.Report) {
+        if (chats.chat(report.chatId) != null) send(report.chatId, report.text, emptyList())
     }
 
     suspend fun startChat(
@@ -119,8 +131,42 @@ class ConversationRunner(
     }
 
     suspend fun send(chatId: String, text: String, attached: List<Attachment>, screenNote: String? = null) {
+        if (enqueueIfBusy(chatId, QueuedMessage(UUID.randomUUID().toString(), text.trim(), attached))) return
         chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(withSkillNote(text, screenNote)))
         launchReply(chatId)
+    }
+
+    fun withdraw(chatId: String, messageId: String): QueuedMessage? = synchronized(queueLock) {
+        val queued = _queues.value[chatId].orEmpty()
+        val message = queued.firstOrNull { it.id == messageId } ?: return null
+        setQueue(chatId, queued - message)
+        message
+    }
+
+    private fun enqueueIfBusy(chatId: String, message: QueuedMessage): Boolean = synchronized(queueLock) {
+        if (!jobs.containsKey(chatId)) return false
+        setQueue(chatId, _queues.value[chatId].orEmpty() + message)
+        true
+    }
+
+    private fun takeQueue(chatId: String, release: Job? = null): List<QueuedMessage> = synchronized(queueLock) {
+        val queued = _queues.value[chatId].orEmpty()
+        if (queued.isNotEmpty()) setQueue(chatId, emptyList()) else if (release != null) jobs.remove(chatId, release)
+        queued
+    }
+
+    private fun setQueue(chatId: String, messages: List<QueuedMessage>) =
+        _queues.update { if (messages.isEmpty()) it - chatId else it + (chatId to messages) }
+
+    private suspend fun appendQueued(chatId: String, queued: List<QueuedMessage>) =
+        queued.forEach { chats.appendUserMessage(chatId, it.text, it.attachments, systemPrompt.contextNote(withSkillNote(it.text, null))) }
+
+    private fun deliverQueuedLater(chatId: String, queued: List<QueuedMessage>) {
+        if (queued.isEmpty()) return
+        scope.launch {
+            appendQueued(chatId, queued)
+            launchReply(chatId)
+        }
     }
 
     private suspend fun withSkillNote(text: String, screenNote: String?): String? {
@@ -145,10 +191,18 @@ class ConversationRunner(
     fun continueReply(chatId: String) = launchReply(chatId, resuming = true)
 
     fun cancel(chatId: String) {
+        takeQueue(chatId)
         jobs.remove(chatId)?.cancel()
     }
 
+    fun interrupt(chatId: String) {
+        val queued = takeQueue(chatId)
+        jobs.remove(chatId)?.cancel()
+        deliverQueuedLater(chatId, queued)
+    }
+
     suspend fun cancelAndWait(chatId: String) {
+        takeQueue(chatId)
         jobs.remove(chatId)?.cancelAndJoin()
     }
 
@@ -169,6 +223,7 @@ class ConversationRunner(
         val model = resolveModel(chatId, current) ?: return chats.save(errorMessage(chatId, NO_MODEL_SELECTED))
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
         val toolSettings = agent.tools(current.tools)
+        val self = currentCoroutineContext()[Job]
         try {
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
             var failures = 0
@@ -182,15 +237,22 @@ class ConversationRunner(
                     is RoundOutcome.Finished -> {
                         failures = 0
                         failedRound = null
-                        if (outcome.draft.toolCalls.isEmpty()) return labelLater(chatId, model, current)
-                        val endsTurn = runTools(chatId, outcome.draft, toolSettings)
-                        if (endsTurn) return
+                        val answered = outcome.draft.toolCalls.isEmpty()
+                        val endsTurn = !answered && runTools(chatId, outcome.draft, toolSettings)
+                        val finishing = answered || endsTurn
+                        val queued = takeQueue(chatId, release = self.takeIf { finishing })
+                        if (queued.isNotEmpty()) {
+                            appendQueued(chatId, queued)
+                        } else if (finishing) {
+                            if (answered) labelLater(chatId, model, current)
+                            return
+                        }
                     }
                 }
             }
         } finally {
-            val self = currentCoroutineContext()[Job]
             _drafts.update { drafts -> if (jobs[chatId].let { it == null || it === self }) drafts - chatId else drafts }
+            deliverQueuedLater(chatId, takeQueue(chatId))
         }
     }
 
@@ -274,7 +336,7 @@ class ConversationRunner(
         for (call in round.toolCalls) {
             val outcome = if (isApproved(chatId, round, call, toolSettings)) {
                 publish(chatId, round.copy(runningCallIds = setOf(call.id)))
-                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId)) else ToolOutcome.error(LOCKED_REFUSAL)
+                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, background)) else ToolOutcome.error(LOCKED_REFUSAL)
             } else {
                 ToolOutcome.denied()
             }
@@ -379,6 +441,8 @@ private val ToolOutcome.messageStatus: MessageStatus
     }
 
 enum class ChatActivity { WORKING, NEEDS_INPUT }
+
+data class QueuedMessage(val id: String, val text: String, val attachments: List<Attachment>)
 
 data class StreamingDraft(
     val messageId: String,

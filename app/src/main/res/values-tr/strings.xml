@@ -244,6 +244,7 @@
     <string name="chat_input_placeholder">İstediğini sor</string>
     <string name="chat_send">Gönder</string>
     <string name="chat_stop">Durdur</string>
+    <string name="chat_queue_remove">Kuyruktan kaldır</string>
     <string name="dictation_cancel">Dikteyi iptal et</string>
     <string name="dictation_start">Dikte et</string>
     <string name="dictation_finish">Bitti, yazıya dök</string>
@@ -339,6 +340,8 @@
     <string name="tools_group_mcp">Özel MCP</string>
     <string name="tools_run_command_title">Kabuk komutları</string>
     <string name="tools_run_command_summary">Telefonda komut çalıştırır. Nerede çalışacağı Cihaz erişimi bölümünden ayarlanır</string>
+    <string name="tools_stop_command_title">Arka plan komutunu durdur</string>
+    <string name="tools_stop_command_summary">Arka plana alınan bir komutu durdurur</string>
     <string name="chat_tool_running_command">Çalıştırılıyor: %1$s</string>
     <string name="chat_tool_command">Komut: %1$s</string>
     <string name="settings_access">Erişim ve izinler</string>

@@ -244,6 +244,7 @@
     <string name="chat_input_placeholder">Спроси что-нибудь</string>
     <string name="chat_send">Отправить</string>
     <string name="chat_stop">Остановить</string>
+    <string name="chat_queue_remove">Убрать из очереди</string>
     <string name="dictation_cancel">Отменить диктовку</string>
     <string name="dictation_start">Диктовать</string>
     <string name="dictation_finish">Готово, распознать</string>
@@ -345,6 +346,8 @@
     <string name="tools_group_mcp">Свои MCP</string>
     <string name="tools_run_command_title">Команды shell</string>
     <string name="tools_run_command_summary">Запускает команды на телефоне. Где именно, выбирается в \"Доступе к устройству\"</string>
+    <string name="tools_stop_command_title">Остановка фоновой команды</string>
+    <string name="tools_stop_command_summary">Останавливает команду, ушедшую в фон</string>
     <string name="chat_tool_running_command">Выполняю %1$s</string>
     <string name="chat_tool_command">Команда %1$s</string>
     <string name="settings_access">Доступ и разрешения</string>

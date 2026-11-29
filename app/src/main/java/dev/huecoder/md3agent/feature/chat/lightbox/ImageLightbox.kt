@@ -61,6 +61,8 @@ interface Lightbox {
     fun show(images: List<ViewableFile>, startIndex: Int)
 
     fun showDocument(document: ViewableFile)
+
+    fun showVideo(location: String, title: String)
 }
 
 val LocalLightbox = staticCompositionLocalOf<Lightbox?> { null }
@@ -69,6 +71,8 @@ private sealed interface LightboxRequest {
     data class Images(val images: List<ViewableFile>, val startIndex: Int) : LightboxRequest
 
     data class Document(val document: ViewableFile) : LightboxRequest
+
+    data class Video(val location: String, val title: String) : LightboxRequest
 }
 
 @Stable
@@ -85,6 +89,10 @@ class LightboxController : Lightbox {
         request = LightboxRequest.Document(document)
     }
 
+    override fun showVideo(location: String, title: String) {
+        request = LightboxRequest.Video(location, title)
+    }
+
     fun dismiss() {
         request = null
     }
@@ -94,6 +102,7 @@ class LightboxController : Lightbox {
         when (val current = request) {
             is LightboxRequest.Images -> LightboxViewer(current.images, current.startIndex, onDismiss = ::dismiss, onLeaveApp = onLeaveApp)
             is LightboxRequest.Document -> DocumentViewer(current.document, onDismiss = ::dismiss, onLeaveApp = onLeaveApp)
+            is LightboxRequest.Video -> VideoViewer(current.location, current.title, onDismiss = ::dismiss)
             null -> Unit
         }
     }
@@ -216,7 +225,7 @@ private fun copyFromViewerCache(context: Context, target: ViewableFile, destinat
 }
 
 @Composable
-private fun ChromeButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+internal fun ChromeButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     FilledTonalIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(),
