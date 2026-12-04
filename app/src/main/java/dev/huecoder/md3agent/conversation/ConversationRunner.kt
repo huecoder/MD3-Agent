@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.conversation
 
+import dev.huecoder.md3agent.ui.text.QuoteMarks
 import android.util.Log
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.data.attachments.AttachmentContent
@@ -19,6 +20,7 @@ import dev.huecoder.md3agent.llm.ChatCompletionClient
 import dev.huecoder.md3agent.llm.ChatTurn
 import dev.huecoder.md3agent.llm.CompletionOptions
 import dev.huecoder.md3agent.llm.models.ModelFamily
+import dev.huecoder.md3agent.prompt.PromptLayer
 import dev.huecoder.md3agent.llm.models.ModelInfo
 import dev.huecoder.md3agent.llm.models.ModelOutput
 import dev.huecoder.md3agent.llm.models.ReasoningEffort
@@ -26,6 +28,8 @@ import dev.huecoder.md3agent.data.models.ModelCatalog
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.llm.CompletionEvent
 import dev.huecoder.md3agent.llm.ProviderException
+import dev.huecoder.md3agent.llm.isOfficialOpenAi
+import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.llm.ReasoningBlock
 import dev.huecoder.md3agent.llm.STREAM_LOG_TAG
 import dev.huecoder.md3agent.llm.ReasoningTrace
@@ -41,11 +45,13 @@ import dev.huecoder.md3agent.prompt.SystemPromptRenderer
 import dev.huecoder.md3agent.tools.ToolContext
 import dev.huecoder.md3agent.tools.ToolOutcome
 import dev.huecoder.md3agent.tools.ToolRegistry
+import dev.huecoder.md3agent.tools.system.BackgroundCommands
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -59,8 +65,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import dev.huecoder.md3agent.data.memory.MemoryStore
+import dev.huecoder.md3agent.skills.Skill
+import dev.huecoder.md3agent.skills.SkillStore
+import dev.huecoder.md3agent.tools.UseSkillTool
 
 class ConversationRunner(
     private val chats: ChatRepository,
@@ -74,24 +84,36 @@ class ConversationRunner(
     private val catalog: ModelCatalog,
     private val generatedImages: GeneratedImages,
     private val memories: MemoryStore,
+    private val skills: SkillStore,
     private val scope: CoroutineScope,
     private val gate: ToolGate = ToolGate.Open,
+    private val incognito: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val jobs = ConcurrentHashMap<String, Job>()
     private val titler = ChatTitler(chats, completions, catalog)
     private val _drafts = MutableStateFlow<Map<String, StreamingDraft>>(emptyMap())
+    private val queueLock = Any()
+    private val _queues = MutableStateFlow<Map<String, List<QueuedMessage>>>(emptyMap())
+    private val background = BackgroundCommands(scope)
 
     val drafts: StateFlow<Map<String, StreamingDraft>> = _drafts.asStateFlow()
 
-    val activity: Flow<Map<String, ChatActivity>> = combine(_drafts, prompts.pending) { drafts, asked ->
-        drafts.mapValues { (chatId, draft) ->
-            if (draft.awaitingCallId != null || chatId in asked) ChatActivity.NEEDS_INPUT else ChatActivity.WORKING
+    val queues: StateFlow<Map<String, List<QueuedMessage>>> = _queues.asStateFlow()
+
+    val activity: Flow<Map<String, ChatActivity>> = combine(_drafts, prompts.pending, background.running) { drafts, asked, backgrounded ->
+        (drafts.keys + backgrounded).associateWith { chatId ->
+            if (drafts[chatId]?.awaitingCallId != null || chatId in asked) ChatActivity.NEEDS_INPUT else ChatActivity.WORKING
         }
     }.distinctUntilChanged()
 
     init {
         scope.launch { chats.recoverInterruptedStreams() }
+        scope.launch { background.finished.collect(::receiveBackgroundReport) }
+    }
+
+    private suspend fun receiveBackgroundReport(report: BackgroundCommands.Report) {
+        if (chats.chat(report.chatId) != null) send(report.chatId, report.text, emptyList())
     }
 
     suspend fun startChat(
@@ -109,8 +131,48 @@ class ConversationRunner(
     }
 
     suspend fun send(chatId: String, text: String, attached: List<Attachment>, screenNote: String? = null) {
-        chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(screenNote))
+        if (enqueueIfBusy(chatId, QueuedMessage(UUID.randomUUID().toString(), text.trim(), attached))) return
+        chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(withSkillNote(text, screenNote)))
         launchReply(chatId)
+    }
+
+    fun withdraw(chatId: String, messageId: String): QueuedMessage? = synchronized(queueLock) {
+        val queued = _queues.value[chatId].orEmpty()
+        val message = queued.firstOrNull { it.id == messageId } ?: return null
+        setQueue(chatId, queued - message)
+        message
+    }
+
+    private fun enqueueIfBusy(chatId: String, message: QueuedMessage): Boolean = synchronized(queueLock) {
+        if (!jobs.containsKey(chatId)) return false
+        setQueue(chatId, _queues.value[chatId].orEmpty() + message)
+        true
+    }
+
+    private fun takeQueue(chatId: String, release: Job? = null): List<QueuedMessage> = synchronized(queueLock) {
+        val queued = _queues.value[chatId].orEmpty()
+        if (queued.isNotEmpty()) setQueue(chatId, emptyList()) else if (release != null) jobs.remove(chatId, release)
+        queued
+    }
+
+    private fun setQueue(chatId: String, messages: List<QueuedMessage>) =
+        _queues.update { if (messages.isEmpty()) it - chatId else it + (chatId to messages) }
+
+    private suspend fun appendQueued(chatId: String, queued: List<QueuedMessage>) =
+        queued.forEach { chats.appendUserMessage(chatId, it.text, it.attachments, systemPrompt.contextNote(withSkillNote(it.text, null))) }
+
+    private fun deliverQueuedLater(chatId: String, queued: List<QueuedMessage>) {
+        if (queued.isEmpty()) return
+        scope.launch {
+            appendQueued(chatId, queued)
+            launchReply(chatId)
+        }
+    }
+
+    private suspend fun withSkillNote(text: String, screenNote: String?): String? {
+        val invoked = skills.invoked(text)?.takeIf { tools.permission(UseSkillTool.NAME, settings.current().tools) != ToolPermission.OFF }
+        val note = invoked?.let { "The user invoked the skill \"${it.name}\" with a slash command. Call use_skill with this name first and follow its instructions." }
+        return listOfNotNull(screenNote, note).joinToString("\n").ifEmpty { null }
     }
 
     suspend fun edit(chatId: String, messageId: String, text: String, added: List<Attachment>) {
@@ -129,7 +191,19 @@ class ConversationRunner(
     fun continueReply(chatId: String) = launchReply(chatId, resuming = true)
 
     fun cancel(chatId: String) {
+        takeQueue(chatId)
         jobs.remove(chatId)?.cancel()
+    }
+
+    fun interrupt(chatId: String) {
+        val queued = takeQueue(chatId)
+        jobs.remove(chatId)?.cancel()
+        deliverQueuedLater(chatId, queued)
+    }
+
+    suspend fun cancelAndWait(chatId: String) {
+        takeQueue(chatId)
+        jobs.remove(chatId)?.cancelAndJoin()
     }
 
     fun cancelAll() {
@@ -149,6 +223,7 @@ class ConversationRunner(
         val model = resolveModel(chatId, current) ?: return chats.save(errorMessage(chatId, NO_MODEL_SELECTED))
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
         val toolSettings = agent.tools(current.tools)
+        val self = currentCoroutineContext()[Job]
         try {
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
             var failures = 0
@@ -162,15 +237,22 @@ class ConversationRunner(
                     is RoundOutcome.Finished -> {
                         failures = 0
                         failedRound = null
-                        if (outcome.draft.toolCalls.isEmpty()) return labelLater(chatId, model, current)
-                        val endsTurn = runTools(chatId, outcome.draft, toolSettings)
-                        if (endsTurn) return
+                        val answered = outcome.draft.toolCalls.isEmpty()
+                        val endsTurn = !answered && runTools(chatId, outcome.draft, toolSettings)
+                        val finishing = answered || endsTurn
+                        val queued = takeQueue(chatId, release = self.takeIf { finishing })
+                        if (queued.isNotEmpty()) {
+                            appendQueued(chatId, queued)
+                        } else if (finishing) {
+                            if (answered) labelLater(chatId, model, current)
+                            return
+                        }
                     }
                 }
             }
         } finally {
-            val self = currentCoroutineContext()[Job]
             _drafts.update { drafts -> if (jobs[chatId].let { it == null || it === self }) drafts - chatId else drafts }
+            deliverQueuedLater(chatId, takeQueue(chatId))
         }
     }
 
@@ -185,7 +267,7 @@ class ConversationRunner(
     }
 
     private fun labelLater(chatId: String, model: ResolvedModel, current: AppSettings) {
-        if (current.chat.autoTitle) scope.launch { titler.labelIfNeeded(chatId, model) }
+        if (!incognito && current.chat.autoTitle) scope.launch { titler.labelIfNeeded(chatId, model) }
     }
 
     private suspend fun streamRound(
@@ -203,11 +285,12 @@ class ConversationRunner(
             reasoningControl = traits.reasoningControl,
             output = traits.output,
             explicitCaching = info.family == ModelFamily.CLAUDE,
+            nativeImageTool = model.provider.format == ApiFormat.OPENAI_RESPONSES && model.provider.isOfficialOpenAi,
         )
         val toolSpecs = toolSpecsFor(info, toolSettings)
         val message = resumed?.let { chats.reopen(it, model.modelId) } ?: chats.startAssistantMessage(chatId, model.modelId)
         val written = resumed?.content.orEmpty()
-        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written)
+        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family)
         val prompt = promptFingerprint(turns, toolSpecs)
         val accumulator = ToolCallAccumulator()
         var draft = StreamingDraft(message.id, content = written, reasoning = "", toolCalls = emptyList(), runningCallIds = emptySet(), awaitingCallId = null, usage = null)
@@ -221,7 +304,7 @@ class ConversationRunner(
                     is CompletionEvent.ImageOutput -> draft.copy(images = draft.images + event.url)
                     is CompletionEvent.ToolCallDelta -> draft.copy(toolCalls = accumulator.apply { add(event) }.calls())
                     is CompletionEvent.Finished -> draft
-                    is CompletionEvent.Usage -> draft.copy(usage = event.usage)
+                    is CompletionEvent.Usage -> draft.copy(usage = event.usage.pricedWith(info.pricing))
                 }
                 publish(chatId, draft)
             }
@@ -243,7 +326,8 @@ class ConversationRunner(
         val toolSettings = agent.tools(current.tools)
         tools.awaitReady()
         val info = catalog.infoLoaded(model.provider, model.modelId)
-        return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = ""), toolSpecsFor(info, toolSettings))
+        val turns = buildTurns(agent, toolSettings, chats.history(chatId), continuing = "", family = info.family)
+        return PromptPreview(turns, toolSpecsFor(info, toolSettings))
     }
 
     private fun toolSpecsFor(info: ModelInfo, toolSettings: ToolSettings): List<ToolSpec> =
@@ -253,7 +337,7 @@ class ConversationRunner(
         for (call in round.toolCalls) {
             val outcome = if (isApproved(chatId, round, call, toolSettings)) {
                 publish(chatId, round.copy(runningCallIds = setOf(call.id)))
-                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId)) else ToolOutcome.error(LOCKED_REFUSAL)
+                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, background)) else ToolOutcome.error(LOCKED_REFUSAL)
             } else {
                 ToolOutcome.denied()
             }
@@ -268,13 +352,22 @@ class ConversationRunner(
         return approvals.request(chatId, call)
     }
 
-    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, history: List<MessageEntity>, continuing: String): List<ChatTurn> {
+    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, history: List<MessageEntity>, continuing: String, family: ModelFamily?): List<ChatTurn> {
         val contents = mutableMapOf<String, AttachmentContent>()
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
             attachments.contentFor(attachment)?.let { contents[attachment.id] = it }
         }
-        return TurnAssembler.assemble(systemPrompt.render(agent, tools.promptNotes(toolSettings), if (gate.privateContextAllowed()) memories.instant() else emptyList()), history, contents, continuing)
+        return TurnAssembler.assemble(systemPrompt.render(
+                agent,
+                tools.promptNotes(toolSettings),
+                if (gate.privateContextAllowed()) memories.instant() else emptyList(),
+                activeSkills(toolSettings),
+                layer = PromptLayer.text(family),
+            ), history, contents, continuing)
     }
+
+    private fun activeSkills(toolSettings: ToolSettings): List<Skill> =
+        if (tools.permission(UseSkillTool.NAME, toolSettings) == ToolPermission.OFF) emptyList() else skills.enabled()
 
     private suspend fun resolveModel(chatId: String, current: AppSettings): ResolvedModel? {
         val chat = chats.chat(chatId)
@@ -317,6 +410,7 @@ class ConversationRunner(
             promptTokens = draft.usage?.promptTokens,
             completionTokens = draft.usage?.completionTokens,
             cachedTokens = draft.usage?.cachedTokens?.takeIf { it > 0 },
+            costUsd = draft.usage?.costUsd,
         )
         chats.save(saved)
         return saved
@@ -328,7 +422,7 @@ class ConversationRunner(
     private fun publish(chatId: String, draft: StreamingDraft) = _drafts.update { it + (chatId to draft) }
 
     private fun titleFrom(text: String, attached: List<Attachment>): String {
-        val singleLine = text.trim().replace(WHITESPACE, " ").ifEmpty { attached.firstOrNull()?.name.orEmpty() }
+        val singleLine = QuoteMarks.plain(text).trim().replace(WHITESPACE, " ").ifEmpty { attached.firstOrNull()?.name.orEmpty() }
         return if (singleLine.length <= TITLE_MAX_CHARS) singleLine else singleLine.take(TITLE_MAX_CHARS).trimEnd() + "…"
     }
 
@@ -348,6 +442,8 @@ private val ToolOutcome.messageStatus: MessageStatus
     }
 
 enum class ChatActivity { WORKING, NEEDS_INPUT }
+
+data class QueuedMessage(val id: String, val text: String, val attachments: List<Attachment>)
 
 data class StreamingDraft(
     val messageId: String,

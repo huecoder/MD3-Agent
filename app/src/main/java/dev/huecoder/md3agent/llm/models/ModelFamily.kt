@@ -49,9 +49,11 @@ enum class ModelFamily(val vendor: ModelVendor, val displayName: String, pattern
     companion object {
         fun detect(modelId: String): ModelFamily? {
             val normalized = modelId.lowercase()
-            val leaf = normalized.substringAfterLast('/')
-            return entries.firstOrNull { it.regex.containsMatchIn(leaf) } ?: entries.firstOrNull { it.regex.containsMatchIn(normalized) }
+            return leftmostIn(normalized.substringAfterLast('/')) ?: leftmostIn(normalized)
         }
+
+        private fun leftmostIn(text: String): ModelFamily? =
+            entries.mapNotNull { family -> family.regex.find(text)?.let { family to it.range.first } }.minByOrNull { it.second }?.first
     }
 }
 

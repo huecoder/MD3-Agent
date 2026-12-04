@@ -11,6 +11,7 @@ import dev.huecoder.md3agent.conversation.StreamingDraft
 import dev.huecoder.md3agent.conversation.ToolApprovals
 import dev.huecoder.md3agent.conversation.PendingPrompt
 import dev.huecoder.md3agent.conversation.PromptAnswer
+import dev.huecoder.md3agent.conversation.QueuedMessage
 import dev.huecoder.md3agent.conversation.UserPrompts
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.data.attachments.AttachmentStore
@@ -27,6 +28,7 @@ import dev.huecoder.md3agent.data.settings.AttachMenuStyle
 import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
 import dev.huecoder.md3agent.data.settings.ChatSettings
 import dev.huecoder.md3agent.data.settings.ContextDisplay
+import dev.huecoder.md3agent.data.settings.HeaderDecoration
 import dev.huecoder.md3agent.data.models.ModelCatalog
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.llm.models.ModelFamily
@@ -70,16 +72,20 @@ data class ChatUiState(
     val showContext: Boolean = false,
     val attachMenu: AttachMenuStyle = AttachMenuStyle.COMPACT,
     val header: ChatHeaderStyle = ChatHeaderStyle.COMPACT,
+    val decoration: HeaderDecoration = HeaderDecoration.OFF,
     val contextDisplay: ContextDisplay = ContextDisplay.NUMBERS,
     val contextTokens: Int? = null,
     val contextLimit: Int = ContextMeter.DEFAULT_LIMIT,
     val customContextLimit: Int? = null,
     val typing: TypingStyle = TypingStyle(),
     val isStreaming: Boolean = false,
+    val queued: List<QueuedMessage> = emptyList(),
     val pendingAttachments: List<Attachment> = emptyList(),
     val isImporting: Boolean = false,
     val look: ChatLook = ChatLook.Default,
     val focusItemId: String? = null,
+    val incognito: Boolean = false,
+    val blockScreenshots: Boolean = false,
 ) {
     val isStarted: Boolean get() = chatId != null
 
@@ -106,6 +112,7 @@ class ChatViewModel(
     private val appScope: CoroutineScope,
     synthesizers: (VoiceSettings, AgentProfile) -> SpeechSynthesizer,
     private val screenNote: () -> String? = { null },
+    private val incognito: Boolean = false,
 ) : ViewModel() {
     private val chatId = MutableStateFlow(initialChatId)
     private val pendingFocus = MutableStateFlow(focusMessageId)
@@ -149,7 +156,8 @@ class ChatViewModel(
                 }
             }
         }
-        .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0) }
+        .combine(runner.queues) { state, queues -> state.copy(queued = queues[state.chatId].orEmpty()) }
+        .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0, incognito = incognito) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState(chatId = initialChatId))
 
     init {
@@ -242,6 +250,7 @@ class ChatViewModel(
     }
 
     fun delete() {
+        if (incognito) return
         val id = chatId.value ?: return
         runner.cancel(id)
         appScope.launch { chats.trash(setOf(id)) }
@@ -263,15 +272,16 @@ class ChatViewModel(
         showContext = chat.showContext,
         attachMenu = chat.attachMenu,
         header = chat.header,
+        decoration = chat.decoration,
         contextDisplay = chat.contextDisplay,
         typing = chat.typing,
+        blockScreenshots = chat.blockIncognitoScreenshots,
     )
 
     private suspend fun ChatUiState.withSelection(selection: ModelSelection?, chat: ChatSettings): ChatUiState {
         if (selection == null) return this
         val provider = settings.current().provider(selection.providerId)
-        val info = provider?.let { catalog.infoLoaded(it, selection.modelId) }
-            ?: catalog.infoLoaded(selection.providerId, selection.modelId)
+        val info = catalog.infoLoaded(provider, selection.modelId)
         val customLimit = chat.contextWindow(selection)
         return copy(
             selection = selection,
@@ -320,8 +330,20 @@ class ChatViewModel(
     }
 
     fun stop() {
-        chatId.value?.let(runner::cancel)
+        chatId.value?.let(runner::interrupt)
         stopSpeaking()
+    }
+
+    fun recallQueued(messageId: String): String? {
+        val message = chatId.value?.let { runner.withdraw(it, messageId) } ?: return null
+        pending.update { it.copy(items = message.attachments + it.items) }
+        persistDraft()
+        return message.text
+    }
+
+    fun discardQueued(messageId: String) {
+        val message = chatId.value?.let { runner.withdraw(it, messageId) } ?: return
+        viewModelScope.launch { attachments.delete(message.attachments) }
     }
 
     fun answerPrompt(prompt: PendingPrompt, answer: PromptAnswer) = prompts.answer(prompt.id, answer)
@@ -388,6 +410,19 @@ class ChatViewModel(
 
     override fun onCleared() {
         speaker.stop()
+        if (incognito) discardIncognito()
+    }
+
+    private fun discardIncognito() {
+        val id = chatId.value
+        val unsent = pending.value.items
+        appScope.launch {
+            if (id != null) {
+                runner.cancelAndWait(id)
+                chats.deleteForever(setOf(id))
+            }
+            attachments.delete(unsent)
+        }
     }
 
     private data class PendingAttachments(val items: List<Attachment> = emptyList(), val importing: Int = 0)

@@ -63,6 +63,7 @@ import dev.huecoder.md3agent.data.files.LibraryLocation
 import dev.huecoder.md3agent.data.files.LibraryRoot
 import dev.huecoder.md3agent.feature.chat.lightbox.LightboxHost
 import dev.huecoder.md3agent.feature.chat.lightbox.LocalLightbox
+import dev.huecoder.md3agent.feature.chat.lightbox.rememberFileOpener
 import dev.huecoder.md3agent.feature.home.NameDialog
 import dev.huecoder.md3agent.feature.home.dragToSelect
 import dev.huecoder.md3agent.feature.home.RelativeTime
@@ -70,7 +71,6 @@ import dev.huecoder.md3agent.ui.components.SettingsScaffold
 import dev.huecoder.md3agent.ui.components.ShapeBadge
 import dev.huecoder.md3agent.ui.components.appViewModel
 import dev.huecoder.md3agent.ui.components.groupedListColors
-import dev.huecoder.md3agent.ui.files.openFile
 import dev.huecoder.md3agent.ui.files.shareFiles
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import dev.huecoder.md3agent.ui.text.resolve
@@ -149,6 +149,7 @@ fun FolderScreen(location: LibraryLocation, onOpen: (LibraryLocation) -> Unit, o
                 }
             },
         ) { padding ->
+            val openInApp = rememberFileOpener()
             EntryList(
                 entries = state.entries,
                 selection = state.selection,
@@ -160,7 +161,7 @@ fun FolderScreen(location: LibraryLocation, onOpen: (LibraryLocation) -> Unit, o
                         state.isSelecting -> viewModel.toggle(entry)
                         entry.kind == EntryKind.CHAT_FILES -> onOpen(location.copy(fromChats = true))
                         entry.kind == EntryKind.FOLDER -> onOpen(location.child(entry.name))
-                        else -> entry.file?.let(context::openFile)
+                        else -> entry.file?.let(openInApp)
                     }
                 },
                 onLongClick = viewModel::toggle,

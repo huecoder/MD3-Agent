@@ -18,6 +18,7 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -27,6 +28,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 object OpenAiChatWire : ChatWire {
     private const val CHAT_COMPLETIONS_PATH = "chat/completions"
+    private val REPORTED_COST_KEYS = listOf("cost", "total_cost", "cost_usd", "estimated_cost")
 
     override fun request(endpoint: ProviderEndpoint, chat: ChatRequest): Request = endpoint
         .authorizedRequest(CHAT_COMPLETIONS_PATH)
@@ -79,7 +81,8 @@ object OpenAiChatWire : ChatWire {
         val completion = usage.int("completion_tokens") ?: return null
         val cached = usage.obj("prompt_tokens_details")?.int("cached_tokens")
             ?: usage.int("prompt_cache_hit_tokens") ?: usage.int("cache_read_input_tokens") ?: 0
-        return CompletionEvent.Usage(TokenUsage(prompt, completion, cached))
+        val cost = REPORTED_COST_KEYS.firstNotNullOfOrNull { key -> (usage[key] as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() } }
+        return CompletionEvent.Usage(TokenUsage(prompt, completion, cached, cost?.takeIf { it >= 0 }))
     }
 
     private fun toolCallDelta(call: JsonObject, position: Int): CompletionEvent.ToolCallDelta {

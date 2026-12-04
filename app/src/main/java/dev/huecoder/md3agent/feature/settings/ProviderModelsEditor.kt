@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,28 +12,34 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.rounded.Tune
 import com.composables.icons.materialsymbols.rounded.Hub
+import com.composables.icons.materialsymbols.rounded.Tune
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.ProviderModelListMode
 import dev.huecoder.md3agent.feature.models.label
@@ -42,19 +49,22 @@ import dev.huecoder.md3agent.llm.models.ReasoningEffort
 import dev.huecoder.md3agent.ui.components.FormField
 import dev.huecoder.md3agent.ui.text.asString
 
+/** Everything the model-list editor can change; kept in one holder so the composable stays readable. */
+@Immutable
+internal class ProviderModelsActions(
+    val edit: ((ProviderForm) -> ProviderForm) -> Unit,
+    val addById: (String) -> Unit,
+    val add: (ModelInfo) -> Unit,
+    val remove: (String) -> Unit,
+    val update: (ModelInfo) -> Unit,
+    val loadAvailable: (Boolean) -> Unit,
+)
+
 @Composable
-internal fun ProviderModelsEditor(
-    form: ProviderForm,
-    available: Loaded<ModelInfo>,
-    onEdit: ((ProviderForm) -> ProviderForm) -> Unit,
-    onAddModel: (String) -> Unit,
-    onRemoveModel: (String) -> Unit,
-    onUpdateModel: (ModelInfo) -> Unit,
-    onGetAvailableModels: (Boolean) -> Unit,
-    onSelectAvailableModels: (Set<String>) -> Unit,
-) {
+internal fun ProviderModelsEditor(form: ProviderForm, available: Loaded<ModelInfo>, actions: ProviderModelsActions) {
     var modelId by rememberSaveable { mutableStateOf("") }
     var availableDialog by rememberSaveable { mutableStateOf(false) }
+    val custom = form.usesCustomModels
 
     CardGroup {
         card("model-list-mode") { shape ->
@@ -62,28 +72,27 @@ internal fun ProviderModelsEditor(
                 icon = MaterialSymbols.Rounded.Hub,
                 title = stringResource(R.string.provider_models_mode),
                 summary = stringResource(
-                    if (form.modelListMode == ProviderModelListMode.AUTOMATIC) R.string.provider_models_automatic_summary
-                    else R.string.provider_models_custom_summary,
+                    if (custom) R.string.provider_models_custom_summary else R.string.provider_models_automatic_summary,
                 ),
                 shape = shape,
                 indentBelow = false,
                 below = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = form.modelListMode == ProviderModelListMode.AUTOMATIC,
-                            onClick = { onEdit { it.copy(modelListMode = ProviderModelListMode.AUTOMATIC) } },
-                            label = { Text(stringResource(R.string.provider_models_automatic)) },
+                        ModelListModeChip(
+                            selected = !custom,
+                            label = R.string.provider_models_automatic,
+                            onClick = { actions.edit { it.copy(modelListMode = ProviderModelListMode.AUTOMATIC) } },
                         )
-                        FilterChip(
-                            selected = form.modelListMode == ProviderModelListMode.CUSTOM,
-                            onClick = { onEdit { it.copy(modelListMode = ProviderModelListMode.CUSTOM) } },
-                            label = { Text(stringResource(R.string.provider_models_custom)) },
+                        ModelListModeChip(
+                            selected = custom,
+                            label = R.string.provider_models_custom,
+                            onClick = { actions.edit { it.copy(modelListMode = ProviderModelListMode.CUSTOM) } },
                         )
                     }
                 },
             )
         }
-        if (form.modelListMode == ProviderModelListMode.CUSTOM) {
+        if (custom) {
             card("custom-models") { shape ->
                 SettingCard(
                     icon = MaterialSymbols.Rounded.Tune,
@@ -92,39 +101,16 @@ internal fun ProviderModelsEditor(
                     shape = shape,
                     indentBelow = false,
                     below = {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(
-                                    onClick = {
-                                        onGetAvailableModels(true)
-                                        availableDialog = true
-                                    },
-                                    enabled = form.baseUrl.isNotBlank() && form.baseUrlError == null,
-                                ) { Text(stringResource(R.string.provider_models_get_available)) }
-                            }
-                            OutlinedTextField(
-                                value = modelId,
-                                onValueChange = { modelId = it },
-                                label = { Text(stringResource(R.string.provider_models_add_id)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                            )
-                            TextButton(
-                                onClick = { onAddModel(modelId); modelId = "" },
-                                enabled = modelId.isNotBlank() && form.customModels.none { it.id == modelId.trim() },
-                            ) { Text(stringResource(R.string.provider_models_add)) }
-                            if (form.customModels.isEmpty()) {
-                                Text(stringResource(R.string.provider_models_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            } else {
-                                form.customModels.forEach { model ->
-                                    CustomModelEditor(
-                                        model = model,
-                                        onRemove = { onRemoveModel(model.id) },
-                                        onChange = onUpdateModel,
-                                    )
-                                }
-                            }
-                        }
+                        CustomModelList(
+                            form = form,
+                            modelId = modelId,
+                            onModelIdChange = { modelId = it },
+                            actions = actions,
+                            onOpenAvailable = {
+                                actions.loadAvailable(true)
+                                availableDialog = true
+                            },
+                        )
                     },
                 )
             }
@@ -133,18 +119,62 @@ internal fun ProviderModelsEditor(
 
     if (availableDialog) {
         AvailableModelsDialog(
-            models = available.items,
+            available = available,
             selected = form.customModels.mapTo(mutableSetOf()) { it.id },
-            loading = available.loading,
-            error = available.error?.asString(),
-            onRefresh = { onGetAvailableModels(true) },
-            onToggle = { model, checked ->
-                val selection = form.customModels.mapTo(mutableSetOf()) { it.id }
-                if (checked) selection.add(model.id) else selection.remove(model.id)
-                onSelectAvailableModels(selection)
-            },
+            onToggle = { model, checked -> if (checked) actions.add(model) else actions.remove(model.id) },
+            onRefresh = { actions.loadAvailable(true) },
             onDismiss = { availableDialog = false },
         )
+    }
+}
+
+@Composable
+private fun ModelListModeChip(selected: Boolean, @StringRes label: Int, onClick: () -> Unit) {
+    FilterChip(selected = selected, onClick = onClick, label = { Text(stringResource(label)) })
+}
+
+@Composable
+private fun CustomModelList(
+    form: ProviderForm,
+    modelId: String,
+    onModelIdChange: (String) -> Unit,
+    actions: ProviderModelsActions,
+    onOpenAvailable: () -> Unit,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val trimmedId = modelId.trim()
+    val canAddById = trimmedId.isNotEmpty() && form.customModels.none { it.id == trimmedId }
+    fun addTypedModel() {
+        if (!canAddById) return
+        actions.addById(trimmedId)
+        onModelIdChange("")
+        keyboard?.hide()
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(
+            onClick = onOpenAvailable,
+            enabled = form.baseUrl.isNotBlank() && form.baseUrlError == null,
+        ) { Text(stringResource(R.string.provider_models_get_available)) }
+        OutlinedTextField(
+            value = modelId,
+            onValueChange = onModelIdChange,
+            label = { Text(stringResource(R.string.provider_models_add_id)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { addTypedModel() }),
+        )
+        TextButton(onClick = { addTypedModel() }, enabled = canAddById) { Text(stringResource(R.string.provider_models_add)) }
+        if (form.customModels.isEmpty()) {
+            Text(stringResource(R.string.provider_models_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            form.customModels.forEach { model ->
+                key(model.id) {
+                    CustomModelEditor(model = model, onRemove = { actions.remove(model.id) }, onChange = actions.update)
+                }
+            }
+        }
     }
 }
 
@@ -192,11 +222,7 @@ private fun CustomModelEditor(model: ModelInfo, onRemove: () -> Unit, onChange: 
                     ReasoningEffort.entries.forEach { effort ->
                         FilterChip(
                             selected = effort in model.reasoningEfforts,
-                            onClick = {
-                                val efforts = if (effort in model.reasoningEfforts) model.reasoningEfforts - effort
-                                else model.reasoningEfforts + effort
-                                onChange(model.copy(reasoningEfforts = ReasoningEffort.entries.filter { it in efforts }, reasoningEffortsConfigured = true))
-                            },
+                            onClick = { onChange(model.withEffortToggled(effort)) },
                             label = { Text(stringResource(effort.label)) },
                         )
                     }
@@ -204,6 +230,15 @@ private fun CustomModelEditor(model: ModelInfo, onRemove: () -> Unit, onChange: 
             }
         }
     }
+}
+
+/** Toggles one reasoning effort while keeping the declared order, and records that the list is no longer inferred. */
+private fun ModelInfo.withEffortToggled(effort: ReasoningEffort): ModelInfo {
+    val toggled = if (effort in reasoningEfforts) reasoningEfforts - effort else reasoningEfforts + effort
+    return copy(
+        reasoningEfforts = ReasoningEffort.entries.filter { it in toggled },
+        reasoningEffortsConfigured = true,
+    )
 }
 
 @Composable
@@ -219,16 +254,19 @@ private fun CapabilitySwitch(label: String, checked: Boolean, onCheckedChange: (
 
 @Composable
 private fun AvailableModelsDialog(
-    models: List<ModelInfo>,
+    available: Loaded<ModelInfo>,
     selected: Set<String>,
-    loading: Boolean,
-    error: String?,
-    onRefresh: () -> Unit,
     onToggle: (ModelInfo, Boolean) -> Unit,
+    onRefresh: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val visible = models.filter { it.id.contains(query.trim(), ignoreCase = true) }
+    val needle = query.trim()
+    val visible = available.items.filter {
+        needle.isEmpty() || it.id.contains(needle, ignoreCase = true) || it.displayName.contains(needle, ignoreCase = true)
+    }
+    val error = available.error?.asString()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.provider_models_get_available)) },
@@ -240,9 +278,9 @@ private fun AvailableModelsDialog(
                     label = stringResource(R.string.model_search),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (loading) LoadingIndicator()
+                if (available.loading) LoadingIndicator()
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (!loading && error == null && models.isEmpty()) {
+                if (!available.loading && error == null && available.items.isEmpty()) {
                     Text(stringResource(R.string.picker_models_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
@@ -260,13 +298,11 @@ private fun AvailableModelsDialog(
                         }
                     }
                 }
-                TextButton(onClick = onRefresh, enabled = !loading) { Text(stringResource(R.string.model_refresh)) }
+                TextButton(onClick = onRefresh, enabled = !available.loading) { Text(stringResource(R.string.model_refresh)) }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_close))
-            }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
         },
     )
 }

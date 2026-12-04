@@ -25,3 +25,7 @@ Vendor glyphs in `app/src/main/res/drawable/ic_vendor_*.xml` are monochrome trac
 
 - [dyn4j](https://github.com/dyn4j/dyn4j) (BSD-3-Clause, Copyright (c) William Bittle): 2D physics for the avatar knockout and the about screen playground
 - [jlatexmath-android](https://github.com/noties/jlatexmath-android) (GPL-2.0, JLaTeXMath): LaTeX formula rendering in replies
+
+# Agent design
+
+- [opencode](https://github.com/anomalyco/opencode) (MIT, Copyright (c) 2025 opencode): ideas behind the hidden working-style prompt layer chosen by model family, the `todo_write` and `edit_file` tools, cutting long tool output into a saved file, and the answer to unknown tool names; the texts are written anew, license text in `licenses/opencode-MIT.txt`

@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Close
@@ -53,15 +54,26 @@ import dev.huecoder.md3agent.data.files.ViewableFile
 import dev.huecoder.md3agent.ui.files.openFile
 import dev.huecoder.md3agent.ui.files.shareFiles
 import kotlinx.coroutines.launch
+import java.io.File
 import java.io.IOException
 
-fun interface Lightbox {
+interface Lightbox {
     fun show(images: List<ViewableFile>, startIndex: Int)
+
+    fun showDocument(document: ViewableFile)
+
+    fun showVideo(location: String, title: String)
 }
 
 val LocalLightbox = staticCompositionLocalOf<Lightbox?> { null }
 
-private data class LightboxRequest(val images: List<ViewableFile>, val startIndex: Int)
+private sealed interface LightboxRequest {
+    data class Images(val images: List<ViewableFile>, val startIndex: Int) : LightboxRequest
+
+    data class Document(val document: ViewableFile) : LightboxRequest
+
+    data class Video(val location: String, val title: String) : LightboxRequest
+}
 
 @Stable
 class LightboxController : Lightbox {
@@ -70,7 +82,15 @@ class LightboxController : Lightbox {
     val isOpen: Boolean get() = request != null
 
     override fun show(images: List<ViewableFile>, startIndex: Int) {
-        if (images.isNotEmpty()) request = LightboxRequest(images, startIndex.coerceIn(images.indices))
+        if (images.isNotEmpty()) request = LightboxRequest.Images(images, startIndex.coerceIn(images.indices))
+    }
+
+    override fun showDocument(document: ViewableFile) {
+        request = LightboxRequest.Document(document)
+    }
+
+    override fun showVideo(location: String, title: String) {
+        request = LightboxRequest.Video(location, title)
     }
 
     fun dismiss() {
@@ -79,7 +99,12 @@ class LightboxController : Lightbox {
 
     @Composable
     internal fun Viewer(onLeaveApp: () -> Unit) {
-        request?.let { LightboxViewer(it.images, it.startIndex, onDismiss = ::dismiss, onLeaveApp = onLeaveApp) }
+        when (val current = request) {
+            is LightboxRequest.Images -> LightboxViewer(current.images, current.startIndex, onDismiss = ::dismiss, onLeaveApp = onLeaveApp)
+            is LightboxRequest.Document -> DocumentViewer(current.document, onDismiss = ::dismiss, onLeaveApp = onLeaveApp)
+            is LightboxRequest.Video -> VideoViewer(current.location, current.title, onDismiss = ::dismiss)
+            null -> Unit
+        }
     }
 }
 
@@ -160,19 +185,19 @@ private fun LightboxViewer(images: List<ViewableFile>, startIndex: Int, onDismis
                         }
                     }
                     ChromeButton(MaterialSymbols.Rounded.Download, stringResource(R.string.lightbox_download)) {
+                        Toast.makeText(context, R.string.lightbox_saving, Toast.LENGTH_SHORT).show()
                         scope.launch {
                             val message = try {
                                 val local = stored(context, current)
                                 if (local == null) {
-                                    R.string.lightbox_load_failed
+                                    context.getString(R.string.lightbox_load_failed)
                                 } else {
-                                    store.exportToDownloads(local)
-                                    R.string.lightbox_saved
+                                    context.getString(R.string.lightbox_saved_to, store.exportToDownloads(local))
                                 }
                             } catch (e: IOException) {
-                                R.string.lightbox_save_failed
+                                context.getString(R.string.lightbox_save_failed)
                             }
-                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         }
                     }
                 }
@@ -183,13 +208,24 @@ private fun LightboxViewer(images: List<ViewableFile>, startIndex: Int, onDismis
 
 private suspend fun stored(context: Context, target: ViewableFile): ViewableFile? =
     try {
-        RemoteImages.materialize((context.applicationContext as App).container.httpClients.current(), target)
+        RemoteImages.materialize((context.applicationContext as App).container.httpClients.current(), target) { destination ->
+            copyFromViewerCache(context, target, destination)
+        }
     } catch (e: IOException) {
         null
     }
 
+private fun copyFromViewerCache(context: Context, target: ViewableFile, destination: File): Boolean {
+    val url = target.url ?: return false
+    val snapshot = SingletonImageLoader.get(context).diskCache?.openSnapshot(url) ?: return false
+    return snapshot.use { cached ->
+        val source = cached.data.toFile()
+        source.length() > 0 && source.copyTo(destination, overwrite = true).length() > 0
+    }
+}
+
 @Composable
-private fun ChromeButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+internal fun ChromeButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     FilledTonalIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(),

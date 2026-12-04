@@ -1,6 +1,7 @@
 package dev.huecoder.md3agent.llm
 
 import dev.huecoder.md3agent.data.settings.ApiFormat
+import dev.huecoder.md3agent.data.settings.ChatGptAuth
 import dev.huecoder.md3agent.data.settings.ProviderProfile
 import dev.huecoder.md3agent.net.NetworkFailureKind
 import okhttp3.HttpUrl
@@ -20,6 +21,8 @@ class ProviderEndpoint(private val provider: ProviderProfile) {
         val key = provider.apiKey.trim()
         when (provider.format) {
             ApiFormat.OPENAI -> if (key.isNotEmpty()) builder.header("Authorization", "Bearer $key")
+            ApiFormat.OPENAI_RESPONSES -> provider.chatGptAuth?.let { builder.chatGptHeaders(it) }
+                ?: if (key.isNotEmpty()) builder.header("Authorization", "Bearer $key") else Unit
             ApiFormat.ANTHROPIC -> {
                 if (key.isNotEmpty()) builder.header("x-api-key", key)
                 builder.header("anthropic-version", ANTHROPIC_VERSION)
@@ -33,7 +36,15 @@ class ProviderEndpoint(private val provider: ProviderProfile) {
 
     private companion object {
         const val ANTHROPIC_VERSION = "2023-06-01"
-        val KNOWN_ENDPOINT_SUFFIXES = listOf("/chat/completions", "/messages", "/models", "/")
+        const val ORIGINATOR = "md3_agent"
+        const val RESPONSES_BETA = "responses=experimental"
+        val KNOWN_ENDPOINT_SUFFIXES = listOf("/chat/completions", "/responses", "/messages", "/models", "/")
+
+        fun Request.Builder.chatGptHeaders(auth: ChatGptAuth): Request.Builder = this
+            .header("Authorization", "Bearer ${auth.accessToken}")
+            .header("chatgpt-account-id", auth.accountId)
+            .header("originator", ORIGINATOR)
+            .header("OpenAI-Beta", RESPONSES_BETA)
 
         fun normalizeBase(raw: String): HttpUrl? {
             var trimmed = raw.trim()

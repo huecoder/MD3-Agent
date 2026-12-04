@@ -9,10 +9,14 @@ import dev.huecoder.md3agent.ui.haptics.HapticEngine
 import dev.huecoder.md3agent.assistant.AssistantPresence
 import dev.huecoder.md3agent.assistant.ScreenContextStore
 import dev.huecoder.md3agent.conversation.BackgroundWorkService
+import dev.huecoder.md3agent.conversation.ChatSpace
 import dev.huecoder.md3agent.conversation.ConversationRunner
 import dev.huecoder.md3agent.system.lifecycle.AppVisibility
 import dev.huecoder.md3agent.conversation.GeneratedImages
 import dev.huecoder.md3agent.conversation.UserPrompts
+import dev.huecoder.md3agent.tools.TodoWriteTool
+import dev.huecoder.md3agent.tools.ToolOutputOverflow
+import dev.huecoder.md3agent.tools.files.EditFileTool
 import dev.huecoder.md3agent.tools.AskUserTool
 import dev.huecoder.md3agent.data.models.ModelCatalog
 import dev.huecoder.md3agent.conversation.ToolApprovals
@@ -44,6 +48,8 @@ import dev.huecoder.md3agent.mcp.auth.McpOAuth
 import dev.huecoder.md3agent.mcp.auth.McpSignIn
 import dev.huecoder.md3agent.data.settings.McpOAuthSession
 import dev.huecoder.md3agent.llm.ModelCatalogClient
+import dev.huecoder.md3agent.llm.auth.ChatGptAuthClient
+import dev.huecoder.md3agent.llm.auth.ChatGptTokenAuthorizer
 import dev.huecoder.md3agent.llm.TranscriptionClient
 import dev.huecoder.md3agent.llm.VoiceListClient
 import dev.huecoder.md3agent.net.HttpClientProvider
@@ -60,7 +66,12 @@ import dev.huecoder.md3agent.tools.phone.PhoneScreenshotTool
 import dev.huecoder.md3agent.tools.ShowChartTool
 import dev.huecoder.md3agent.tools.ShowDiagramTool
 import dev.huecoder.md3agent.tools.ShowUiTool
+import dev.huecoder.md3agent.tools.UseSkillTool
+import dev.huecoder.md3agent.skills.SkillInstaller
+import dev.huecoder.md3agent.skills.SkillSearchClient
+import dev.huecoder.md3agent.skills.SkillStore
 import dev.huecoder.md3agent.tools.system.RunCommandTool
+import dev.huecoder.md3agent.tools.system.StopCommandTool
 import dev.huecoder.md3agent.tools.system.RunPythonTool
 import dev.huecoder.md3agent.system.health.DeviceHealth
 import dev.huecoder.md3agent.system.health.NetworkWatch
@@ -90,6 +101,7 @@ import dev.huecoder.md3agent.tools.web.WebSearchTool
 import dev.huecoder.md3agent.tools.web.WebSearcher
 import dev.huecoder.md3agent.data.settings.AgentProfile
 import dev.huecoder.md3agent.data.settings.VoiceSettings
+import dev.huecoder.md3agent.data.media.InlineMedia
 import dev.huecoder.md3agent.voice.ProviderSpeechSynthesizer
 import dev.huecoder.md3agent.voice.SpeechSynthesizer
 import dev.huecoder.md3agent.voice.SystemSpeechSynthesizer
@@ -125,6 +137,12 @@ class AppContainer(context: Context) {
     private val database = AppDatabase.build(context)
     val attachments = AttachmentStore(context)
     val chats = ChatRepository(database.chatDao(), database.messageDao(), database.folderDao(), attachments, ChatDrafts(appContext))
+    private val incognitoDirectory = File(appContext.cacheDir, INCOGNITO_DIR)
+    private val incognitoDatabase = AppDatabase.buildInMemory(context)
+    private val incognitoAttachments = AttachmentStore(appContext, incognitoDirectory)
+    private val incognitoChats = ChatRepository(
+        incognitoDatabase.chatDao(), incognitoDatabase.messageDao(), incognitoDatabase.folderDao(), incognitoAttachments, ChatDrafts(appContext, persisted = false),
+    )
     val searchHistory = SearchHistory(appContext)
     val reminders = ReminderRepository(database.reminderDao(), ReminderAlarms(appContext))
     val memories = MemoryStore(database.memoryDao(), EmbeddingClient(httpClients), settings.settings.map { it.tools.memory })
@@ -133,12 +151,18 @@ class AppContainer(context: Context) {
     val health = DeviceHealth(appContext, networkWatch, { visibility.isVisible.value }, { BackgroundWorkService.running })
     val keepAlive = WorkKeepAlive(appContext, networkWatch, health)
 
-    val completions = ChatCompletionClient(httpClients, health.streamDiagnostics())
-    val modelCatalogClient = ModelCatalogClient(httpClients)
+    val chatGptAuth = ChatGptAuthClient(httpClients)
+    private val chatGptAuthorizer = ChatGptTokenAuthorizer(settings, chatGptAuth)
+    val skills = SkillStore(File(appContext.filesDir, SKILLS_DIR))
+    val skillInstaller = SkillInstaller(httpClients, skills)
+    val skillSearch = SkillSearchClient(httpClients)
+    val completions = ChatCompletionClient(httpClients, health.streamDiagnostics(), chatGptAuthorizer)
+    val modelCatalogClient = ModelCatalogClient(httpClients, chatGptAuthorizer)
     val voiceList = VoiceListClient(httpClients)
     val modelCatalog = ModelCatalog(modelCatalogClient, File(appContext.filesDir, MODEL_CATALOG_DIR))
     val transcriptions = TranscriptionClient(httpClients)
     val voicePreviews = VoicePreviewPlayer(httpClients, appContext.cacheDir, applicationScope)
+    val inlineMedia = InlineMedia(appContext, visibility, applicationScope)
     val systemPrompt = SystemPromptRenderer(DeviceInfoProvider(context))
 
     val screenContext = ScreenContextStore()
@@ -186,15 +210,19 @@ class AppContainer(context: Context) {
             ShowChartTool(),
             ShowDiagramTool(),
             AskUserTool(prompts),
+            UseSkillTool(skills),
+            TodoWriteTool(),
             MemorySaveTool(memories),
             MemoryUpdateTool(memories),
             MemoryDeleteTool(memories),
             MemorySearchTool(memories),
             RunCommandTool(shellAccess),
+            StopCommandTool(),
             RunPythonTool(python, shellAccess.workspace, phoneControl),
             ListFilesTool(deviceFiles),
             ReadFileTool(deviceFiles, attachments),
             WriteFileTool(deviceFiles),
+            EditFileTool(deviceFiles),
             SendFilesTool(deviceFiles, attachments),
             SetReminderTool(reminders),
             ListRemindersTool(reminders),
@@ -207,6 +235,7 @@ class AppContainer(context: Context) {
             ExportChatTool(chats, deviceFiles),
         ),
         sources = listOf(mcp),
+        overflow = ToolOutputOverflow(File(shellAccess.workspace, ToolOutputOverflow.DIRECTORY)),
     )
 
     private suspend fun saveMcpSession(serverId: String, session: McpOAuthSession) = settings.updateTools { tools ->
@@ -232,8 +261,16 @@ class AppContainer(context: Context) {
 
     val conversations = ConversationRunner(
         chats, settings, completions, systemPrompt, tools, attachments, approvals, prompts,
-        modelCatalog, GeneratedImages(attachments, httpClients), memories, applicationScope, deviceLock,
+        modelCatalog, GeneratedImages(attachments, httpClients), memories, skills, applicationScope, deviceLock,
     )
+
+    private val incognitoConversations = ConversationRunner(
+        incognitoChats, settings, completions, systemPrompt, tools, incognitoAttachments, approvals, prompts,
+        modelCatalog, GeneratedImages(incognitoAttachments, httpClients), memories, skills, applicationScope, deviceLock, incognito = true,
+    )
+
+    fun chatSpace(incognito: Boolean): ChatSpace =
+        if (incognito) ChatSpace(incognitoChats, incognitoConversations, incognitoAttachments) else ChatSpace(chats, conversations, attachments)
 
     init {
         applicationScope.launch {
@@ -252,11 +289,14 @@ class AppContainer(context: Context) {
                 if (active != null && active !in drafts) phoneControl.session.end()
             }
         }
-        applicationScope.launch {
-            conversations.activity.map { it.isNotEmpty() }.distinctUntilChanged().collect { busy ->
-                if (busy) withContext(Dispatchers.Main) { BackgroundWorkService.start(appContext) }
+        listOf(conversations, incognitoConversations).forEach { runner ->
+            applicationScope.launch {
+                runner.activity.map { it.isNotEmpty() }.distinctUntilChanged().collect { busy ->
+                    if (busy) withContext(Dispatchers.Main) { BackgroundWorkService.start(appContext) }
+                }
             }
         }
+        applicationScope.launch(Dispatchers.IO) { incognitoDirectory.deleteRecursively() }
     }
 
     private fun ToolCall.drivesPhone(): Boolean = name in PHONE_TOOLS || (name == RunPythonTool.NAME && runCatching { RunPythonTool.usesPhone(Json.parseToJsonElement(arguments).jsonObject) }.getOrDefault(false))
@@ -266,5 +306,7 @@ class AppContainer(context: Context) {
         const val FILE_STAGING_DIR = "file-staging"
         const val UPLOADS_DIR = "uploads"
         const val MODEL_CATALOG_DIR = "model-catalog"
+        const val SKILLS_DIR = "skills"
+        const val INCOGNITO_DIR = "incognito"
     }
 }

@@ -113,6 +113,7 @@ fun SwipeableRow(
         enableDismissFromEndToStart = left != null,
         onDismiss = dismiss,
         backgroundContent = {
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             val isRight = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             val action = (if (isRight) right else left) ?: return@SwipeToDismissBox
             val armed = state.targetValue != SwipeToDismissBoxValue.Settled

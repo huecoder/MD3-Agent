@@ -34,6 +34,12 @@ data object MemorySettingsRoute
 data object ToolSettingsRoute
 
 @Serializable
+data object SkillsRoute
+
+@Serializable
+data object UsageRoute
+
+@Serializable
 data object RemindersRoute
 
 @Serializable

@@ -22,7 +22,7 @@ data class DropdownOption<T>(val value: T, val label: String)
 
 @Composable
 fun <T> OptionDropdown(
-    label: String,
+    label: String? = null,
     options: List<DropdownOption<T>>,
     selected: T?,
     onSelect: (T) -> Unit,
@@ -34,8 +34,8 @@ fun <T> OptionDropdown(
             value = options.firstOrNull { it.value == selected }?.label.orEmpty(),
             onValueChange = {},
             readOnly = true,
-            label = { Text(label) },
-            shape = MaterialTheme.shapes.medium,
+            label = label?.let { text -> @Composable { Text(text) } },
+            shape = MaterialTheme.shapes.small,
             singleLine = true,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),

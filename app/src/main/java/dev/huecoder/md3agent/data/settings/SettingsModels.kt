@@ -17,7 +17,12 @@ data class ProviderProfile(
     val format: ApiFormat = ApiFormat.OPENAI,
     val modelListMode: ProviderModelListMode = ProviderModelListMode.AUTOMATIC,
     val customModels: List<ModelInfo> = emptyList(),
-)
+    val chatGptAuth: ChatGptAuth? = null,
+) {
+    val usesCustomModels: Boolean get() = modelListMode == ProviderModelListMode.CUSTOM
+
+    fun customModel(modelId: String): ModelInfo? = customModels.firstOrNull { it.id == modelId }
+}
 
 @Serializable
 data class HeaderEntry(val name: String, val value: String)

@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.chat
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -57,7 +58,7 @@ fun DictationStrip(state: DictationState, onDismissError: () -> Unit, modifier: 
                 state.message.asString(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.weight(1f).clickable(onClick = onDismissError).padding(vertical = 8.dp),
+                modifier = Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(onClick = onDismissError).padding(vertical = 8.dp),
             )
             DictationState.Idle -> Unit
         }

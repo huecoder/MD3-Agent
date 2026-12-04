@@ -21,8 +21,8 @@ android {
         applicationId = "dev.huecoder.md3agent"
         minSdk = 29
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.9.6"
+        versionCode = 13
+        versionName = "0.9.7"
 
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -115,6 +115,7 @@ dependencies {
     implementation(libs.material.kolor)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.gif)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     implementation(libs.dyn4j)

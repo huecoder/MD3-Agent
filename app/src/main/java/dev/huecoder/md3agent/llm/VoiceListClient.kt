@@ -47,7 +47,7 @@ class VoiceListClient(private val httpClients: HttpClientProvider) {
     suspend fun list(provider: ProviderProfile): List<SpeechVoice> = when (provider.format) {
         ApiFormat.ELEVENLABS -> elevenLabs(provider)
         ApiFormat.GEMINI -> gemini(provider)
-        ApiFormat.OPENAI -> BuiltInVoices.OPENAI
+        ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> BuiltInVoices.OPENAI
         ApiFormat.ANTHROPIC -> emptyList()
     }
 

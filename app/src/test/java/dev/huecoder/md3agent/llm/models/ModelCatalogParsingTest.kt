@@ -19,7 +19,10 @@ class ModelCatalogParsingTest {
             "nano-banana-pro" to ModelFamily.GEMINI,
             "meta-llama/llama-4-maverick" to ModelFamily.LLAMA,
             "meta/muse-spark-1.3" to ModelFamily.MUSE,
-            "nvidia/llama-3.3-nemotron-super-49b" to ModelFamily.NEMOTRON,
+            "nvidia/llama-3.3-nemotron-super-49b" to ModelFamily.LLAMA,
+            "nvidia/nemotron-nano-9b-v2" to ModelFamily.NEMOTRON,
+            "qwen-3-5-distill-claude" to ModelFamily.QWEN,
+            "claude-distilled-qwen" to ModelFamily.CLAUDE,
             "deepseek/deepseek-r1-distill-qwen-32b" to ModelFamily.DEEPSEEK,
             "moonshotai/kimi-k2-thinking" to ModelFamily.KIMI,
             "z-ai/glm-4.6" to ModelFamily.GLM,
@@ -59,6 +62,16 @@ class ModelCatalogParsingTest {
         assertTrue(traits.reasoning)
         assertFalse(traits.generatesImages)
         assertTrue(traits.reasoningEfforts.isEmpty())
+    }
+
+    @Test
+    fun `pinned traits survive losing the model name`() {
+        val pinned = ModelInfo(id = "anthropic/claude-sonnet-4.5").withExplicitTraits()
+        val renamed = pinned.copy(id = "my-custom-endpoint")
+
+        assertTrue(pinned.reasoningEffortsConfigured)
+        assertEquals(pinned.traits, renamed.traits)
+        assertTrue(renamed.traits.reasoning && renamed.traits.vision)
     }
 
     @Test

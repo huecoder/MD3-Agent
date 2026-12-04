@@ -180,6 +180,8 @@ class PhoneUseOverlay(private val service: AccessibilityService, private val con
         private val panelActions = PanelActions(
             onStop = viewModel::stop,
             onSend = viewModel::send,
+            onRecallQueued = viewModel::recallQueued,
+            onDiscardQueued = viewModel::discardQueued,
             onToggleCollapsed = { updatePanel { it.copy(collapsed = !it.collapsed) } },
             onMinimize = { updatePanel { it.copy(minimized = true) } },
             onDrag = ::movePanel,

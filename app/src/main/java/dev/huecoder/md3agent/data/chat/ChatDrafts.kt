@@ -20,8 +20,8 @@ data class ChatDraft(
     val isEmpty: Boolean get() = text.isBlank() && attachments.isEmpty()
 }
 
-class ChatDrafts(context: Context, private val clock: () -> Long = System::currentTimeMillis) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+class ChatDrafts(context: Context, persisted: Boolean = true, private val clock: () -> Long = System::currentTimeMillis) {
+    private val prefs = if (persisted) context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) else null
     private val drafts = MutableStateFlow(loadAll())
 
     val all: StateFlow<Map<String, ChatDraft>> = drafts.asStateFlow()
@@ -42,16 +42,16 @@ class ChatDrafts(context: Context, private val clock: () -> Long = System::curre
     fun forget(chatId: String?) {
         val key = keyOf(chatId)
         drafts.update { it - key }
-        prefs.edit { remove(key) }
+        prefs?.edit { remove(key) }
     }
 
     private fun store(key: String, draft: ChatDraft) {
         drafts.update { it + (key to draft) }
-        prefs.edit { putString(key, json.encodeToString(ChatDraft.serializer(), draft)) }
+        prefs?.edit { putString(key, json.encodeToString(ChatDraft.serializer(), draft)) }
     }
 
     private fun loadAll(): Map<String, ChatDraft> =
-        prefs.all.mapNotNull { (key, raw) -> (raw as? String)?.let { key to decode(it) } }.toMap().filterValues { !it.isEmpty }
+        prefs?.all.orEmpty().mapNotNull { (key, raw) -> (raw as? String)?.let { key to decode(it) } }.toMap().filterValues { !it.isEmpty }
 
     private fun decode(raw: String): ChatDraft =
         try {

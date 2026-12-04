@@ -33,18 +33,35 @@ import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.data.settings.HeaderEntry
 import dev.huecoder.md3agent.data.settings.ProviderProfile
 import dev.huecoder.md3agent.ui.components.FormField
+import dev.huecoder.md3agent.ui.components.OptionDropdown
 import dev.huecoder.md3agent.ui.text.UiText
 import dev.huecoder.md3agent.ui.text.asString
 
 @Composable
-internal fun FormatCard(formats: List<ApiFormat>, selected: ApiFormat, hint: String, onSelect: (ApiFormat) -> Unit, shape: Shape) {
+internal fun FormatCard(
+    formats: List<ApiFormat>,
+    selected: ApiFormat,
+    hint: String,
+    onSelect: (ApiFormat) -> Unit,
+    shape: Shape,
+    subscription: Boolean = false,
+    onSubscription: (() -> Unit)? = null,
+) {
     SettingCard(
         icon = MaterialSymbols.Rounded.Api,
         title = stringResource(R.string.provider_format),
         summary = hint,
         shape = shape,
         indentBelow = false,
-        below = { ChoicePill(apiFormatChoices(formats), selected, onSelect, Modifier.fillMaxWidth(), fillWidth = true, height = CHOICE_HEIGHT) },
+        below = {
+            OptionDropdown(
+                label = stringResource(R.string.provider_format),
+                options = apiFormatOptions(formats, withSubscription = onSubscription != null),
+                selected = if (subscription) null else selected,
+                onSelect = { format -> if (format == null) onSubscription?.invoke() else onSelect(format) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
     )
 }
 
@@ -59,6 +76,7 @@ internal fun EndpointCard(
     apiKey: String,
     onApiKey: (String) -> Unit,
     shape: Shape,
+    showEndpoint: Boolean = true,
 ) {
     FieldsCard(shape) {
         FormField(
@@ -67,6 +85,7 @@ internal fun EndpointCard(
             label = stringResource(R.string.provider_name),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (!showEndpoint) return@FieldsCard
         FormField(
             value = baseUrl,
             onValueChange = onBaseUrl,

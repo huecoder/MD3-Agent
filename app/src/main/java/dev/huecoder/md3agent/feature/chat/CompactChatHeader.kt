@@ -46,6 +46,8 @@ import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.chat.ChatLook
 import dev.huecoder.md3agent.data.settings.ContextDisplay
 import dev.huecoder.md3agent.ui.components.ChatBadge
+import dev.huecoder.md3agent.ui.components.badgeShape
+import dev.huecoder.md3agent.ui.components.GhostIcon
 import dev.huecoder.md3agent.ui.components.VendorGlyph
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 
@@ -61,10 +63,23 @@ internal fun CompactChatHeader(
     actions: ChatMenuActions,
     modifier: Modifier = Modifier,
 ) {
+    Box(modifier.fillMaxWidth().headerFade(MaterialTheme.colorScheme.background)) {
+        HeaderDecorationLayer(state.decoration, Modifier.matchParentSize())
+        CompactHeaderRow(title, state, topInset, onBack, actions)
+    }
+}
+
+@Composable
+private fun CompactHeaderRow(
+    title: String,
+    state: ChatUiState,
+    topInset: Dp,
+    onBack: () -> Unit,
+    actions: ChatMenuActions,
+) {
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
-            .headerFade(MaterialTheme.colorScheme.background)
             .padding(top = topInset)
             .height(COMPACT_HEADER_HEIGHT)
             .padding(horizontal = SIDE_PADDING),
@@ -75,19 +90,59 @@ internal fun CompactChatHeader(
             Icon(MaterialSymbols.Rounded.Arrow_back, contentDescription = stringResource(R.string.common_back))
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (state.isStarted) Modifier.renameOnLongPress(actions.rename) else Modifier,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(INCOGNITO_MARK_GAP)) {
+                if (state.incognito) IncognitoMark()
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).then(if (state.isStarted) Modifier.renameOnLongPress(actions.rename) else Modifier),
+                )
+            }
             HeaderSubtitle(state, onPickModel = actions.pickModel, onOpenContext = actions.openContext)
         }
-        if (state.isStarted) HeaderAvatar(state, actions) else Spacer(Modifier.size(HEADER_BUTTON))
+        val toggleIncognito = actions.toggleIncognito
+        when {
+            state.isStarted -> HeaderAvatar(state, actions)
+            toggleIncognito != null -> IncognitoToggle(state.incognito, toggleIncognito)
+            else -> Spacer(Modifier.size(HEADER_BUTTON))
+        }
     }
 }
+
+@Composable
+private fun IncognitoToggle(active: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (active) colors.primaryContainer else colors.surfaceContainerHigh.copy(alpha = CIRCLE_ALPHA),
+        modifier = Modifier.size(HEADER_BUTTON),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                GhostIcon,
+                contentDescription = stringResource(R.string.incognito_toggle),
+                tint = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun IncognitoMark() {
+    Icon(
+        GhostIcon,
+        contentDescription = stringResource(R.string.incognito_title),
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(INCOGNITO_MARK_SIZE),
+    )
+}
+
+private val INCOGNITO_MARK_SIZE = 18.dp
+private val INCOGNITO_MARK_GAP = 6.dp
 
 @Composable
 private fun HeaderSubtitle(state: ChatUiState, onPickModel: () -> Unit, onOpenContext: () -> Unit) {
@@ -166,7 +221,7 @@ private fun HeaderAvatar(state: ChatUiState, actions: ChatMenuActions) {
         Box(
             Modifier
                 .size(HEADER_BUTTON)
-                .clip(CircleShape)
+                .clip(state.look.badgeShape())
                 .combinedClickable(
                     onClickLabel = stringResource(R.string.chat_more_options),
                     onLongClickLabel = stringResource(R.string.chat_look_title),

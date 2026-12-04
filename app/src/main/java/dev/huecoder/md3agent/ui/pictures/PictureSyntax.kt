@@ -66,11 +66,15 @@ data class Picture(
     val caption: String? = null,
 )
 
+data class TitledPicture(val picture: Picture, val title: String?)
+
 object PictureSyntax {
-    fun line(line: String): List<Picture>? {
+    fun line(line: String): List<Picture>? = titled(line)?.map { it.picture }
+
+    fun titled(line: String): List<TitledPicture>? {
         var index = skipSpaces(line, 0)
         if (index > MAX_INDENT) return null
-        val pictures = mutableListOf<Picture>()
+        val pictures = mutableListOf<TitledPicture>()
         while (index < line.length) {
             val (picture, next) = token(line, index) ?: return null
             pictures += picture
@@ -79,9 +83,11 @@ object PictureSyntax {
         return pictures.takeIf { it.isNotEmpty() }
     }
 
-    fun single(source: String): Picture? = token(source, 0)?.takeIf { (_, next) -> next == source.length }?.first
+    fun single(source: String): Picture? = token(source, 0)?.takeIf { (_, next) -> next == source.length }?.first?.picture
 
-    private fun token(text: String, start: Int): Pair<Picture, Int>? {
+    internal fun caption(raw: String): String? = raw.trim().replace(ESCAPED_QUOTE, "$1").ifEmpty { null }
+
+    private fun token(text: String, start: Int): Pair<TitledPicture, Int>? {
         if (!text.startsWith("![", start)) return null
         val altEnd = closingBracket(text, start + 2) ?: return null
         if (text.getOrNull(altEnd + 1) != '(') return null
@@ -97,7 +103,7 @@ object PictureSyntax {
         if (text.getOrNull(index) != ')' || destination.first.isEmpty()) return null
         val alt = text.substring(start + 2, altEnd).replace(ESCAPED_BRACKET, "$1")
         val (options, caption) = titleParts(title)
-        return Picture(destination.first, alt, options, caption) to index + 1
+        return TitledPicture(Picture(destination.first, alt, options, caption), title) to index + 1
     }
 
     private fun titleParts(title: String?): Pair<PictureOptions, String?> {
@@ -111,8 +117,6 @@ object PictureSyntax {
         val options = PictureOptions.parse(whole)
         return if (options != null) options to null else PictureOptions.NONE to caption(whole)
     }
-
-    private fun caption(raw: String): String? = raw.trim().replace(ESCAPED_QUOTE, "$1").ifEmpty { null }
 
     private fun closingBracket(text: String, from: Int): Int? {
         var depth = 0

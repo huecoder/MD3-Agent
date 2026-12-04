@@ -43,6 +43,7 @@ data class ModelInfo(
     val reasoningControl: ReasoningControl? = null,
     val toolUse: Boolean? = null,
     val details: ModelDetails? = null,
+    val pricing: ModelPrice? = null,
 ) {
     val family: ModelFamily? get() = ModelFamily.detect(id)
 
@@ -52,6 +53,35 @@ data class ModelInfo(
             ?: id.substringAfterLast('/')
 
     val traits: ModelTraits get() = ModelTraits.of(this)
+
+    /**
+     * Pins every inferred trait as an explicit value, so a hand-maintained model list keeps its capabilities
+     * without asking the provider for metadata or re-running name heuristics later.
+     */
+    fun withExplicitTraits(): ModelInfo {
+        val inferred = traits
+        return copy(
+            vision = inferred.vision,
+            reasoning = inferred.reasoning,
+            output = inferred.output,
+            reasoningEfforts = inferred.reasoningEfforts,
+            reasoningEffortsConfigured = true,
+            reasoningControl = inferred.reasoningControl,
+        )
+    }
+}
+
+@Serializable
+data class ModelPrice(val inputPerMillion: Double, val outputPerMillion: Double, val cachedPerMillion: Double? = null) {
+    fun costOf(promptTokens: Int, completionTokens: Int, cachedTokens: Int): Double {
+        val cached = cachedTokens.coerceIn(0, promptTokens)
+        val fresh = promptTokens - cached
+        return (fresh * inputPerMillion + cached * (cachedPerMillion ?: inputPerMillion) + completionTokens * outputPerMillion) / TOKENS_PER_MILLION
+    }
+
+    private companion object {
+        const val TOKENS_PER_MILLION = 1_000_000.0
+    }
 }
 
 @Serializable

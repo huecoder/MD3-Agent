@@ -30,6 +30,7 @@ interface ChatWire {
     companion object {
         fun of(format: ApiFormat): ChatWire = when (format) {
             ApiFormat.OPENAI -> OpenAiChatWire
+            ApiFormat.OPENAI_RESPONSES -> OpenAiResponsesWire
             ApiFormat.ANTHROPIC -> AnthropicChatWire
             ApiFormat.GEMINI -> GeminiChatWire
             ApiFormat.ELEVENLABS -> throw ProviderException.InvalidConfiguration("ElevenLabs has no chat API")

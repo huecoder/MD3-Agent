@@ -133,7 +133,7 @@ private fun ColumnScope.ModelTab(
         }
         if (state.isRefreshing) {
             LoadingIndicator(Modifier.size(48.dp))
-        } else {
+        } else if (state.canRefresh) {
             IconButton(onClick = viewModel::refresh) { Icon(MaterialSymbols.Rounded.Refresh, contentDescription = stringResource(R.string.model_refresh)) }
         }
     }

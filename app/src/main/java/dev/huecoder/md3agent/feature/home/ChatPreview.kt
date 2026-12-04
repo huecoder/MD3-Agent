@@ -1,5 +1,7 @@
 package dev.huecoder.md3agent.feature.home
 
+import dev.huecoder.md3agent.ui.text.QuoteMarks
+
 object ChatPreview {
     private val fencedCode = Regex("```[\\s\\S]*?(```|$)")
     private val image = Regex("!\\[([^]]*)]\\([^)]*\\)")
@@ -12,7 +14,7 @@ object ChatPreview {
     private val detailsTag = Regex("</?(details|summary)[^>]*>", RegexOption.IGNORE_CASE)
     private val whitespace = Regex("\\s+")
 
-    fun of(markdown: String): String = markdown
+    fun of(markdown: String): String = QuoteMarks.withoutQuotes(markdown)
         .replace(fencedCode, " ")
         .replace(image, "$1")
         .replace(detailsTag, " ")

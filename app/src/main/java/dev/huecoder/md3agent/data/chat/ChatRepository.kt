@@ -2,6 +2,7 @@ package dev.huecoder.md3agent.data.chat
 
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.data.attachments.AttachmentStore
+import dev.huecoder.md3agent.data.db.UsageRow
 import dev.huecoder.md3agent.data.db.ChatDao
 import dev.huecoder.md3agent.data.db.ChatEntity
 import dev.huecoder.md3agent.data.db.ChatSummary
@@ -32,6 +33,8 @@ class ChatRepository(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     fun observeSummaries(): Flow<List<ChatSummary>> = chatDao.observeSummaries()
+
+    fun observeUsage(): Flow<List<UsageRow>> = messageDao.observeUsage(since = 0L)
 
     fun observeFolders(): Flow<List<FolderEntity>> = folderDao.observeAll()
 

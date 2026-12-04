@@ -10,6 +10,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.unit.em
+import com.mikepenz.markdown.model.DefaultMarkdownInlineContent
 import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.MarkdownInlineContent
 import dev.huecoder.md3agent.ui.markdown.Footnote
@@ -32,16 +33,19 @@ class ReplyMarkdown internal constructor(
     val footnotes: List<Footnote>,
     val targets: FootnoteTargets,
     private val marks: InlineMarks,
+    private val references: ReferenceContent,
 ) {
-    val inlineContent: MarkdownInlineContent get() = math.inlineContent
+    val inlineContent: MarkdownInlineContent =
+        if (references.inlineContent.isEmpty()) math.inlineContent else DefaultMarkdownInlineContent(math.inlineContent.inlineContent + references.inlineContent)
 
-    fun annotator(base: MarkdownAnnotator): MarkdownAnnotator = marks.annotator(math.annotator(base))
+    fun annotator(base: MarkdownAnnotator): MarkdownAnnotator = marks.annotator(math.annotator(references.annotator(base)))
 }
 
 @Composable
 fun rememberReplyMarkdown(text: String): ReplyMarkdown {
     val math = rememberMathContent(text)
     val prepared = remember(math.markdown) { InlineSyntax.prepare(math.markdown) }
+    val references = rememberReferenceContent(prepared.markdown)
     val targets = remember { FootnoteTargets() }
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
@@ -57,7 +61,7 @@ fun rememberReplyMarkdown(text: String): ReplyMarkdown {
             onFootnote = { number -> scope.launch { targets.requester(number).bringIntoView() } },
         )
     }
-    return remember(math, prepared, marks) { ReplyMarkdown(math, prepared.markdown, prepared.footnotes, targets, marks) }
+    return remember(math, prepared, marks, references) { ReplyMarkdown(math, prepared.markdown, prepared.footnotes, targets, marks, references) }
 }
 
 private const val HIGHLIGHT_BACKGROUND_ALPHA = 0.18f

@@ -1,5 +1,12 @@
 package dev.huecoder.md3agent.feature.chat
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -34,6 +41,8 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -76,12 +85,15 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.roundedfilled.Stop
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.attachments.Attachment
+import dev.huecoder.md3agent.skills.Skill
+import dev.huecoder.md3agent.ui.text.QuoteMarks
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import dev.huecoder.md3agent.ui.haptics.rememberHaptics
 import dev.huecoder.md3agent.voice.DictationState
 
 private val InlineShape = RoundedCornerShape(percent = 50)
 private val StackedShape = RoundedCornerShape(28.dp)
+private val SUGGESTIONS_GAP = 8.dp
 private const val MAX_VISIBLE_LINES = 8
 private const val SENT_FADE_MS = 160
 
@@ -105,8 +117,11 @@ fun ChatInput(
     focusRequester: FocusRequester = remember { FocusRequester() },
     onLetterTyped: (Offset) -> Unit = {},
     steerable: Boolean = false,
+    skills: List<Skill> = emptyList(),
+    queue: QueueControls? = null,
 ) {
     val haptics = rememberHaptics()
+    val slashMatches = SlashCommands.matches(text, skills)
     val dictationState = dictation?.state ?: DictationState.Idle
     val isDictating = dictationState != DictationState.Idle
     val steering = steerable && isStreaming && canSend && !isDictating
@@ -153,7 +168,7 @@ fun ChatInput(
                 when (action) {
                     ComposerAction.STOP -> onStop()
                     ComposerAction.SEND -> {
-                        sentText = text.ifBlank { null }
+                        sentText = QuoteMarks.plain(text).ifBlank { null }
                         onSend()
                     }
                     ComposerAction.DICTATE -> dictation?.onStart?.invoke()
@@ -181,29 +196,44 @@ fun ChatInput(
         }
     }
 
-    Surface(
-        shape = if (stacked || attachments.isNotEmpty() || isImporting) StackedShape else InlineShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(COMPOSER_INSET).animateContentSize()) {
-            if (attachments.isNotEmpty() || isImporting) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 4.dp)) {
-                    AttachmentStrip(attachments, onRemove = onRemoveAttachment, modifier = Modifier.weight(1f, fill = false))
-                    if (isImporting) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
+    var composerWidth by remember { mutableIntStateOf(0) }
+    Box(modifier.fillMaxWidth().onSizeChanged { composerWidth = it.width }) {
+        Surface(
+            shape = if (stacked || attachments.isNotEmpty() || isImporting) StackedShape else InlineShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(COMPOSER_INSET).animateContentSize()) {
+                if (queue != null && queue.items.isNotEmpty()) QueueStrip(queue)
+                if (attachments.isNotEmpty() || isImporting) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp, bottom = 4.dp)) {
+                        AttachmentStrip(attachments, onRemove = onRemoveAttachment, modifier = Modifier.weight(1f, fill = false))
+                        if (isImporting) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
+                    }
                 }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!stacked) leadingButton()
-                field(Modifier.weight(1f).padding(start = if (stacked || leading == null) FIELD_SIDE_INSET else 0.dp, end = if (stacked) FIELD_SIDE_INSET else 4.dp))
-                if (!stacked) actionButton()
-            }
-            if (stacked) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    leadingButton()
-                    Spacer(Modifier.weight(1f))
-                    actionButton()
+                    if (!stacked) leadingButton()
+                    field(Modifier.weight(1f).padding(start = if (stacked || leading == null) FIELD_SIDE_INSET else 0.dp, end = if (stacked) FIELD_SIDE_INSET else 4.dp))
+                    if (!stacked) actionButton()
                 }
+                if (stacked) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        leadingButton()
+                        Spacer(Modifier.weight(1f))
+                        actionButton()
+                    }
+                }
+            }
+        }
+        if (slashMatches.isNotEmpty() && composerWidth > 0) {
+            val density = LocalDensity.current
+            val positioner = remember(density) { AboveAnchorPositioner(with(density) { SUGGESTIONS_GAP.roundToPx() }) }
+            Popup(popupPositionProvider = positioner, properties = PopupProperties(focusable = false)) {
+                SlashSuggestions(
+                    slashMatches,
+                    onPick = { onTextChange(SlashCommands.insertion(it)) },
+                    modifier = Modifier.width(with(density) { composerWidth.toDp() }),
+                )
             }
         }
     }
@@ -272,25 +302,39 @@ private fun MessageField(
     val latestOnTextChange by rememberUpdatedState(onTextChange)
     val reportEdits = remember {
         InputTransformation {
-            val edited = asCharSequence().toString()
-            if (!originalText.contentEquals(edited)) {
-                caret.onEdit(originalText.toString(), edited)
-                latestOnTextChange(edited)
+            val before = originalText.toString()
+            if (before.contentEquals(asCharSequence())) return@InputTransformation
+            if (QuoteMarks.hasQuotes(before)) {
+                val broken = QuoteMarks.brokenRanges(before, asCharSequence().toString())
+                if (broken == null) {
+                    revertAllChanges()
+                    return@InputTransformation
+                }
+                broken.asReversed().forEach { delete(it.first, it.last + 1) }
             }
+            val edited = asCharSequence().toString()
+            caret.onEdit(before, edited)
+            latestOnTextChange(edited)
         }
     }
     LaunchedEffect(text) {
         if (field.text.toString() != latestText) field.setTextAndPlaceCursorAtEnd(latestText)
     }
+    val scroll = rememberScrollState()
+    var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val pillStyle = rememberQuotePillStyle()
     BasicTextField(
         state = field,
         inputTransformation = reportEdits,
+        outputTransformation = QuotePillsOutput,
         textStyle = style,
         lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_VISIBLE_LINES),
+        scrollState = scroll,
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         onTextLayout = { layout ->
             layout()?.let { result ->
+                layoutResult = result
                 onLineCount(result.lineCount, result.layoutInput.text.text)
                 caret.onLayout(result)?.let(onLetterTyped)
             }
@@ -298,11 +342,25 @@ private fun MessageField(
         modifier = modifier
             .heightIn(min = FIELD_MIN_HEIGHT)
             .focusRequester(focusRequester)
+            .quoteClipboardMenu(field) { latestOnTextChange(it) }
             .then(if (onPasteImages == null) Modifier else Modifier.contentReceiver(pastedImages(onPasteImages))),
         decorator = { inner ->
             Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(vertical = FIELD_VERTICAL_INSET)) {
                 if (field.text.isEmpty()) Text(stringResource(R.string.chat_input_placeholder), style = style, color = colors.onSurfaceVariant)
-                Box(Modifier.onGloballyPositioned { caret.textCoordinates = it }) { inner() }
+                Box(
+                    Modifier
+                        .onGloballyPositioned { caret.textCoordinates = it }
+                        .quotePills(
+                            text = { field.text },
+                            layout = { layoutResult },
+                            scroll = scroll,
+                            style = pillStyle,
+                            onRemove = { pill ->
+                                field.edit { delete(pill.span.start, pill.span.end) }
+                                latestOnTextChange(field.text.toString())
+                            },
+                        ),
+                ) { inner() }
             }
         },
     )
@@ -341,6 +399,8 @@ private val FIELD_SIDE_INSET = 12.dp
 private val FIELD_VERTICAL_INSET = 12.dp
 private val FIELD_MIN_HEIGHT = 48.dp
 private val ACTION_SIZE = 48.dp
+private const val LIGHT_CONTAINER_LUMINANCE = 0.5f
+private val ICON_ON_LIGHT = Color(0xFF1B1B21)
 private val SIDE_BUTTON_GAP = 6.dp
 
 private enum class ComposerAction(val icon: ImageVector, @StringRes val description: Int) {
@@ -358,6 +418,8 @@ private fun ActionButton(action: ComposerAction, enabled: Boolean, onClick: () -
         enabled = enabled,
         shape = CircleShape,
         colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = scheme.primary,
+            contentColor = if (scheme.primary.luminance() > LIGHT_CONTAINER_LUMINANCE) ICON_ON_LIGHT else scheme.onPrimary,
             disabledContainerColor = scheme.surfaceContainerHighest,
             disabledContentColor = scheme.onSurfaceVariant,
         ),

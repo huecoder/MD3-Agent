@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.conversation
 
+import dev.huecoder.md3agent.ui.text.QuoteMarks
 import android.util.Log
 import dev.huecoder.md3agent.data.chat.ChatGlyph
 import dev.huecoder.md3agent.data.chat.ChatLook
@@ -31,7 +32,7 @@ class ChatTitler(
         val chat = chats.chat(chatId) ?: return
         if (chat.titleSource != TitleSource.FIRST_MESSAGE) return
         val history = chats.history(chatId)
-        val question = history.firstOrNull { it.role == MessageRole.USER }?.content?.takeIf { it.isNotBlank() } ?: return
+        val question = history.firstOrNull { it.role == MessageRole.USER }?.content?.let(QuoteMarks::plain)?.takeIf { it.isNotBlank() } ?: return
         val answer = history.firstOrNull { it.role == MessageRole.ASSISTANT && it.status == MessageStatus.COMPLETE && it.content.isNotBlank() }?.content ?: return
         val traits = catalog.infoLoaded(model.provider, model.modelId).traits
         if (traits.output == ModelOutput.IMAGE) return

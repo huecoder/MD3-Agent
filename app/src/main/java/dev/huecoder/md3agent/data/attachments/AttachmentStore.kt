@@ -56,8 +56,8 @@ sealed interface AttachmentContent {
 
 class AttachmentTooLargeException(val limitMb: Int) : IOException("Attachment is larger than $limitMb MB")
 
-class AttachmentStore(private val context: Context) {
-    val directory: File get() = File(context.filesDir, DIRECTORY).apply { mkdirs() }
+class AttachmentStore(private val context: Context, private val root: File = context.filesDir) {
+    val directory: File get() = File(root, DIRECTORY).apply { mkdirs() }
 
     suspend fun import(uri: Uri): Attachment = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -111,12 +111,13 @@ class AttachmentStore(private val context: Context) {
         attachments.forEach { file(it).delete() }
     }
 
-    suspend fun exportToDownloads(target: ViewableFile) = withContext(Dispatchers.IO) {
+    suspend fun exportToDownloads(target: ViewableFile): String = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
+        val folder = Environment.DIRECTORY_DOWNLOADS + "/" + DOWNLOADS_FOLDER
         val details = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, target.name)
             put(MediaStore.Downloads.MIME_TYPE, target.mimeType)
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + DOWNLOADS_FOLDER)
+            put(MediaStore.Downloads.RELATIVE_PATH, folder)
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val destination = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, details) ?: throw IOException("Could not create the file in Downloads")
@@ -128,6 +129,10 @@ class AttachmentStore(private val context: Context) {
             resolver.delete(destination, null, null)
             throw e
         }
+        val storedName = resolver.query(destination, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        } ?: target.name
+        "$folder/$storedName"
     }
 
     private fun storeImageForModel(name: String, source: () -> ImageDecoder.Source): Attachment {

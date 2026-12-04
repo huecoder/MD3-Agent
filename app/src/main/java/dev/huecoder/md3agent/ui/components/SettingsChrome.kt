@@ -40,6 +40,7 @@ fun SettingsScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     save: SaveAction? = null,
     floatingActionButton: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -59,6 +60,7 @@ fun SettingsScaffold(
         },
         bottomBar = { save?.let { StickySaveBar(it) } },
         floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost,
     ) { padding ->
         Box(Modifier.fillMaxSize().bottomEdgeFade()) { content(padding) }
     }
@@ -120,7 +122,7 @@ fun FormField(
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         trailingIcon = trailingIcon,
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.small,
         modifier = modifier,
     )
 }

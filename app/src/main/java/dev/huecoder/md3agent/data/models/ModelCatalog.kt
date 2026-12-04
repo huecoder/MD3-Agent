@@ -2,7 +2,6 @@ package dev.huecoder.md3agent.data.models
 
 import android.util.Log
 import dev.huecoder.md3agent.data.settings.ProviderProfile
-import dev.huecoder.md3agent.data.settings.ProviderModelListMode
 import dev.huecoder.md3agent.llm.ModelCatalogClient
 import dev.huecoder.md3agent.llm.ProviderException
 import dev.huecoder.md3agent.llm.models.ModelInfo
@@ -35,23 +34,20 @@ class ModelCatalog(
     fun observe(providerId: String): Flow<ProviderCatalog?> =
         catalogs.map { it[providerId] }.onStart { loadIfMissing(providerId) }
 
-    fun info(providerId: String?, modelId: String): ModelInfo =
-        providerId?.let { catalogs.value[it]?.find(modelId) } ?: ModelInfo(modelId)
+    /** Model list a picker shows for [provider]: the hand-maintained entries, or the last fetched catalog. */
+    fun entries(provider: ProviderProfile): List<ModelInfo> =
+        if (provider.usesCustomModels) provider.customModels else catalogs.value[provider.id]?.models.orEmpty()
 
-    fun info(provider: ProviderProfile, modelId: String): ModelInfo {
-        if (provider.modelListMode == ProviderModelListMode.CUSTOM) {
-            return provider.customModels.firstOrNull { it.id == modelId } ?: ModelInfo(modelId)
-        }
-        return info(provider.id, modelId)
+    /** Cached [ModelInfo] for [modelId]; falls back to a bare entry before the catalog has been fetched. */
+    fun info(provider: ProviderProfile?, modelId: String): ModelInfo {
+        if (provider == null) return ModelInfo(modelId)
+        if (provider.usesCustomModels) return provider.customModel(modelId) ?: ModelInfo(modelId)
+        return catalogs.value[provider.id]?.find(modelId) ?: ModelInfo(modelId)
     }
 
-    suspend fun infoLoaded(providerId: String?, modelId: String): ModelInfo {
-        providerId?.let { loadIfMissing(it) }
-        return info(providerId, modelId)
-    }
-
-    suspend fun infoLoaded(provider: ProviderProfile, modelId: String): ModelInfo {
-        if (provider.modelListMode == ProviderModelListMode.CUSTOM) return info(provider, modelId)
+    suspend fun infoLoaded(provider: ProviderProfile?, modelId: String): ModelInfo {
+        if (provider == null) return ModelInfo(modelId)
+        if (provider.usesCustomModels) return info(provider, modelId)
         loadIfMissing(provider.id)
         return info(provider, modelId)
     }

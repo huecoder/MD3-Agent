@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +57,20 @@ fun McpServerEditorScreen(serverId: String?, onDone: () -> Unit) {
     val context = LocalContext.current
     var headersOpen by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+
+    if (confirmingDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text(stringResource(R.string.mcp_server_delete_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.delete(onDone) }) {
+                    Text(stringResource(R.string.mcp_server_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.home_delete_chat_cancel)) } },
+        )
+    }
 
     SettingsScaffold(
         title = stringResource(if (form?.isNew == false) R.string.mcp_server_title else R.string.mcp_server_title_new),
@@ -62,7 +78,7 @@ fun McpServerEditorScreen(serverId: String?, onDone: () -> Unit) {
         save = SaveAction(isDirty, form?.canSave == true) { viewModel.save(onDone) },
         actions = {
             if (form?.isNew == false) {
-                IconButton(onClick = { viewModel.delete(onDone) }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { confirmingDelete = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(MaterialSymbols.Rounded.Delete, contentDescription = stringResource(R.string.mcp_server_delete))
                 }
             }

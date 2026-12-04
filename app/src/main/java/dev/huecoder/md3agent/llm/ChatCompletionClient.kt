@@ -1,9 +1,11 @@
 package dev.huecoder.md3agent.llm
 
 import dev.huecoder.md3agent.data.settings.ProviderProfile
+import dev.huecoder.md3agent.llm.auth.ProviderAuthorizer
 import dev.huecoder.md3agent.llm.wire.ChatRequest
 import dev.huecoder.md3agent.llm.wire.ChatStream
 import dev.huecoder.md3agent.llm.wire.ChatWire
+import dev.huecoder.md3agent.llm.wire.OpenAiImagesWire
 import dev.huecoder.md3agent.llm.wire.wireJson
 import dev.huecoder.md3agent.net.HttpClientProvider
 import dev.huecoder.md3agent.net.executeCancellable
@@ -25,6 +27,7 @@ import java.io.IOException
 class ChatCompletionClient(
     private val httpClients: HttpClientProvider,
     private val diagnostics: StreamDiagnostics = NoStreamDiagnostics,
+    private val authorizer: ProviderAuthorizer = ProviderAuthorizer.None,
 ) {
     fun stream(
         provider: ProviderProfile,
@@ -34,14 +37,18 @@ class ChatCompletionClient(
         options: CompletionOptions = CompletionOptions(),
     ): Flow<CompletionEvent> = flow {
         val wire = ChatWire.of(provider.format)
-        val request = wire.request(ProviderEndpoint(provider), ChatRequest(model, turns, tools, options))
+        val endpoint = ProviderEndpoint(authorizer.authorize(provider))
+        val chat = ChatRequest(model, turns, tools, options)
+        val imagesApi = OpenAiImagesWire.handles(provider, model)
+        val request = if (imagesApi) OpenAiImagesWire.request(endpoint, chat) else wire.request(endpoint, chat)
         val call = httpClients.current().newCall(request)
         val trace = StreamTrace()
         try {
             call.executeCancellable { response ->
                 if (!response.isSuccessful) throw httpError(response)
                 trace.onResponse()
-                emitServerSentEvents(response, wire.newStream(), trace)
+                if (imagesApi) OpenAiImagesWire.events(response.body.string()).forEach { emit(it) }
+                else emitServerSentEvents(response, wire.newStream(), trace)
             }
         } catch (e: IOException) {
             if (call.isCanceled()) throw CancellationException("Stream cancelled", e)

@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.home
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -125,7 +126,7 @@ private fun RecentSearches(recent: List<String>, onPick: (String) -> Unit, onFor
                 leadingContent = { Icon(MaterialSymbols.Rounded.History, contentDescription = null) },
                 trailingContent = { Icon(MaterialSymbols.Rounded.North_west, contentDescription = null) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().padding(horizontal = 8.dp).clip(MaterialTheme.shapes.large),
             ) { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
@@ -146,7 +147,7 @@ private fun SearchResultsList(results: SearchResults, onChat: (String) -> Unit, 
                     onClick = { onChat(chat.chatId) },
                     leadingContent = { ChatBadge(chat.look, size = 40.dp) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier.animateItem().clip(MaterialTheme.shapes.large),
                 ) { Text(chat.title.highlighted(chat.match, highlight), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
@@ -164,7 +165,7 @@ private fun SearchResultsList(results: SearchResults, onChat: (String) -> Unit, 
                     },
                     supportingContent = { Text(RelativeTime.format(hit.createdAt, locale)) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier.animateItem().clip(MaterialTheme.shapes.large),
                 ) { Text(hit.snippet.text.highlighted(hit.snippet.match, highlight), maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
         }

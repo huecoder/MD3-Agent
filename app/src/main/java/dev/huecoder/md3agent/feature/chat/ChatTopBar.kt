@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -46,6 +45,8 @@ import dev.huecoder.md3agent.feature.home.NameDialog
 import dev.huecoder.md3agent.feature.models.label
 import dev.huecoder.md3agent.ui.components.BackButton
 import dev.huecoder.md3agent.ui.components.ChatBadge
+import dev.huecoder.md3agent.ui.components.badgeShape
+import dev.huecoder.md3agent.ui.components.GhostIcon
 import dev.huecoder.md3agent.ui.components.ModelChip
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 
@@ -57,6 +58,7 @@ class ChatMenuActions(
     val rename: () -> Unit,
     val look: () -> Unit,
     val delete: () -> Unit,
+    val toggleIncognito: (() -> Unit)? = null,
 ) {
     companion object {
         val None = ChatMenuActions({}, {}, {}, {}, {})
@@ -74,6 +76,7 @@ fun ChatTopBar(
     onDelete: () -> Unit,
     onLookChange: (ChatLook) -> Unit,
     modifier: Modifier = Modifier,
+    onToggleIncognito: (() -> Unit)? = null,
 ) {
     var dialog by rememberSaveable { mutableStateOf<ChatDialog?>(null) }
     val actions = ChatMenuActions(
@@ -82,6 +85,7 @@ fun ChatTopBar(
         rename = { dialog = ChatDialog.RENAME },
         look = { dialog = ChatDialog.LOOK },
         delete = { dialog = ChatDialog.DELETE },
+        toggleIncognito = onToggleIncognito,
     )
     when (state.header) {
         ChatHeaderStyle.COMPACT -> CompactChatHeader(
@@ -120,10 +124,13 @@ internal fun ClassicChatBar(
 ) {
     TopAppBar(
         title = {
-            if (state.isStarted) {
-                StartedChatTitle(title, state.look, onOpenLook = actions.look, onRename = actions.rename)
-            } else {
-                Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.incognito) IncognitoMark()
+                if (state.isStarted) {
+                    StartedChatTitle(title, state.look, onOpenLook = actions.look, onRename = actions.rename)
+                } else {
+                    Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         },
         navigationIcon = { BackButton(onBack) },
@@ -138,6 +145,15 @@ internal fun ClassicChatBar(
                 }
                 ChatMenu(state, actions)
             } else {
+                actions.toggleIncognito?.let { toggle ->
+                    IconButton(onClick = toggle, shapes = IconButtonDefaults.shapes()) {
+                        Icon(
+                            GhostIcon,
+                            contentDescription = stringResource(R.string.incognito_toggle),
+                            tint = if (state.incognito) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 ModelChip(family = state.modelFamily, label = state.modelLabel(), onClick = actions.pickModel, modifier = Modifier.padding(end = 8.dp))
             }
         },
@@ -152,7 +168,7 @@ private fun StartedChatTitle(title: String, look: ChatLook, onOpenLook: () -> Un
         ChatBadge(
             look,
             size = BADGE_SIZE,
-            modifier = Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(R.string.chat_look_title), onClick = onOpenLook),
+            modifier = Modifier.clip(look.badgeShape()).clickable(onClickLabel = stringResource(R.string.chat_look_title), onClick = onOpenLook),
         )
         Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.renameOnLongPress(onRename))
     }

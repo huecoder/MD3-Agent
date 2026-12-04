@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.conversation
 
+import dev.huecoder.md3agent.ui.text.QuoteMarks
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.data.attachments.AttachmentContent
 import dev.huecoder.md3agent.data.attachments.ByteSize
@@ -80,7 +81,7 @@ object TurnAssembler {
 
     private fun userTurn(message: MessageEntity, contents: List<AttachmentContent>): ChatTurn {
         val text = buildString {
-            append(message.content)
+            append(QuoteMarks.expand(message.content))
             contents.forEach { content ->
                 when (content) {
                     is AttachmentContent.Text -> {

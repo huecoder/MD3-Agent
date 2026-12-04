@@ -8,8 +8,10 @@ data class ChatSettings(
     val showContext: Boolean = false,
     val autoTitle: Boolean = true,
     val autoRetry: Boolean = false,
+    val blockIncognitoScreenshots: Boolean = false,
     val attachMenu: AttachMenuStyle = AttachMenuStyle.COMPACT,
     val header: ChatHeaderStyle = ChatHeaderStyle.COMPACT,
+    val decoration: HeaderDecoration = HeaderDecoration.OFF,
     val contextDisplay: ContextDisplay = ContextDisplay.NUMBERS,
     val typing: TypingStyle = TypingStyle(),
     val contextWindows: Map<String, Int> = emptyMap(),
@@ -29,6 +31,9 @@ enum class AttachMenuStyle { COMPACT, PANEL }
 
 @Serializable
 enum class ChatHeaderStyle { COMPACT, CLASSIC }
+
+@Serializable
+enum class HeaderDecoration { OFF, AUTO, SNOW, LEAVES, PETALS }
 
 @Serializable
 enum class ContextDisplay { NUMBERS, RING, MENU }

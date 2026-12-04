@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.data.chat
 
+import dev.huecoder.md3agent.ui.text.QuoteMarks
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.data.db.MessageEntity
 import dev.huecoder.md3agent.data.db.MessageRole
@@ -22,7 +23,7 @@ object ChatTranscript {
 
     fun excerpt(messages: List<MessageEntity>, maxCharsPerMessage: Int, zone: ZoneId = ZoneId.systemDefault()): String =
         spoken(messages).joinToString("\n\n") { message ->
-            val text = message.content.trim()
+            val text = QuoteMarks.expand(message.content).trim()
             val clipped = if (text.length > maxCharsPerMessage) text.take(maxCharsPerMessage) + " [...]" else text
             val files = attachmentNames(message).takeIf { it.isNotEmpty() }?.joinToString(prefix = " [files: ", postfix = "]").orEmpty()
             "[${format(message.createdAt, zone)}] ${speaker(message.role)}: $clipped$files"
