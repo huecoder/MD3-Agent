@@ -94,6 +94,7 @@ object GeminiChatWire : ChatWire {
         ReasoningEffort.MEDIUM -> 8_192
         ReasoningEffort.HIGH -> 16_384
         ReasoningEffort.XHIGH -> 24_576
+        ReasoningEffort.MAX -> 32_768
     }
 
     private fun contents(turns: List<ChatTurn>): List<Content> {

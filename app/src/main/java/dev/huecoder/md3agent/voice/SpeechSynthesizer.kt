@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import dev.huecoder.md3agent.data.settings.VoiceProvider
 import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.llm.ProviderEndpoint
@@ -33,6 +34,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 sealed interface PreparedSpeech {
     data class Text(val text: String) : PreparedSpeech
@@ -52,7 +54,7 @@ interface SpeechSynthesizer {
 
 class SystemSpeechSynthesizer(context: Context, private val language: String) : SpeechSynthesizer {
     private val ready = CompletableDeferred<Boolean>()
-    private val pending = ConcurrentHashMap<String, Continuation<Unit>>()
+    private val pending = ConcurrentHashMap<String, PendingUtterance>()
     private val engine = TextToSpeech(context.applicationContext) { status -> ready.complete(status == TextToSpeech.SUCCESS) }
 
     init {
@@ -63,7 +65,12 @@ class SystemSpeechSynthesizer(context: Context, private val language: String) : 
                 override fun onDone(utteranceId: String) = finish(utteranceId)
 
                 @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String) = finish(utteranceId)
+                override fun onError(utteranceId: String) = fail(utteranceId, IOException("System text-to-speech failed to synthesize speech"))
+
+                override fun onError(utteranceId: String, errorCode: Int) {
+                    if (errorCode == TextToSpeech.ERROR_SYNTHESIS && retryWithDefaultVoice(utteranceId)) return
+                    fail(utteranceId, IOException("System text-to-speech failed to synthesize speech (error $errorCode)"))
+                }
 
                 override fun onStop(utteranceId: String, interrupted: Boolean) = finish(utteranceId)
             },
@@ -75,12 +82,24 @@ class SystemSpeechSynthesizer(context: Context, private val language: String) : 
     override suspend fun play(speech: PreparedSpeech) {
         if (speech !is PreparedSpeech.Text) return
         if (!ready.await()) throw IOException("System text-to-speech is unavailable")
-        if (language.isNotBlank()) engine.language = Locale.forLanguageTag(language)
+        val voice = selectVoice()
+        if (engine.setVoice(voice) == TextToSpeech.ERROR) {
+            throw IOException("System text-to-speech could not select voice ${voice.name}")
+        }
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+        if (engine.setAudioAttributes(audioAttributes) == TextToSpeech.ERROR) {
+            throw IOException("System text-to-speech could not configure audio output")
+        }
         val id = UUID.randomUUID().toString()
         suspendCancellableCoroutine { continuation ->
-            pending[id] = continuation
+            pending[id] = PendingUtterance(continuation, speech.text, selectFallbackVoices(voice).toMutableList())
             continuation.invokeOnCancellation { pending.remove(id); engine.stop() }
-            if (engine.speak(speech.text, TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.ERROR) finish(id)
+            if (engine.speak(speech.text, TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.ERROR) {
+                fail(id, IOException("System text-to-speech could not start speaking"))
+            }
         }
     }
 
@@ -95,8 +114,49 @@ class SystemSpeechSynthesizer(context: Context, private val language: String) : 
     }
 
     private fun finish(utteranceId: String) {
-        pending.remove(utteranceId)?.resume(Unit)
+        pending.remove(utteranceId)?.continuation?.resume(Unit)
     }
+
+    private fun fail(utteranceId: String, error: IOException) {
+        pending.remove(utteranceId)?.continuation?.resumeWithException(error)
+    }
+
+    private fun selectVoice(): Voice {
+        val requestedLocale = language.takeIf(String::isNotBlank)?.let(Locale::forLanguageTag)
+            ?: Locale.getDefault()
+        val availableVoices = engine.voices.orEmpty().filter(::isUsableVoice)
+        return availableVoices.firstOrNull { it.locale == requestedLocale }
+            ?: availableVoices.firstOrNull { it.locale.language == requestedLocale.language }
+            ?: availableVoices.firstOrNull { it.locale == Locale.getDefault() }
+            ?: availableVoices.firstOrNull()
+            ?: engine.defaultVoice
+            ?: throw IOException("System text-to-speech has no available voice")
+    }
+
+    private fun selectFallbackVoices(current: Voice): List<Voice> {
+        val candidates = listOfNotNull(engine.defaultVoice) + engine.voices.orEmpty()
+        return candidates.filter { isUsableVoice(it) && it.name != current.name }
+            .distinctBy { it.name }
+    }
+
+    private fun isUsableVoice(voice: Voice): Boolean =
+        !voice.isNetworkConnectionRequired &&
+            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.getFeatures()
+
+    private fun retryWithDefaultVoice(utteranceId: String): Boolean {
+        val utterance = pending[utteranceId] ?: return false
+        val fallback = synchronized(utterance) {
+            utterance.fallbackVoices.firstOrNull()?.also { utterance.fallbackVoices.removeAt(0) }
+        } ?: return false
+        if (engine.setVoice(fallback) == TextToSpeech.ERROR) return retryWithDefaultVoice(utteranceId)
+        return engine.speak(utterance.text, TextToSpeech.QUEUE_ADD, null, utteranceId) != TextToSpeech.ERROR
+    }
+
+    private class PendingUtterance(
+        val continuation: Continuation<Unit>,
+        val text: String,
+        val fallbackVoices: MutableList<Voice>,
+    )
 }
 
 class ProviderSpeechSynthesizer(

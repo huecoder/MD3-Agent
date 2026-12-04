@@ -46,6 +46,35 @@ class ModelCatalogParsingTest {
     }
 
     @Test
+    fun `explicit custom capabilities override model name guesses and empty effort lists`() {
+        val traits = ModelInfo(
+            id = "anthropic/claude-sonnet-4.5",
+            vision = false,
+            reasoning = true,
+            output = ModelOutput.TEXT,
+            reasoningEffortsConfigured = true,
+        ).traits
+
+        assertFalse(traits.vision)
+        assertTrue(traits.reasoning)
+        assertFalse(traits.generatesImages)
+        assertTrue(traits.reasoningEfforts.isEmpty())
+    }
+
+    @Test
+    fun `max reasoning effort is recognized case insensitively`() {
+        assertEquals(ReasoningEffort.MAX, ReasoningEffort.fromWire("Max"))
+        assertEquals("max", ReasoningEffort.MAX.wireName)
+    }
+
+    @Test
+    fun `custom model name takes precedence over provider name and model id`() {
+        val info = ModelInfo(id = "vendor/model-id", name = "Vendor: Original", customName = "Friendly name")
+
+        assertEquals("Friendly name", info.displayName)
+    }
+
+    @Test
     fun `openrouter metadata wins over guesses`() {
         val body = """
             {"data":[{"id":"vendor/odd-name","name":"Vendor: Odd Name","context_length":200000,

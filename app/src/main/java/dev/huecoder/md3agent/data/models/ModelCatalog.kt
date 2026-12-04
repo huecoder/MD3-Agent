@@ -2,6 +2,7 @@ package dev.huecoder.md3agent.data.models
 
 import android.util.Log
 import dev.huecoder.md3agent.data.settings.ProviderProfile
+import dev.huecoder.md3agent.data.settings.ProviderModelListMode
 import dev.huecoder.md3agent.llm.ModelCatalogClient
 import dev.huecoder.md3agent.llm.ProviderException
 import dev.huecoder.md3agent.llm.models.ModelInfo
@@ -37,9 +38,22 @@ class ModelCatalog(
     fun info(providerId: String?, modelId: String): ModelInfo =
         providerId?.let { catalogs.value[it]?.find(modelId) } ?: ModelInfo(modelId)
 
+    fun info(provider: ProviderProfile, modelId: String): ModelInfo {
+        if (provider.modelListMode == ProviderModelListMode.CUSTOM) {
+            return provider.customModels.firstOrNull { it.id == modelId } ?: ModelInfo(modelId)
+        }
+        return info(provider.id, modelId)
+    }
+
     suspend fun infoLoaded(providerId: String?, modelId: String): ModelInfo {
         providerId?.let { loadIfMissing(it) }
         return info(providerId, modelId)
+    }
+
+    suspend fun infoLoaded(provider: ProviderProfile, modelId: String): ModelInfo {
+        if (provider.modelListMode == ProviderModelListMode.CUSTOM) return info(provider, modelId)
+        loadIfMissing(provider.id)
+        return info(provider, modelId)
     }
 
     suspend fun refresh(provider: ProviderProfile): List<ModelInfo> {

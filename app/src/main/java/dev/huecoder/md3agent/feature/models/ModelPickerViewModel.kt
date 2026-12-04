@@ -6,6 +6,7 @@ import dev.huecoder.md3agent.data.models.ModelCatalog
 import dev.huecoder.md3agent.data.settings.AgentProfile
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.data.settings.ProviderProfile
+import dev.huecoder.md3agent.data.settings.ProviderModelListMode
 import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.llm.ProviderException
 import dev.huecoder.md3agent.llm.models.ModelFamily
@@ -77,7 +78,8 @@ class ModelPickerViewModel(
 
     private val allRows = provider.filterNotNull().flatMapLatest { profile ->
         catalog.observe(profile.id).map { cached ->
-            cached?.models.orEmpty().map { ModelRow(it, it.family, it.traits) }
+            val models = if (profile.modelListMode == ProviderModelListMode.CUSTOM) profile.customModels else cached?.models.orEmpty()
+            models.map { ModelRow(it, it.family, it.traits) }
         }
     }.flowOn(Dispatchers.Default)
 
@@ -139,7 +141,11 @@ class ModelPickerViewModel(
         }
     }
 
-    fun traitsOf(selection: ModelSelection): ModelTraits = catalog.info(selection.providerId, selection.modelId).traits
+    fun traitsOf(selection: ModelSelection): ModelTraits =
+        state.value.providers.firstOrNull { it.id == selection.providerId }
+            ?.let { catalog.info(it, selection.modelId) }
+            ?.traits
+            ?: catalog.info(selection.providerId, selection.modelId).traits
 
     fun selection(row: ModelRow, current: ModelSelection?): ModelSelection {
         val providerKey = state.value.providerId ?: current?.providerId.orEmpty()
@@ -156,7 +162,7 @@ class ModelPickerViewModel(
 
         private fun ModelRow.matches(text: String): Boolean {
             val words = text.split(' ').filter { it.isNotBlank() }
-            val haystack = listOfNotNull(info.id, info.name, family?.displayName, family?.vendor?.displayName).joinToString(" ")
+            val haystack = listOfNotNull(info.id, info.customName, info.name, family?.displayName, family?.vendor?.displayName).joinToString(" ")
             return words.all { haystack.contains(it, ignoreCase = true) }
         }
 

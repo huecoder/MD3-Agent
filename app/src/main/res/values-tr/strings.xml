@@ -460,7 +460,8 @@
     <string name="reasoning_low">Düşük</string>
     <string name="reasoning_medium">Orta</string>
     <string name="reasoning_high">Yüksek</string>
-    <string name="reasoning_xhigh">En yüksek</string>
+    <string name="reasoning_xhigh">Çok yüksek</string>
+    <string name="reasoning_max">Maksimum</string>
     <string name="chat_change_model">Modeli değiştir</string>
     <string name="chat_model_and_agent">Model ve ajan</string>
     <string name="home_agent_picker">Yeni sohbetler için model ve ajan</string>

@@ -144,6 +144,7 @@ object AnthropicChatWire : ChatWire {
         ReasoningEffort.MEDIUM -> 8_192
         ReasoningEffort.HIGH -> 16_384
         ReasoningEffort.XHIGH -> 24_000
+        ReasoningEffort.MAX -> 32_000
     }
 
     private fun JsonObject.withCacheControl() = JsonObject(this + ("cache_control" to cacheControl))

@@ -1,7 +1,11 @@
 package dev.huecoder.md3agent.data.settings
 
 import dev.huecoder.md3agent.llm.models.ReasoningEffort
+import dev.huecoder.md3agent.llm.models.ModelInfo
 import kotlinx.serialization.Serializable
+
+@Serializable
+enum class ProviderModelListMode { AUTOMATIC, CUSTOM }
 
 @Serializable
 data class ProviderProfile(
@@ -11,6 +15,8 @@ data class ProviderProfile(
     val apiKey: String = "",
     val extraHeaders: List<HeaderEntry> = emptyList(),
     val format: ApiFormat = ApiFormat.OPENAI,
+    val modelListMode: ProviderModelListMode = ProviderModelListMode.AUTOMATIC,
+    val customModels: List<ModelInfo> = emptyList(),
 )
 
 @Serializable

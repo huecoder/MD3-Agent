@@ -455,7 +455,8 @@
     <string name="reasoning_low">Thấp</string>
     <string name="reasoning_medium">Trung bình</string>
     <string name="reasoning_high">Cao</string>
-    <string name="reasoning_xhigh">Tối đa</string>
+    <string name="reasoning_xhigh">Rất cao</string>
+    <string name="reasoning_max">Tối đa</string>
     <string name="chat_change_model">Đổi mô hình</string>
     <string name="chat_model_and_agent">Mô hình và agent</string>
     <string name="home_agent_picker">Mô hình và agent cho cuộc trò chuyện mới</string>

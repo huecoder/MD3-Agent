@@ -33,7 +33,7 @@ class ChatTitler(
         val history = chats.history(chatId)
         val question = history.firstOrNull { it.role == MessageRole.USER }?.content?.takeIf { it.isNotBlank() } ?: return
         val answer = history.firstOrNull { it.role == MessageRole.ASSISTANT && it.status == MessageStatus.COMPLETE && it.content.isNotBlank() }?.content ?: return
-        val traits = catalog.infoLoaded(model.provider.id, model.modelId).traits
+        val traits = catalog.infoLoaded(model.provider, model.modelId).traits
         if (traits.output == ModelOutput.IMAGE) return
         val options = CompletionOptions(
             reasoningEffort = traits.reasoningEfforts.minOrNull().takeIf { traits.reasoning },

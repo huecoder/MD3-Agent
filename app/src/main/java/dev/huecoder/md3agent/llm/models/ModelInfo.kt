@@ -10,6 +10,7 @@ enum class ReasoningEffort(val wireName: String) {
     MEDIUM("medium"),
     HIGH("high"),
     XHIGH("xhigh"),
+    MAX("max"),
     ;
 
     companion object {
@@ -32,18 +33,23 @@ enum class ModelOutput { TEXT, IMAGE, TEXT_AND_IMAGE }
 data class ModelInfo(
     val id: String,
     val name: String? = null,
+    val customName: String? = null,
     val contextLength: Int? = null,
     val vision: Boolean? = null,
     val reasoning: Boolean? = null,
     val output: ModelOutput? = null,
     val reasoningEfforts: List<ReasoningEffort> = emptyList(),
+    val reasoningEffortsConfigured: Boolean = false,
     val reasoningControl: ReasoningControl? = null,
     val toolUse: Boolean? = null,
     val details: ModelDetails? = null,
 ) {
     val family: ModelFamily? get() = ModelFamily.detect(id)
 
-    val displayName: String get() = name?.substringAfter(": ")?.takeIf { it.isNotBlank() } ?: id.substringAfterLast('/')
+    val displayName: String
+        get() = customName?.trim()?.takeIf { it.isNotEmpty() }
+            ?: name?.substringAfter(": ")?.takeIf { it.isNotBlank() }
+            ?: id.substringAfterLast('/')
 
     val traits: ModelTraits get() = ModelTraits.of(this)
 }
@@ -78,7 +84,8 @@ data class ModelTraits(
                 vision = info.vision ?: guess.vision,
                 reasoning = reasoning,
                 output = info.output ?: guess.output,
-                reasoningEfforts = info.reasoningEfforts.ifEmpty { if (reasoning) ReasoningEffort.STANDARD else emptyList() },
+                reasoningEfforts = if (info.reasoningEffortsConfigured) info.reasoningEfforts
+                    else info.reasoningEfforts.ifEmpty { if (reasoning) ReasoningEffort.STANDARD else emptyList() },
                 reasoningControl = info.reasoningControl ?: ReasoningControl.EFFORT_FIELD,
             )
         }

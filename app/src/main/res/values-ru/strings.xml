@@ -472,7 +472,8 @@
     <string name="reasoning_low">Низкая</string>
     <string name="reasoning_medium">Средняя</string>
     <string name="reasoning_high">Высокая</string>
-    <string name="reasoning_xhigh">Макс</string>
+    <string name="reasoning_xhigh">Сверхвысокий</string>
+    <string name="reasoning_max">Максимум</string>
     <string name="chat_change_model">Сменить модель</string>
     <string name="chat_model_and_agent">Модель и агент</string>
     <string name="home_agent_picker">Модель и агент для новых чатов</string>

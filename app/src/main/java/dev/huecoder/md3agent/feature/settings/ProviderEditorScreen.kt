@@ -23,9 +23,10 @@ import dev.huecoder.md3agent.ui.components.appViewModel
 
 @Composable
 fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
-    val viewModel = appViewModel(key = "provider-$providerId") { ProviderEditorViewModel(providerId, it.settings, it.modelCatalog, it.applicationScope) }
+    val viewModel = appViewModel(key = "provider-$providerId") { ProviderEditorViewModel(providerId, it.settings, it.modelCatalog, it.modelCatalogClient, it.applicationScope) }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
+    val availableModels by viewModel.availableModels.collectAsStateWithLifecycle()
     var headersOpen by rememberSaveable { mutableStateOf(false) }
 
     SettingsScaffold(
@@ -65,6 +66,18 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                         shape = shape,
                     )
                 }
+            }
+            current.let {
+                ProviderModelsEditor(
+                    form = it,
+                    available = availableModels,
+                    onEdit = viewModel::edit,
+                    onAddModel = viewModel::addCustomModel,
+                    onRemoveModel = viewModel::removeCustomModel,
+                    onUpdateModel = viewModel::updateCustomModel,
+                    onGetAvailableModels = viewModel::loadAvailableModels,
+                    onSelectAvailableModels = viewModel::selectAvailableModels,
+                )
             }
             CardGroup { headersCard(current.headers, headersOpen, { headersOpen = !headersOpen }) { headers -> viewModel.edit { it.copy(headers = headers) } } }
         }

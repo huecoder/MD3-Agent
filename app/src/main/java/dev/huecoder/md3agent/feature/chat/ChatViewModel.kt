@@ -269,7 +269,9 @@ class ChatViewModel(
 
     private suspend fun ChatUiState.withSelection(selection: ModelSelection?, chat: ChatSettings): ChatUiState {
         if (selection == null) return this
-        val info = catalog.infoLoaded(selection.providerId, selection.modelId)
+        val provider = settings.current().provider(selection.providerId)
+        val info = provider?.let { catalog.infoLoaded(it, selection.modelId) }
+            ?: catalog.infoLoaded(selection.providerId, selection.modelId)
         val customLimit = chat.contextWindow(selection)
         return copy(
             selection = selection,
