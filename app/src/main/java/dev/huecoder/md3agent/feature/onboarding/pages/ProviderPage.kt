@@ -50,6 +50,7 @@ import dev.huecoder.md3agent.feature.onboarding.OnboardingState
 import dev.huecoder.md3agent.feature.onboarding.PageScaffold
 import dev.huecoder.md3agent.feature.onboarding.reveal
 import dev.huecoder.md3agent.feature.settings.SecretField
+import dev.huecoder.md3agent.llm.models.ModelDisplayName
 import kotlinx.coroutines.launch
 
 private enum class KeyBranch { HAS, NONE }
@@ -174,7 +175,7 @@ private fun Connected(name: String, status: ConnectStatus, model: ModelSelection
                 is ConnectStatus.Unverified -> Text(stringResource(R.string.onboarding_provider_unverified, status.reason), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 else -> Unit
             }
-            FilledTonalButton(onClick = onPick) { Text(model?.modelId ?: stringResource(R.string.onboarding_provider_pick_model)) }
+            FilledTonalButton(onClick = onPick) { Text(model?.let { ModelDisplayName.of(it.modelId) } ?: stringResource(R.string.onboarding_provider_pick_model)) }
         }
     }
 }

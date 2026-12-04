@@ -46,6 +46,7 @@ import dev.huecoder.md3agent.data.settings.AppSettings
 import dev.huecoder.md3agent.data.settings.ModeSettings
 import dev.huecoder.md3agent.data.settings.SpeakReplies
 import dev.huecoder.md3agent.data.settings.ToolPermission
+import dev.huecoder.md3agent.llm.models.ModelDisplayName
 import dev.huecoder.md3agent.tools.ToolRegistry
 import dev.huecoder.md3agent.ui.components.SearchField
 import dev.huecoder.md3agent.ui.components.SectionHeader
@@ -229,7 +230,7 @@ private fun modelsSummary(settings: AppSettings): String {
     val selection = settings.activeSelection
         ?: return stringResource(if (settings.providers.isEmpty()) R.string.settings_models_summary_none else R.string.settings_models_summary_pick)
     val provider = settings.provider(selection.providerId)?.name.orEmpty()
-    return stringResource(R.string.settings_models_summary, selection.modelId, provider)
+    return stringResource(R.string.settings_models_summary, ModelDisplayName.of(selection.modelId), provider)
 }
 
 @Composable

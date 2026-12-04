@@ -49,8 +49,8 @@ data class ModelInfo(
 
     val displayName: String
         get() = customName?.trim()?.takeIf { it.isNotEmpty() }
-            ?: name?.substringAfter(": ")?.takeIf { it.isNotBlank() }
-            ?: id.substringAfterLast('/')
+            ?: name?.substringAfter(": ")?.takeIf { it.isNotBlank() }?.let(ModelDisplayName::of)
+            ?: ModelDisplayName.of(id.substringAfterLast('/'))
 
     val traits: ModelTraits get() = ModelTraits.of(this)
 

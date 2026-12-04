@@ -45,6 +45,7 @@ import com.composables.icons.materialsymbols.rounded.Arrow_drop_down
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.chat.ChatLook
 import dev.huecoder.md3agent.data.settings.ContextDisplay
+import dev.huecoder.md3agent.llm.models.ModelDisplayName
 import dev.huecoder.md3agent.ui.components.ChatBadge
 import dev.huecoder.md3agent.ui.components.badgeShape
 import dev.huecoder.md3agent.ui.components.GhostIcon
