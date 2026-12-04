@@ -128,7 +128,7 @@
     <string name="provider_name">Nama</string>
     <string name="provider_format">Format API</string>
     <string name="provider_format_hint">OpenAI juga mencakup server yang kompatibel seperti OpenRouter, Ollama, dan LM Studio</string>
-    <string name="voice_provider_format_hint">Anthropic tidak punya API suara, jadi di sini hanya ada OpenAI, Gemini, dan ElevenLabs</string>
+    <string name="voice_provider_format_hint">Anthropic tidak punya API suara, jadi di sini hanya ada OpenAI, Gemini, ElevenLabs, dan DeepSeek</string>
     <string name="provider_api_key">Kunci API</string>
     <string name="provider_voices_fetch_failed">Gagal memuat daftar suara</string>
     <string name="provider_section_headers">Header tambahan</string>
@@ -291,7 +291,7 @@
     <string name="voice_settings_section_providers">Penyedia suara</string>
     <string name="voice_settings_providers_hint">Terpisah dari penyedia obrolan.</string>
     <string name="voice_settings_add_provider">Tambah penyedia suara</string>
-    <string name="voice_settings_add_provider_summary">Server kompatibel OpenAI, Gemini, atau ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">Server kompatibel OpenAI, Gemini, ElevenLabs, atau DeepSeek</string>
     <string name="voice_settings_invoke">Saat dibuka oleh sistem</string>
     <string name="voice_settings_invoke_text">Keyboard</string>
     <string name="voice_settings_invoke_voice">Suara</string>

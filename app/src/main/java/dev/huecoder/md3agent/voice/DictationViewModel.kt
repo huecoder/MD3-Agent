@@ -3,6 +3,7 @@ package dev.huecoder.md3agent.voice
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.huecoder.md3agent.R
+import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.llm.ProviderException
 import dev.huecoder.md3agent.llm.TranscriptionClient
@@ -101,15 +102,20 @@ class DictationViewModel(
     }
 
     private suspend fun trackRecording(startedAt: Long) {
+        val limit = recordingLimitMs()
         var levels = emptyList<Float>()
         while (true) {
             val elapsed = clock() - startedAt
             levels = (levels + recorder.level()).takeLast(WAVEFORM_BARS)
             _state.value = DictationState.Recording(elapsed, levels)
-            if (elapsed >= MAX_RECORDING_MS) return finish()
+            if (elapsed >= limit) return finish()
             delay(LEVEL_POLL_MS)
         }
     }
+
+    /** DeepSeek transcribes at most two minutes per upload; every other provider gets five. */
+    private suspend fun recordingLimitMs(): Long =
+        if (settings.current().voice.transcriptionProvider?.format == ApiFormat.DEEPSEEK) DEEPSEEK_MAX_RECORDING_MS else MAX_RECORDING_MS
 
     private suspend fun transcribe(audio: File): String {
         val voice = settings.current().voice
@@ -125,6 +131,7 @@ class DictationViewModel(
         const val WAVEFORM_BARS = 32
         private const val LEVEL_POLL_MS = 80L
         private const val MAX_RECORDING_MS = 5 * 60 * 1_000L
+        private const val DEEPSEEK_MAX_RECORDING_MS = 2 * 60 * 1_000L
     }
 }
 

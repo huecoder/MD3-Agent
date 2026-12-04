@@ -84,25 +84,28 @@ fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
             }
 
             Column {
-                SectionHeader(stringResource(R.string.voice_provider_section_models), topPadding = 0.dp)
+                val section = if (current.format.hasVoiceModels) R.string.voice_provider_section_models else R.string.voice_pick_tab_voice
+                SectionHeader(stringResource(section), topPadding = 0.dp)
                 CardGroup {
-                    card { shape ->
-                        PickerCard(
-                            icon = MaterialSymbols.Rounded.Mic,
-                            title = stringResource(R.string.voice_provider_transcription_model),
-                            value = current.transcriptionModel,
-                            shape = shape,
-                            onClick = { openSheet(VoiceSheetTab.RECOGNITION) },
-                        )
-                    }
-                    card { shape ->
-                        PickerCard(
-                            icon = MaterialSymbols.Rounded.Graphic_eq,
-                            title = stringResource(R.string.voice_provider_speech_model),
-                            value = current.speechModel,
-                            shape = shape,
-                            onClick = { openSheet(VoiceSheetTab.SPEECH) },
-                        )
+                    if (current.format.hasVoiceModels) {
+                        card { shape ->
+                            PickerCard(
+                                icon = MaterialSymbols.Rounded.Mic,
+                                title = stringResource(R.string.voice_provider_transcription_model),
+                                value = current.transcriptionModel,
+                                shape = shape,
+                                onClick = { openSheet(VoiceSheetTab.RECOGNITION) },
+                            )
+                        }
+                        card { shape ->
+                            PickerCard(
+                                icon = MaterialSymbols.Rounded.Graphic_eq,
+                                title = stringResource(R.string.voice_provider_speech_model),
+                                value = current.speechModel,
+                                shape = shape,
+                                onClick = { openSheet(VoiceSheetTab.SPEECH) },
+                            )
+                        }
                     }
                     card { shape ->
                         PickerCard(

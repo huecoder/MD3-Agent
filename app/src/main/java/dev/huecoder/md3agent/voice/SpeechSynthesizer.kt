@@ -194,6 +194,7 @@ class ProviderSpeechSynthesizer(
     override suspend fun prepare(text: String): PreparedSpeech = when (provider.format) {
         ApiFormat.GEMINI -> gemini(text)
         ApiFormat.ELEVENLABS -> elevenLabs(text)
+        ApiFormat.DEEPSEEK -> deepSeek(text)
         ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> openAi(text)
         ApiFormat.ANTHROPIC -> throw ProviderException.InvalidConfiguration("Anthropic has no speech API")
     }
@@ -215,6 +216,21 @@ class ProviderSpeechSynthesizer(
             put("model_id", provider.speechModel)
         }.toString().toRequestBody(JSON)
         return fetchAudio(endpoint.authorizedRequest(url).post(body).build())
+    }
+
+    private suspend fun deepSeek(text: String): PreparedSpeech {
+        val body = buildJsonObject {
+            put("text", text)
+            put("voice_id", provider.speechVoice)
+            put("format", DEEPSEEK_FORMAT)
+        }.toString().toRequestBody(JSON)
+        val request = endpoint.authorizedRequest(DEEPSEEK_SPEECH_PATH).post(body).build()
+        return withTempFile(".$DEEPSEEK_FORMAT") { response ->
+            val audio = rejectTextBody(httpClients.current().fetchToFile(request, response)).readBytes()
+            val speech = withTempFile(WAV_SUFFIX) { target -> PreparedSpeech.Audio(PcmWav.write(PcmWav.pcmOf(audio), DEEPSEEK_SAMPLE_RATE, target)) }
+            response.delete()
+            speech
+        }
     }
 
     private suspend fun fetchAudio(request: Request): PreparedSpeech =
@@ -242,7 +258,7 @@ class ProviderSpeechSynthesizer(
         }
         val audio = GeminiGenerate.inlineData(GeminiGenerate.parts(response))
             ?: throw ProviderException.MalformedResponse("Gemini returned no audio")
-        withTempFile(".wav") { target ->
+        withTempFile(WAV_SUFFIX) { target ->
             PreparedSpeech.Audio(PcmWav.write(Base64.getDecoder().decode(audio.base64), PcmWav.sampleRateOf(audio.mimeType), target))
         }
     }
@@ -298,6 +314,11 @@ class ProviderSpeechSynthesizer(
     private companion object {
         const val SPEECH_PATH = "audio/speech"
         const val ELEVENLABS_SPEECH_PATH = "text-to-speech"
+        const val DEEPSEEK_SPEECH_PATH = "tools/tts"
+        // DeepSeek streams its wav: the data chunk is sized for a stream that never ends, which players refuse to prepare.
+        const val DEEPSEEK_FORMAT = "wav"
+        const val DEEPSEEK_SAMPLE_RATE = 24_000
+        const val WAV_SUFFIX = ".wav"
         const val RESPONSE_FORMAT = "mp3"
         const val FILE_PREFIX = "speech"
         const val MIN_AUDIO_BYTES = 1024L

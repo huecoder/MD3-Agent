@@ -214,6 +214,7 @@ private val ApiFormat.nameRes: Int
         ApiFormat.ANTHROPIC -> R.string.api_format_anthropic
         ApiFormat.GEMINI -> R.string.api_format_gemini
         ApiFormat.ELEVENLABS -> R.string.api_format_elevenlabs
+        ApiFormat.DEEPSEEK -> R.string.api_format_deepseek
     }
 
 private val ApiFormat.keyPageUrl: String
@@ -222,4 +223,5 @@ private val ApiFormat.keyPageUrl: String
         ApiFormat.ANTHROPIC -> "https://platform.claude.com/settings/keys"
         ApiFormat.GEMINI -> "https://aistudio.google.com/apikey"
         ApiFormat.ELEVENLABS -> "https://elevenlabs.io/app/settings/api-keys"
+        ApiFormat.DEEPSEEK -> "https://platform.deepseek.com/api_keys"
     }

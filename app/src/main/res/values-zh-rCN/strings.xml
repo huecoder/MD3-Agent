@@ -139,9 +139,10 @@
     <string name="api_format_anthropic" translatable="false">Anthropic</string>
     <string name="api_format_gemini" translatable="false">Gemini</string>
     <string name="api_format_elevenlabs" translatable="false">ElevenLabs</string>
+    <string name="api_format_deepseek" translatable="false">DeepSeek</string>
     <string name="provider_format">API 格式</string>
     <string name="provider_format_hint">OpenAI 也涵盖 OpenRouter, Ollama 和 LM Studio 等兼容服务器</string>
-    <string name="voice_provider_format_hint">Anthropic 没有语音 API, 因此这里只有 OpenAI, Gemini 和 ElevenLabs</string>
+    <string name="voice_provider_format_hint">Anthropic 没有语音 API, 因此这里只有 OpenAI, Gemini, ElevenLabs 和 DeepSeek</string>
     <string name="provider_api_key">API 密钥</string>
     <string name="provider_models_mode">模型列表</string>
     <string name="provider_models_automatic">自动</string>
@@ -320,7 +321,7 @@
     <string name="voice_settings_section_providers">语音提供商</string>
     <string name="voice_settings_providers_hint">与聊天提供商分开保存.</string>
     <string name="voice_settings_add_provider">添加语音提供商</string>
-    <string name="voice_settings_add_provider_summary">OpenAI 兼容服务器, Gemini 或 ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI 兼容服务器, Gemini, ElevenLabs 或 DeepSeek</string>
     <string name="voice_settings_invoke">由系统打开时</string>
     <string name="voice_settings_invoke_text">键盘</string>
     <string name="voice_settings_invoke_voice">语音</string>

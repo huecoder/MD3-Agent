@@ -129,7 +129,7 @@
     <string name="provider_name">Ad</string>
     <string name="provider_format">API biçimi</string>
     <string name="provider_format_hint">OpenAI ayrıca OpenRouter, Ollama ve LM Studio gibi uyumlu sunucuları da kapsar</string>
-    <string name="voice_provider_format_hint">Anthropic’in ses API’si olmadığı için burada yalnızca OpenAI, Gemini ve ElevenLabs var</string>
+    <string name="voice_provider_format_hint">Anthropic’in ses API’si olmadığı için burada yalnızca OpenAI, Gemini, ElevenLabs ve DeepSeek var</string>
     <string name="provider_api_key">API anahtarı</string>
     <string name="provider_voices_fetch_failed">Ses listesi yüklenemedi</string>
     <string name="provider_section_headers">Ek başlıklar</string>
@@ -293,7 +293,7 @@
     <string name="voice_settings_section_providers">Ses sağlayıcıları</string>
     <string name="voice_settings_providers_hint">Sohbet sağlayıcılarından ayrı tutulur.</string>
     <string name="voice_settings_add_provider">Ses sağlayıcısı ekle</string>
-    <string name="voice_settings_add_provider_summary">OpenAI uyumlu sunucu, Gemini veya ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI uyumlu sunucu, Gemini, ElevenLabs veya DeepSeek</string>
     <string name="voice_settings_invoke">Sistem tarafından açıldığında</string>
     <string name="voice_settings_invoke_text">Klavye</string>
     <string name="voice_settings_invoke_voice">Ses</string>

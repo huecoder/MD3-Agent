@@ -130,7 +130,7 @@
     <string name="provider_name">Nombre</string>
     <string name="provider_format">Formato de la API</string>
     <string name="provider_format_hint">OpenAI también cubre servidores compatibles como OpenRouter, Ollama y LM Studio</string>
-    <string name="voice_provider_format_hint">Anthropic no tiene API de voz, así que aquí solo hay OpenAI, Gemini y ElevenLabs</string>
+    <string name="voice_provider_format_hint">Anthropic no tiene API de voz, así que aquí solo hay OpenAI, Gemini, ElevenLabs y DeepSeek</string>
     <string name="provider_api_key">Clave de API</string>
     <string name="provider_voices_fetch_failed">No se pudo cargar la lista de voces</string>
     <string name="provider_section_headers">Cabeceras adicionales</string>
@@ -295,7 +295,7 @@
     <string name="voice_settings_section_providers">Proveedores de voz</string>
     <string name="voice_settings_providers_hint">Aparte de los proveedores de chat.</string>
     <string name="voice_settings_add_provider">Añadir proveedor de voz</string>
-    <string name="voice_settings_add_provider_summary">Servidor compatible con OpenAI, Gemini o ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">Servidor compatible con OpenAI, Gemini, ElevenLabs o DeepSeek</string>
     <string name="voice_settings_invoke">Al abrirse desde el sistema</string>
     <string name="voice_settings_invoke_text">Teclado</string>
     <string name="voice_settings_invoke_voice">Voz</string>

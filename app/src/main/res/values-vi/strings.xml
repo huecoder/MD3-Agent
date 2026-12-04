@@ -128,7 +128,7 @@
     <string name="provider_name">Tên</string>
     <string name="provider_format">Định dạng API</string>
     <string name="provider_format_hint">OpenAI cũng bao gồm các máy chủ tương thích như OpenRouter, Ollama và LM Studio</string>
-    <string name="voice_provider_format_hint">Anthropic không có API giọng nói nên ở đây chỉ có OpenAI, Gemini và ElevenLabs</string>
+    <string name="voice_provider_format_hint">Anthropic không có API giọng nói nên ở đây chỉ có OpenAI, Gemini, ElevenLabs và DeepSeek</string>
     <string name="provider_api_key">Khóa API</string>
     <string name="provider_voices_fetch_failed">Không tải được danh sách giọng</string>
     <string name="provider_section_headers">Header bổ sung</string>
@@ -291,7 +291,7 @@
     <string name="voice_settings_section_providers">Nhà cung cấp giọng nói</string>
     <string name="voice_settings_providers_hint">Tách riêng khỏi nhà cung cấp trò chuyện.</string>
     <string name="voice_settings_add_provider">Thêm nhà cung cấp giọng nói</string>
-    <string name="voice_settings_add_provider_summary">Máy chủ tương thích OpenAI, Gemini hoặc ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">Máy chủ tương thích OpenAI, Gemini, ElevenLabs hoặc DeepSeek</string>
     <string name="voice_settings_invoke">Khi được hệ thống mở</string>
     <string name="voice_settings_invoke_text">Bàn phím</string>
     <string name="voice_settings_invoke_voice">Giọng nói</string>
