@@ -83,3 +83,9 @@ Runner: `JAVA_HOME=.toolchain/jdk17 ./gradlew :app:testDebugUnitTest` (baseline:
 - Routing is decided by the assistant through the phone tool prompt: simple "open app / open page" uses `phone_action` `open_app` with a native intent and no screen reading; tasks inside WhatsApp/TikTok (search, send, play, navigate) use the `phone_screen` + `phone_action` accessibility loop.
 - `DirectTargets` also recognizes URLs (bare domains get `https://`), launched with `ACTION_VIEW` both with and without accessibility.
 - Tests: `DirectTargetsTest` (3). Full suite 778 tests, same 2 pre-existing failures. APK rebuilt.
+
+### L8 — Deterministic pre-router for "open X" (2026-12-04)
+
+- `DirectCommandRouter` (pure) recognizes a plain open request at the start of the message in Spanish/English ("abrí", "abre", "abrime", "open", "launch"...), strips articles and "por favor", and rejects anything that also asks for another action ("y mandá...", "buscá...").
+- `DirectCommands` launches it through `PhoneControl.openAppDirect` and returns a localized reply; `ConversationRunner.send` appends that reply and skips the model call. If no app/URL matches or the phone tool is OFF, it falls back to the normal LLM path.
+- Tests: `DirectCommandRouterTest` (2). Full suite 780 tests, same 2 pre-existing failures. APK rebuilt.

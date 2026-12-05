@@ -71,6 +71,8 @@ import dev.huecoder.md3agent.data.memory.MemoryStore
 import dev.huecoder.md3agent.skills.Skill
 import dev.huecoder.md3agent.skills.SkillStore
 import dev.huecoder.md3agent.tools.UseSkillTool
+import dev.huecoder.md3agent.tools.phone.PhoneActionTool
+import dev.huecoder.md3agent.system.control.DirectCommands
 
 class ConversationRunner(
     private val chats: ChatRepository,
@@ -88,6 +90,7 @@ class ConversationRunner(
     private val scope: CoroutineScope,
     private val gate: ToolGate = ToolGate.Open,
     private val incognito: Boolean = false,
+    private val direct: DirectCommands? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val jobs = ConcurrentHashMap<String, Job>()
@@ -133,7 +136,20 @@ class ConversationRunner(
     suspend fun send(chatId: String, text: String, attached: List<Attachment>, screenNote: String? = null) {
         if (enqueueIfBusy(chatId, QueuedMessage(UUID.randomUUID().toString(), text.trim(), attached))) return
         chats.appendUserMessage(chatId, text.trim(), attached, systemPrompt.contextNote(withSkillNote(text, screenNote)))
-        launchReply(chatId)
+        if (!runDirect(chatId, text, attached)) launchReply(chatId)
+    }
+
+    /** Runs an explicit "open X" request without asking the model when the phone tool is available. */
+    private suspend fun runDirect(chatId: String, text: String, attached: List<Attachment>): Boolean {
+        val commands = direct ?: return false
+        if (attached.isNotEmpty()) return false
+        val target = DirectCommandRouter.target(text) ?: return false
+        if (tools.permission(PhoneActionTool.NAME, settings.current().tools) == ToolPermission.OFF) return false
+        val reply = commands.run(target) ?: return false
+        val chat = chats.chat(chatId)
+        val message = chats.startAssistantMessage(chatId, chat?.modelId ?: DIRECT_MODEL)
+        chats.save(message.copy(content = reply, status = MessageStatus.COMPLETE))
+        return true
     }
 
     fun withdraw(chatId: String, messageId: String): QueuedMessage? = synchronized(queueLock) {
@@ -457,6 +473,7 @@ class ConversationRunner(
     private companion object {
         const val TITLE_MAX_CHARS = 48
         const val NO_MODEL_SELECTED = "No model selected. Add a provider in settings."
+        private const val DIRECT_MODEL = "direct"
         const val LOCKED_REFUSAL = "The phone is locked and the user did not confirm it, so this tool did not run. Do not retry it; tell the user to unlock the phone or confirm when asked, then try again."
         val WHITESPACE = Regex("""\s+""")
     }

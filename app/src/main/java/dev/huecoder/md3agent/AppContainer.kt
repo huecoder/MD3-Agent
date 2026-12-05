@@ -56,6 +56,7 @@ import dev.huecoder.md3agent.net.HttpClientProvider
 import dev.huecoder.md3agent.prompt.DeviceInfoProvider
 import dev.huecoder.md3agent.prompt.SystemPromptRenderer
 import dev.huecoder.md3agent.tools.ReadScreenTool
+import dev.huecoder.md3agent.system.control.DirectCommands
 import dev.huecoder.md3agent.system.control.PhoneControl
 import dev.huecoder.md3agent.system.control.PhoneUseSounds
 import dev.huecoder.md3agent.tools.phone.PhoneActionTool
@@ -189,6 +190,7 @@ class AppContainer(context: Context) {
         }
     }
     val phoneSounds = PhoneUseSounds(appContext)
+    private val directCommands = DirectCommands(appContext, phoneControl)
 
     val prompts = UserPrompts()
     private val clockApp = ClockApp(appContext) { visibility.isVisible.value }
@@ -262,6 +264,7 @@ class AppContainer(context: Context) {
     val conversations = ConversationRunner(
         chats, settings, completions, systemPrompt, tools, attachments, approvals, prompts,
         modelCatalog, GeneratedImages(attachments, httpClients), memories, skills, applicationScope, deviceLock,
+        direct = directCommands,
     )
 
     private val incognitoConversations = ConversationRunner(

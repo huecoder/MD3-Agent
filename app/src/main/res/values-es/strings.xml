@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="direct_opened">Abrí %1$s</string>
+    <string name="direct_open_failed">No pude abrir %1$s.</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_section_assistant">Asistente</string>
     <string name="settings_section_chat">Chat</string>
