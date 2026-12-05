@@ -1165,4 +1165,7 @@
     <string name="incognito_leave_confirm">Hapus dan keluar</string>
     <string name="chat_settings_block_screenshots">Blokir tangkapan layar di mode penyamaran</string>
     <string name="chat_settings_block_screenshots_summary">Menyembunyikan obrolan penyamaran dari tangkapan layar, rekaman layar, dan aplikasi terbaru</string>
+    <string name="overlay_screenshot">Tangkapan</string>
+    <string name="overlay_screenshot_failed">Tidak bisa mengambil tangkapan layar: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Kontrol ponsel mati. Nyalakan di Setelan > Aksesibilitas.</string>
 </resources>

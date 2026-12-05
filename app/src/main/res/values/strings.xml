@@ -236,6 +236,9 @@
     <string name="dictation_error_no_provider">Add a speech recognition provider in settings</string>
     <string name="overlay_microphone_denied">No microphone access: open the app and tap the microphone in a chat</string>
     <string name="overlay_open_in_app">Open in app</string>
+    <string name="overlay_screenshot">Screenshot</string>
+    <string name="overlay_screenshot_failed">Could not take a screenshot: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Phone control is off. Turn it on in Settings > Accessibility.</string>
     <string name="chat_meta_duration_seconds">%1$.1f s</string>
     <string name="chat_meta_duration_minutes">%1$d min %2$02d s</string>
     <string name="chat_meta_usage" translatable="false">↑ %1$s ↓ %2$s</string>

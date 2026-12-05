@@ -1179,4 +1179,7 @@
     <string name="incognito_leave_confirm">Löschen und verlassen</string>
     <string name="chat_settings_block_screenshots">Screenshots im Inkognito-Modus blockieren</string>
     <string name="chat_settings_block_screenshots_summary">Blendet Inkognito-Chats in Screenshots, Bildschirmaufnahmen und der Liste zuletzt verwendeter Apps aus</string>
+    <string name="overlay_screenshot">Screenshot</string>
+    <string name="overlay_screenshot_failed">Screenshot fehlgeschlagen: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Telefonsteuerung ist aus. Schalte sie in Einstellungen > Bedienungshilfen ein.</string>
 </resources>

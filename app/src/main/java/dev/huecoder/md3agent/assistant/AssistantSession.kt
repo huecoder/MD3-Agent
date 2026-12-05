@@ -29,13 +29,19 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.MainActivity
+import dev.huecoder.md3agent.R
+import dev.huecoder.md3agent.system.control.ScreenRegion
+import dev.huecoder.md3agent.system.control.ScreenshotResult
 import dev.huecoder.md3agent.ui.avatar.ProvideAgentLook
 import dev.huecoder.md3agent.ui.haptics.ProvideHaptics
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import dev.huecoder.md3agent.ui.navigation.LaunchTarget
 import dev.huecoder.md3agent.ui.theme.AssistantTheme
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AssistantSession(context: Context) :
     VoiceInteractionSession(context),
@@ -139,6 +145,7 @@ class AssistantSession(context: Context) :
                                     onDismiss = ::hide,
                                     onOpenInApp = ::openInApp,
                                     onPickAttachment = ::pickAttachment,
+                                    onCaptureScreen = ::captureScreen,
                                     onBackHandler = { backHandler = it },
                                 )
                             }
@@ -177,6 +184,35 @@ class AssistantSession(context: Context) :
         }
     }
 
+    private suspend fun captureScreen(): ScreenCapture {
+        val live = runCatching { captureWithoutOverlay() }.getOrElse { ScreenCapture.Failed(it.message.orEmpty()) }
+        return if (live is ScreenCapture.Image) live else runCatching { systemScreenshot() }.getOrNull() ?: live
+    }
+
+    private suspend fun captureWithoutOverlay(): ScreenCapture {
+        if (!container.phoneControl.isReady()) return ScreenCapture.Failed(context.getString(R.string.overlay_screenshot_no_phone_control))
+        val decor = window.window?.decorView
+        decor?.visibility = View.INVISIBLE
+        try {
+            delay(OVERLAY_HIDE_WAIT_MS)
+            return when (val shot = container.phoneControl.screenshot(ScreenRegion.Full, marks = false)) {
+                is ScreenshotResult.Captured -> ScreenCapture.Image(shot.jpeg)
+                is ScreenshotResult.Failed -> ScreenCapture.Failed(shot.reason)
+            }
+        } finally {
+            decor?.visibility = View.VISIBLE
+        }
+    }
+
+    private suspend fun systemScreenshot(): ScreenCapture? {
+        val bitmap = container.screenContext.latest.value?.screenshot ?: return null
+        return withContext(Dispatchers.IO) {
+            val bytes = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, SYSTEM_SCREENSHOT_QUALITY, bytes)
+            bytes.toByteArray().takeIf { it.isNotEmpty() }?.let { ScreenCapture.Image(it) }
+        }
+    }
+
     private fun openInApp(chatId: String?) {
         val intent = if (chatId == null) {
             MainActivity.targetIntent(context, LaunchTarget.NEW_CHAT)
@@ -199,5 +235,7 @@ class AssistantSession(context: Context) :
     private companion object {
         const val UNTOUCHABLE_FLAGS = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         const val SCREEN_ELEMENTS_CHARS = 6_000
+        const val OVERLAY_HIDE_WAIT_MS = 200L
+        const val SYSTEM_SCREENSHOT_QUALITY = 85
     }
 }

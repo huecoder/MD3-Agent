@@ -1179,4 +1179,7 @@
     <string name="incognito_leave_confirm">Sil ve çık</string>
     <string name="chat_settings_block_screenshots">Gizli modda ekran görüntülerini engelle</string>
     <string name="chat_settings_block_screenshots_summary">Gizli sohbetleri ekran görüntülerinden, ekran kayıtlarından ve son uygulamalardan gizler</string>
+    <string name="overlay_screenshot">Ekran görüntüsü</string>
+    <string name="overlay_screenshot_failed">Ekran görüntüsü alınamadı: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Telefon denetimi kapalı. Ayarlar > Erişilebilirlik bölümünden aç.</string>
 </resources>

@@ -1220,4 +1220,7 @@
     <string name="usage_unpriced">%1$d 条回复没有价格，仅按 Token 计算</string>
     <string name="usage_empty">此期间没有用量</string>
     <string name="usage_empty_body">助手回复后，Token 和价格会显示在这里</string>
+    <string name="overlay_screenshot">屏幕</string>
+    <string name="overlay_screenshot_failed">无法截图: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">手机控制已关闭. 在设置 > 无障碍中开启.</string>
 </resources>

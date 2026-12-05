@@ -1193,4 +1193,7 @@
     <string name="incognito_leave_confirm">Eliminar y salir</string>
     <string name="chat_settings_block_screenshots">Bloquear capturas en incógnito</string>
     <string name="chat_settings_block_screenshots_summary">Oculta los chats incógnito en capturas, grabaciones de pantalla y apps recientes</string>
+    <string name="overlay_screenshot">Captura</string>
+    <string name="overlay_screenshot_failed">No se pudo hacer la captura: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">El control del teléfono está desactivado. Actívalo en Ajustes > Accesibilidad.</string>
 </resources>

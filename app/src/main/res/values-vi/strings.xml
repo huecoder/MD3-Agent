@@ -1165,4 +1165,7 @@
     <string name="incognito_leave_confirm">Xóa và thoát</string>
     <string name="chat_settings_block_screenshots">Chặn chụp màn hình ở chế độ ẩn danh</string>
     <string name="chat_settings_block_screenshots_summary">Ẩn chat ẩn danh khỏi ảnh chụp màn hình, quay màn hình và ứng dụng gần đây</string>
+    <string name="overlay_screenshot">Ảnh chụp</string>
+    <string name="overlay_screenshot_failed">Không chụp được màn hình: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Điều khiển điện thoại đang tắt. Bật trong Cài đặt > Trợ năng.</string>
 </resources>
