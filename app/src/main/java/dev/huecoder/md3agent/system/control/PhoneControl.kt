@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.net.Uri
 import android.provider.Settings
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.assistant.AssistantPresence
@@ -86,16 +87,23 @@ class PhoneControl(private val context: Context, private val assistant: Assistan
         return executor.run(active, request)
     }
 
-    /** Launches an app with a plain Android intent, without needing the accessibility service. */
+    /** Launches an app or a web page with a plain Android intent, without needing the accessibility service. */
     fun openAppDirect(name: String): PhoneReport? {
-        val app = InstalledApps.find(context.packageManager, name) ?: return null
-        val intent = Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .setComponent(app.component)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        val url = DirectTargets.urlOf(name)
+        val app = if (url == null) InstalledApps.find(context.packageManager, name) else null
+        if (url == null && app == null) return null
+        val intent = if (url != null) {
+            Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        } else {
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(app!!.component)
+                .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val label = url?.toString() ?: app!!.label
         val result = runCatching { context.startActivity(intent) }.fold(
-            onSuccess = { ActionResult.Done("Opened ${app.label}") },
-            onFailure = { ActionResult.Failed("Could not open ${app.label}: ${it.message}") },
+            onSuccess = { ActionResult.Done("Opened $label") },
+            onFailure = { ActionResult.Failed("Could not open $label: ${it.message}") },
         )
         val step = PhoneStep(PhoneAction.OpenApp(name))
         return PhoneReport(

@@ -45,7 +45,8 @@ class PhoneScreenTool(control: PhoneControl) : PhoneTool(control) {
     )
 
     override fun promptNote(settings: ToolSettings) = listOf(
-        "You can operate the phone. Work in a loop: look with $NAME, act with ${PhoneActionTool.NAME}, read what it returns, repeat until the goal is reached. " +
+        "You can operate the phone. If the user only asks to open an app or a web page, do not read the screen: call ${PhoneActionTool.NAME} with action=open_app directly. " +
+            "For anything that needs working inside an app, work in a loop: look with $NAME, act with ${PhoneActionTool.NAME}, read what it returns, repeat until the goal is reached. " +
             "An action returns only what changed (new, changed and gone elements, '+N changed' when more changed than is listed), or the whole screen after open_app, home, back or any move to another screen: do not call $NAME again to check the result. " +
             "Call $NAME only when you see '+N changed', 'numbers moved' or need the elements you cannot see in the result. Pass observe=screenshot to get a picture with the result, it also arrives by itself when the app exposes almost no elements (games, maps, canvases).",
         "Every phone call carries a 'say' phrase that the user sees next to the cursor: one short sentence, first person, in the user's language, about what you do right now, like \"Opening Settings\" or \"Scrolling to find Wi-Fi\". Plain text, no markdown, at most ${PhoneSay.MAX_CHARS} characters.",
@@ -132,6 +133,10 @@ class PhoneActionTool(control: PhoneControl, private val attachments: Attachment
     override val defaultPermission = ToolPermission.ASK
 
     override val timeoutMs = TIMEOUT_MS
+
+    override fun promptNote(settings: ToolSettings): String =
+        "Choose the route yourself. When the request is only to open an app, a web page or another app's first screen, call $NAME with action=open_app and the app name or URL, without reading the screen first: it launches a native intent immediately. " +
+            "When the request needs work inside another app (search, send a message, play something, follow a flow or navigate a feed), open it and then continue with the ${PhoneScreenTool.NAME} + $NAME loop."
 
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
         val request = PhoneRequestParser.parse(arguments)

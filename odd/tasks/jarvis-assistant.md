@@ -76,3 +76,10 @@ Runner: `JAVA_HOME=.toolchain/jdk17 ./gradlew :app:testDebugUnitTest` (baseline:
   - `RetiredModels` filters `gemini-2.5-flash*` text models out of the Gemini catalog, while keeping `-image` and `-tts`.
 - Tests: `RetiredModelsTest` (2) + updated `FailoverPlanTest`. Full suite 779 tests, same 2 pre-existing failures.
 - APK rebuilt: `app/build/outputs/apk/debug/app-debug.apk` (~98 MB).
+
+### L7 — User feedback 2026-12-04: remove always-on wake word, route direct vs UI
+
+- The microphone cycling came from the wake-word service loop. Removed `WakeWordService`, `WakePhrase`, its tests, the microphone FGS permission/service from the manifest, the Voice settings toggle, and the strings. Voice input stays as before (assistant gesture / in-app mic).
+- Routing is decided by the assistant through the phone tool prompt: simple "open app / open page" uses `phone_action` `open_app` with a native intent and no screen reading; tasks inside WhatsApp/TikTok (search, send, play, navigate) use the `phone_screen` + `phone_action` accessibility loop.
+- `DirectTargets` also recognizes URLs (bare domains get `https://`), launched with `ACTION_VIEW` both with and without accessibility.
+- Tests: `DirectTargetsTest` (3). Full suite 778 tests, same 2 pre-existing failures. APK rebuilt.

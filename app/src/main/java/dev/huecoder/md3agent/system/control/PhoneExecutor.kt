@@ -426,6 +426,14 @@ internal class PhoneExecutor(
     }
 
     private suspend fun openApp(service: AccessibilityService, name: String, say: String?): ActionResult {
+        DirectTargets.urlOf(name)?.let { url ->
+            session.say(caption(say, R.string.phone_use_open, url))
+            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return runCatching { service.startActivity(intent) }.fold(
+                onSuccess = { ActionResult.Done("Opened $url") },
+                onFailure = { ActionResult.Failed("Could not open $url: ${it.message}") },
+            )
+        }
         val app = InstalledApps.find(service.packageManager, name) ?: return ActionResult.Failed("No installed app matches \"$name\"")
         if (reader.frontRoot(service)?.packageName == app.packageName) {
             return ActionResult.Done("${app.label} is already in front, nothing to open")
