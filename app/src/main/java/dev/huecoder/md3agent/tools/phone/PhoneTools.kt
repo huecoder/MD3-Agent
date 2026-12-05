@@ -5,6 +5,7 @@ import dev.huecoder.md3agent.data.settings.ToolPermission
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.llm.ToolSpec
 import dev.huecoder.md3agent.system.control.Observe
+import dev.huecoder.md3agent.system.control.PhoneAction
 import dev.huecoder.md3agent.system.control.PhoneControl
 import dev.huecoder.md3agent.system.control.PhoneSay
 import dev.huecoder.md3agent.system.control.ScreenRegion
@@ -133,8 +134,15 @@ class PhoneActionTool(control: PhoneControl, private val attachments: Attachment
     override val timeoutMs = TIMEOUT_MS
 
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
-        if (!control.isReady()) return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
         val request = PhoneRequestParser.parse(arguments)
+        if (!control.isReady()) {
+            val direct = (request.steps.singleOrNull()?.action as? PhoneAction.OpenApp)?.let { control.openAppDirect(it.name) }
+            return when {
+                direct == null -> ToolOutcome.error(PhoneControl.NOT_CONNECTED)
+                direct.failed -> ToolOutcome.error(direct.render())
+                else -> ToolOutcome(direct.render())
+            }
+        }
         val report = control.run(request) ?: return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
         val text = report.render()
         if (report.failed) return ToolOutcome.error(text)

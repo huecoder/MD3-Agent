@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.Rect
 import android.provider.Settings
 import dev.huecoder.md3agent.R
@@ -83,6 +84,27 @@ class PhoneControl(private val context: Context, private val assistant: Assistan
     override suspend fun run(request: PhoneRequest): PhoneReport? {
         val active = service.value ?: return null
         return executor.run(active, request)
+    }
+
+    /** Launches an app with a plain Android intent, without needing the accessibility service. */
+    fun openAppDirect(name: String): PhoneReport? {
+        val app = InstalledApps.find(context.packageManager, name) ?: return null
+        val intent = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setComponent(app.component)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        val result = runCatching { context.startActivity(intent) }.fold(
+            onSuccess = { ActionResult.Done("Opened ${app.label}") },
+            onFailure = { ActionResult.Failed("Could not open ${app.label}: ${it.message}") },
+        )
+        val step = PhoneStep(PhoneAction.OpenApp(name))
+        return PhoneReport(
+            steps = listOf(StepReport(step.action.title(), result)),
+            screenChanged = null,
+            observed = null,
+            hint = null,
+            observe = Observe.NONE,
+        )
     }
 
     companion object {
