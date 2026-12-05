@@ -1,6 +1,7 @@
 package dev.huecoder.md3agent.data.models
 
 import android.util.Log
+import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.data.settings.ProviderProfile
 import dev.huecoder.md3agent.llm.ModelCatalogClient
 import dev.huecoder.md3agent.llm.ProviderException
@@ -44,6 +45,7 @@ class ModelCatalog(
 
     suspend fun refresh(provider: ProviderProfile): List<ModelInfo> {
         val models = client.listModelInfo(provider)
+            .filterNot { provider.format == ApiFormat.GEMINI && RetiredModels.isRetired(it.id) }
         val catalog = ProviderCatalog(models, clock())
         catalogs.update { it + (provider.id to catalog) }
         withContext(Dispatchers.IO) {
@@ -67,6 +69,28 @@ class ModelCatalog(
             Log.w(TAG, "Model list for ${provider.name} could not be refreshed", e)
         }
     }
+
+    /**
+     * Turns a virtual model id into a concrete one. Only `openrouterfree` is
+     * special today: it resolves to a live free OpenRouter model.
+     */
+    suspend fun resolveModelId(provider: ProviderProfile, modelId: String): String {
+        if (modelId != OPENROUTER_FREE_MODEL) return modelId
+        return freeModel(provider)?.id ?: throw ProviderException.InvalidConfiguration(
+            "No free OpenRouter model is available right now. Add one manually in settings.",
+        )
+    }
+
+    suspend fun freeModel(provider: ProviderProfile): ModelInfo? {
+        refreshIfStale(provider)
+        val cached = freeModels(provider.id).bestFreeModel()
+        if (cached != null) return cached
+        refreshQuietly(provider)
+        return freeModels(provider.id).bestFreeModel()
+    }
+
+    fun freeModels(providerId: String): List<ModelInfo> =
+        catalogs.value[providerId]?.models.orEmpty().filter { it.isFreeModel() }
 
     suspend fun forget(providerId: String) {
         catalogs.update { it - providerId }

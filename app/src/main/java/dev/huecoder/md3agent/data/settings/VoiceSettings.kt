@@ -24,7 +24,7 @@ data class VoiceProvider(
         const val DEFAULT_SPEECH_VOICE = "alloy"
 
         fun defaultTranscriptionModel(format: ApiFormat) = when (format) {
-            ApiFormat.GEMINI -> "gemini-2.5-flash"
+            ApiFormat.GEMINI -> "gemini-3.5-flash-lite"
             ApiFormat.ELEVENLABS -> "scribe_v2"
             else -> DEFAULT_TRANSCRIPTION_MODEL
         }

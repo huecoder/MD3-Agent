@@ -129,6 +129,11 @@ class SettingsRepository(
         prefs[Keys.MODE] = json.encodeToString(ModeSettings.serializer(), transform(current))
     }
 
+    suspend fun updateFailover(transform: (FailoverSettings) -> FailoverSettings) = store.edit { prefs ->
+        val current = decodeOrDefault(prefs[Keys.FAILOVER], FailoverSettings.serializer(), FailoverSettings())
+        prefs[Keys.FAILOVER] = json.encodeToString(FailoverSettings.serializer(), transform(current))
+    }
+
     suspend fun updatePhonePanel(transform: (PhonePanelState) -> PhonePanelState) = store.edit { prefs ->
         val current = decodeOrDefault(prefs[Keys.PHONE_PANEL], PhonePanelState.serializer(), PhonePanelState())
         prefs[Keys.PHONE_PANEL] = json.encodeToString(PhonePanelState.serializer(), transform(current))
@@ -162,6 +167,7 @@ class SettingsRepository(
             notifications = decodeOrDefault(prefs[Keys.NOTIFICATIONS], NotificationSettings.serializer(), NotificationSettings()),
             assistant = decodeOrDefault(prefs[Keys.ASSISTANT], AssistantSettings.serializer(), AssistantSettings()),
             mode = decodeOrDefault(prefs[Keys.MODE], ModeSettings.serializer(), ModeSettings()),
+            failover = decodeOrDefault(prefs[Keys.FAILOVER], FailoverSettings.serializer(), FailoverSettings()),
         )
     }
 
@@ -258,6 +264,7 @@ class SettingsRepository(
         val NOTIFICATIONS = stringPreferencesKey("notifications")
         val ASSISTANT = stringPreferencesKey("assistant")
         val MODE = stringPreferencesKey("mode")
+        val FAILOVER = stringPreferencesKey("failover")
     }
 
     private class LastDecoded<T> {

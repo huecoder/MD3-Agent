@@ -48,6 +48,7 @@ data class AppSettings(
     val notifications: NotificationSettings = NotificationSettings(),
     val assistant: AssistantSettings = AssistantSettings(),
     val mode: ModeSettings = ModeSettings(),
+    val failover: FailoverSettings = FailoverSettings(),
 ) {
     fun provider(id: String?): ProviderProfile? = providers.firstOrNull { it.id == id }
 

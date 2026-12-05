@@ -77,4 +77,21 @@ class ReplyRetryTest {
     fun `attempts outside the range have no plan`() {
         assertNull(ReplyRetry.plan(network(NetworkFailureKind.DROPPED), 0))
     }
+
+    @Test
+    fun `a spent quota asks for a failover instead of a wait`() {
+        assertTrue(ReplyRetry.isQuota(http(429)))
+        assertTrue(ReplyRetry.isQuota(http(402)))
+        assertTrue(ReplyRetry.isQuota(http(0, "You exceeded your current quota")))
+        assertTrue(ReplyRetry.shouldSwitch(http(429), ReplyRetry.plan(http(429), 1)))
+    }
+
+    @Test
+    fun `a transient error is retried before switching models`() {
+        val transient = http(503)
+
+        assertTrue(ReplyRetry.plan(transient, 1) != null)
+        assertTrue(!ReplyRetry.shouldSwitch(transient, ReplyRetry.plan(transient, 1)))
+        assertTrue(ReplyRetry.shouldSwitch(transient, ReplyRetry.plan(transient, 11)))
+    }
 }

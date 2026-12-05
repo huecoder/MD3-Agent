@@ -13,6 +13,8 @@ object ReplyRetry {
     private const val MAX_DOUBLINGS = 5
     private const val REQUEST_TIMEOUT = 408
     private const val TOO_EARLY = 425
+    private const val TOO_MANY_REQUESTS = 429
+    private const val PAYMENT_REQUIRED = 402
     private const val IN_STREAM_ERROR = 0
     private val SERVER_ERRORS = 500..599
     private val TRANSIENT_MARKERS = listOf("overloaded", "internal server error", "temporarily", "try again", "unavailable", "timeout", "timed out", "capacity")
@@ -22,6 +24,19 @@ object ReplyRetry {
         val limit = limitFor(failure)
         if (limit == 0 || attempt !in 1..limit) return null
         return Plan(delayMs(attempt), limit)
+    }
+
+    /**
+     * True when the runner should try the next model in the failover chain
+     * instead of waiting on this one: nothing else is retryable, or the model
+     * is out of quota and waiting will not help.
+     */
+    fun shouldSwitch(failure: Throwable, plan: Plan?): Boolean = plan == null || isQuota(failure)
+
+    fun isQuota(failure: Throwable): Boolean = when (failure) {
+        is ProviderException.Http -> failure.code == TOO_MANY_REQUESTS || failure.code == PAYMENT_REQUIRED ||
+            (failure.code == IN_STREAM_ERROR && QUOTA_MARKERS.any { failure.message.orEmpty().contains(it, ignoreCase = true) })
+        else -> false
     }
 
     fun delayMs(attempt: Int): Long =

@@ -220,7 +220,14 @@ class ConversationRunner(
 
     private suspend fun generateReply(chatId: String, resuming: Boolean) {
         val current = settings.current()
-        val model = resolveModel(chatId, current) ?: return chats.save(errorMessage(chatId, NO_MODEL_SELECTED))
+        val chain = try {
+            resolveChain(chatId, current)
+        } catch (e: Exception) {
+            return chats.save(errorMessage(chatId, ReplyErrors.encode(e)))
+        }
+        if (chain.isEmpty()) return chats.save(errorMessage(chatId, NO_MODEL_SELECTED))
+        var modelIndex = 0
+        var model = chain[modelIndex]
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
         val toolSettings = agent.tools(current.tools)
         val self = currentCoroutineContext()[Job]
@@ -230,8 +237,16 @@ class ConversationRunner(
             while (true) {
                 when (val outcome = streamRound(chatId, model, agent, toolSettings, failedRound)) {
                     is RoundOutcome.Failed -> {
-                        val plan = retryPlan(outcome.failure, ++failures) ?: return
                         failedRound = outcome.row
+                        failures += 1
+                        val plan = retryPlan(outcome.failure, failures)
+                        if (modelIndex + 1 < chain.size && ReplyRetry.shouldSwitch(outcome.failure, plan)) {
+                            modelIndex += 1
+                            model = chain[modelIndex]
+                            failures = 0
+                            continue
+                        }
+                        if (plan == null) return
                         waitBeforeRetry(chatId, outcome, failures, plan)
                     }
                     is RoundOutcome.Finished -> {
@@ -371,12 +386,26 @@ class ConversationRunner(
     private suspend fun resolveModel(chatId: String, current: AppSettings): ResolvedModel? {
         val chat = chats.chat(chatId)
         val chatProvider = current.provider(chat?.providerId)
-        if (chatProvider != null && !chat?.modelId.isNullOrBlank()) {
-            return ResolvedModel(chatProvider, chat.modelId, chat.reasoningEffort?.let(ReasoningEffort::fromWire))
+        val chatModelId = chat?.modelId
+        val direct = if (chatProvider != null && !chatModelId.isNullOrBlank()) {
+            ResolvedModel(chatProvider, chatModelId, chat?.reasoningEffort?.let(ReasoningEffort::fromWire))
+        } else {
+            val active = current.activeSelection ?: return null
+            val provider = current.provider(active.providerId) ?: return null
+            ResolvedModel(provider, active.modelId, active.reasoningEffort)
         }
-        val active = current.activeSelection ?: return null
-        val provider = current.provider(active.providerId) ?: return null
-        return ResolvedModel(provider, active.modelId, active.reasoningEffort)
+        return direct.copy(modelId = catalog.resolveModelId(direct.provider, direct.modelId))
+    }
+
+    /**
+     * Resolves the primary model followed by every backup: the configured chain,
+     * then implicit Gemini and OpenRouter fallbacks when those providers exist.
+     */
+    private suspend fun resolveChain(chatId: String, current: AppSettings): List<ResolvedModel> {
+        val base = resolveModel(chatId, current) ?: return emptyList()
+        return FailoverPlan.chain(base, current).mapNotNull { target ->
+            runCatching { target.copy(modelId = catalog.resolveModelId(target.provider, target.modelId)) }.getOrNull()
+        }.distinctBy { it.provider.id to it.modelId }
     }
 
     private fun streamResilient(model: ResolvedModel, turns: List<ChatTurn>, toolSpecs: List<ToolSpec>, options: CompletionOptions): Flow<CompletionEvent> =
