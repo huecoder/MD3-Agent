@@ -139,10 +139,24 @@
     <string name="api_format_anthropic" translatable="false">Anthropic</string>
     <string name="api_format_gemini" translatable="false">Gemini</string>
     <string name="api_format_elevenlabs" translatable="false">ElevenLabs</string>
+    <string name="api_format_deepseek" translatable="false">DeepSeek</string>
     <string name="provider_format">API 格式</string>
     <string name="provider_format_hint">OpenAI 也涵盖 OpenRouter, Ollama 和 LM Studio 等兼容服务器</string>
-    <string name="voice_provider_format_hint">Anthropic 没有语音 API, 因此这里只有 OpenAI, Gemini 和 ElevenLabs</string>
+    <string name="voice_provider_format_hint">Anthropic 没有语音 API, 因此这里只有 OpenAI, Gemini, ElevenLabs 和 DeepSeek</string>
     <string name="provider_api_key">API 密钥</string>
+    <string name="provider_models_mode">模型列表</string>
+    <string name="provider_models_automatic">自动</string>
+    <string name="provider_models_automatic_summary">按现有方式使用提供商返回的模型.</string>
+    <string name="provider_models_custom">自定义</string>
+    <string name="provider_models_custom_summary">选择模型并配置模型能力.</string>
+    <string name="provider_models_custom_list">自定义模型</string>
+    <string name="provider_models_custom_list_summary">模型选择器中仅显示此列表中的模型.</string>
+    <string name="provider_models_get_available">获取可用模型</string>
+    <string name="provider_models_add_id">模型 ID</string>
+    <string name="provider_models_name">自定义名称</string>
+    <string name="provider_models_add">添加模型</string>
+    <string name="provider_models_remove">删除</string>
+    <string name="provider_models_empty">尚未添加自定义模型.</string>
     <string name="provider_voices_fetch_failed">无法加载声音列表</string>
     <string name="provider_section_headers">额外请求头</string>
     <string name="provider_secret_hide">隐藏</string>
@@ -307,7 +321,7 @@
     <string name="voice_settings_section_providers">语音提供商</string>
     <string name="voice_settings_providers_hint">与聊天提供商分开保存.</string>
     <string name="voice_settings_add_provider">添加语音提供商</string>
-    <string name="voice_settings_add_provider_summary">OpenAI 兼容服务器, Gemini 或 ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI 兼容服务器, Gemini, ElevenLabs 或 DeepSeek</string>
     <string name="voice_settings_invoke">由系统打开时</string>
     <string name="voice_settings_invoke_text">键盘</string>
     <string name="voice_settings_invoke_voice">语音</string>
@@ -484,7 +498,8 @@
     <string name="reasoning_low">低</string>
     <string name="reasoning_medium">中</string>
     <string name="reasoning_high">高</string>
-    <string name="reasoning_xhigh">最大</string>
+    <string name="reasoning_xhigh">超高</string>
+    <string name="reasoning_max">最大</string>
     <string name="chat_change_model">更改模型</string>
     <string name="chat_model_and_agent">模型和代理</string>
     <string name="home_agent_picker">新聊天的模型和代理</string>
@@ -1205,4 +1220,7 @@
     <string name="usage_unpriced">%1$d 条回复没有价格，仅按 Token 计算</string>
     <string name="usage_empty">此期间没有用量</string>
     <string name="usage_empty_body">助手回复后，Token 和价格会显示在这里</string>
+    <string name="overlay_screenshot">屏幕</string>
+    <string name="overlay_screenshot_failed">无法截图: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">手机控制已关闭. 在设置 > 无障碍中开启.</string>
 </resources>

@@ -48,6 +48,7 @@ class VoiceListClient(private val httpClients: HttpClientProvider) {
         ApiFormat.ELEVENLABS -> elevenLabs(provider)
         ApiFormat.GEMINI -> gemini(provider)
         ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> BuiltInVoices.OPENAI
+        ApiFormat.DEEPSEEK -> BuiltInVoices.DEEPSEEK
         ApiFormat.ANTHROPIC -> emptyList()
     }
 
@@ -182,4 +183,10 @@ class VoiceListClient(private val httpClients: HttpClientProvider) {
 object BuiltInVoices {
     val OPENAI = listOf("alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse", "marin", "cedar")
         .map { SpeechVoice(id = it, name = it.replaceFirstChar { letter -> letter.uppercase() }) }
+
+    /** DeepSeek has no voice listing endpoint: the speech API takes one of its two fixed voice ids. */
+    val DEEPSEEK = listOf(
+        SpeechVoice(id = "stella", name = "Stella", traits = listOf("Female")),
+        SpeechVoice(id = "tide", name = "Tide", traits = listOf("Male")),
+    )
 }

@@ -34,6 +34,7 @@ interface ChatWire {
             ApiFormat.ANTHROPIC -> AnthropicChatWire
             ApiFormat.GEMINI -> GeminiChatWire
             ApiFormat.ELEVENLABS -> throw ProviderException.InvalidConfiguration("ElevenLabs has no chat API")
+            ApiFormat.DEEPSEEK -> throw ProviderException.InvalidConfiguration("DeepSeek only provides speech here; add its chat API as an OpenAI compatible provider")
         }
     }
 }

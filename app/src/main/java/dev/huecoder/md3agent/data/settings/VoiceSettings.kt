@@ -26,20 +26,27 @@ data class VoiceProvider(
         fun defaultTranscriptionModel(format: ApiFormat) = when (format) {
             ApiFormat.GEMINI -> "gemini-2.5-flash"
             ApiFormat.ELEVENLABS -> "scribe_v2"
+            // DeepSeek detects the language and picks the model on its own, so no model is sent.
+            ApiFormat.DEEPSEEK -> ""
             else -> DEFAULT_TRANSCRIPTION_MODEL
         }
 
         fun defaultSpeechModel(format: ApiFormat) = when (format) {
             ApiFormat.GEMINI -> "gemini-2.5-flash-preview-tts"
             ApiFormat.ELEVENLABS -> "eleven_multilingual_v2"
+            // DeepSeek speaks with a fixed engine, so no model is sent.
+            ApiFormat.DEEPSEEK -> ""
             else -> DEFAULT_SPEECH_MODEL
         }
 
         fun defaultSpeechVoice(format: ApiFormat) = when (format) {
             ApiFormat.GEMINI -> "Kore"
             ApiFormat.ELEVENLABS -> "21m00Tcm4TlvDq8ikWAM"
+            ApiFormat.DEEPSEEK -> DEEPSEEK_SPEECH_VOICE
             else -> DEFAULT_SPEECH_VOICE
         }
+
+        const val DEEPSEEK_SPEECH_VOICE = "stella"
     }
 }
 

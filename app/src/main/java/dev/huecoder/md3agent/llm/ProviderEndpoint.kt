@@ -21,6 +21,7 @@ class ProviderEndpoint(private val provider: ProviderProfile) {
         val key = provider.apiKey.trim()
         when (provider.format) {
             ApiFormat.OPENAI -> if (key.isNotEmpty()) builder.header("Authorization", "Bearer $key")
+            ApiFormat.DEEPSEEK -> if (key.isNotEmpty()) builder.header("Authorization", "Bearer $key")
             ApiFormat.OPENAI_RESPONSES -> provider.chatGptAuth?.let { builder.chatGptHeaders(it) }
                 ?: if (key.isNotEmpty()) builder.header("Authorization", "Bearer $key") else Unit
             ApiFormat.ANTHROPIC -> {

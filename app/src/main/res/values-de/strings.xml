@@ -129,7 +129,7 @@
     <string name="provider_name">Name</string>
     <string name="provider_format">API-Format</string>
     <string name="provider_format_hint">OpenAI deckt auch kompatible Server wie OpenRouter, Ollama und LM Studio ab</string>
-    <string name="voice_provider_format_hint">Anthropic hat keine Sprach-API, deshalb gibt es hier nur OpenAI, Gemini und ElevenLabs</string>
+    <string name="voice_provider_format_hint">Anthropic hat keine Sprach-API, deshalb gibt es hier nur OpenAI, Gemini, ElevenLabs und DeepSeek</string>
     <string name="provider_api_key">API-Schlüssel</string>
     <string name="provider_voices_fetch_failed">Stimmenliste konnte nicht geladen werden</string>
     <string name="provider_section_headers">Zusätzliche Header</string>
@@ -293,7 +293,7 @@
     <string name="voice_settings_section_providers">Stimmenanbieter</string>
     <string name="voice_settings_providers_hint">Getrennt von den Chat-Anbietern.</string>
     <string name="voice_settings_add_provider">Stimmenanbieter hinzufügen</string>
-    <string name="voice_settings_add_provider_summary">OpenAI-kompatibler Server, Gemini oder ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI-kompatibler Server, Gemini, ElevenLabs oder DeepSeek</string>
     <string name="voice_settings_invoke">Beim Öffnen durch das System</string>
     <string name="voice_settings_invoke_text">Tastatur</string>
     <string name="voice_settings_invoke_voice">Stimme</string>
@@ -469,7 +469,8 @@
     <string name="reasoning_low">Niedrig</string>
     <string name="reasoning_medium">Mittel</string>
     <string name="reasoning_high">Hoch</string>
-    <string name="reasoning_xhigh">Maximal</string>
+    <string name="reasoning_xhigh">Sehr hoch</string>
+    <string name="reasoning_max">Max</string>
     <string name="chat_change_model">Modell wechseln</string>
     <string name="chat_model_and_agent">Modell und Agent</string>
     <string name="home_agent_picker">Modell und Agent für neue Chats</string>
@@ -1178,4 +1179,7 @@
     <string name="incognito_leave_confirm">Löschen und verlassen</string>
     <string name="chat_settings_block_screenshots">Screenshots im Inkognito-Modus blockieren</string>
     <string name="chat_settings_block_screenshots_summary">Blendet Inkognito-Chats in Screenshots, Bildschirmaufnahmen und der Liste zuletzt verwendeter Apps aus</string>
+    <string name="overlay_screenshot">Screenshot</string>
+    <string name="overlay_screenshot_failed">Screenshot fehlgeschlagen: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Telefonsteuerung ist aus. Schalte sie in Einstellungen > Bedienungshilfen ein.</string>
 </resources>

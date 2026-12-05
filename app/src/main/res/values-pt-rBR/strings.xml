@@ -130,7 +130,7 @@
     <string name="provider_name">Nome</string>
     <string name="provider_format">Formato da API</string>
     <string name="provider_format_hint">OpenAI também cobre servidores compatíveis como OpenRouter, Ollama e LM Studio</string>
-    <string name="voice_provider_format_hint">A Anthropic não tem API de voz, então aqui só há OpenAI, Gemini e ElevenLabs</string>
+    <string name="voice_provider_format_hint">A Anthropic não tem API de voz, então aqui só há OpenAI, Gemini, ElevenLabs e DeepSeek</string>
     <string name="provider_api_key">Chave de API</string>
     <string name="provider_voices_fetch_failed">Não foi possível carregar a lista de vozes</string>
     <string name="provider_section_headers">Cabeçalhos extras</string>
@@ -295,7 +295,7 @@
     <string name="voice_settings_section_providers">Provedores de voz</string>
     <string name="voice_settings_providers_hint">Separados dos provedores de chat.</string>
     <string name="voice_settings_add_provider">Adicionar provedor de voz</string>
-    <string name="voice_settings_add_provider_summary">Servidor compatível com OpenAI, Gemini ou ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">Servidor compatível com OpenAI, Gemini, ElevenLabs ou DeepSeek</string>
     <string name="voice_settings_invoke">Quando aberto pelo sistema</string>
     <string name="voice_settings_invoke_text">Teclado</string>
     <string name="voice_settings_invoke_voice">Voz</string>
@@ -474,7 +474,8 @@
     <string name="reasoning_low">Baixo</string>
     <string name="reasoning_medium">Médio</string>
     <string name="reasoning_high">Alto</string>
-    <string name="reasoning_xhigh">Máximo</string>
+    <string name="reasoning_xhigh">Muito alto</string>
+    <string name="reasoning_max">Máximo</string>
     <string name="chat_change_model">Trocar modelo</string>
     <string name="chat_model_and_agent">Modelo e agente</string>
     <string name="home_agent_picker">Modelo e agente para novos chats</string>
@@ -1192,4 +1193,7 @@
     <string name="incognito_leave_confirm">Apagar e sair</string>
     <string name="chat_settings_block_screenshots">Bloquear capturas no modo anônimo</string>
     <string name="chat_settings_block_screenshots_summary">Oculta os chats anônimos de capturas de tela, gravações de tela e apps recentes</string>
+    <string name="overlay_screenshot">Captura</string>
+    <string name="overlay_screenshot_failed">Não foi possível capturar a tela: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">O controle do telefone está desligado. Ative em Configurações > Acessibilidade.</string>
 </resources>

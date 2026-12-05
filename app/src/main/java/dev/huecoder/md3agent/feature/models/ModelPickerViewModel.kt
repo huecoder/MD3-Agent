@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -42,7 +43,10 @@ data class ModelPickerState(
     val remembered: ModelSelection? = null,
     val isRefreshing: Boolean = false,
     val error: UiText? = null,
-)
+) {
+    /** False for providers whose model list is maintained by hand, where fetching would change nothing. */
+    val canRefresh: Boolean get() = providers.any { it.id == providerId && !it.usesCustomModels }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ModelPickerViewModel(
@@ -76,10 +80,13 @@ class ModelPickerViewModel(
     private val provider = combine(providers, providerId) { list, id -> list.firstOrNull { it.id == id } ?: list.firstOrNull() }
 
     private val allRows = provider.filterNotNull().flatMapLatest { profile ->
-        catalog.observe(profile.id).map { cached ->
-            cached?.models.orEmpty().map { ModelRow(it, it.family, it.traits) }
+        if (profile.usesCustomModels) {
+            flowOf(catalog.entries(profile))
+        } else {
+            catalog.observe(profile.id).map { catalog.entries(profile) }
         }
-    }.flowOn(Dispatchers.Default)
+    }.map { models -> models.map { ModelRow(it, it.family, it.traits) } }
+        .flowOn(Dispatchers.Default)
 
     private val filters = combine(query, capabilities, vendor) { text, caps, chosenVendor -> Filters(text.trim(), caps, chosenVendor) }
 
@@ -104,8 +111,8 @@ class ModelPickerViewModel(
 
     init {
         viewModelScope.launch {
-            provider.filterNotNull().map { it.id }.collect { id ->
-                settings.current().provider(id)?.let { catalog.refreshIfStale(it) }
+            provider.filterNotNull().map { it.id }.distinctUntilChanged().collect { id ->
+                settings.current().provider(id)?.takeUnless { it.usesCustomModels }?.let { catalog.refreshIfStale(it) }
             }
         }
     }
@@ -126,7 +133,7 @@ class ModelPickerViewModel(
     fun refresh() {
         val id = state.value.providerId ?: return
         viewModelScope.launch {
-            val profile = settings.current().provider(id) ?: return@launch
+            val profile = settings.current().provider(id)?.takeUnless { it.usesCustomModels } ?: return@launch
             refreshing.value = true
             error.value = null
             try {
@@ -139,7 +146,10 @@ class ModelPickerViewModel(
         }
     }
 
-    fun traitsOf(selection: ModelSelection): ModelTraits = catalog.info(selection.providerId, selection.modelId).traits
+    fun traitsOf(selection: ModelSelection): ModelTraits {
+        val profile = state.value.providers.firstOrNull { it.id == selection.providerId }
+        return catalog.info(profile, selection.modelId).traits
+    }
 
     fun selection(row: ModelRow, current: ModelSelection?): ModelSelection {
         val providerKey = state.value.providerId ?: current?.providerId.orEmpty()
@@ -156,7 +166,7 @@ class ModelPickerViewModel(
 
         private fun ModelRow.matches(text: String): Boolean {
             val words = text.split(' ').filter { it.isNotBlank() }
-            val haystack = listOfNotNull(info.id, info.name, family?.displayName, family?.vendor?.displayName).joinToString(" ")
+            val haystack = listOfNotNull(info.id, info.customName, info.name, family?.displayName, family?.vendor?.displayName).joinToString(" ")
             return words.all { haystack.contains(it, ignoreCase = true) }
         }
 

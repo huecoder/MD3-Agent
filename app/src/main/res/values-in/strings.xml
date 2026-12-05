@@ -128,7 +128,7 @@
     <string name="provider_name">Nama</string>
     <string name="provider_format">Format API</string>
     <string name="provider_format_hint">OpenAI juga mencakup server yang kompatibel seperti OpenRouter, Ollama, dan LM Studio</string>
-    <string name="voice_provider_format_hint">Anthropic tidak punya API suara, jadi di sini hanya ada OpenAI, Gemini, dan ElevenLabs</string>
+    <string name="voice_provider_format_hint">Anthropic tidak punya API suara, jadi di sini hanya ada OpenAI, Gemini, ElevenLabs, dan DeepSeek</string>
     <string name="provider_api_key">Kunci API</string>
     <string name="provider_voices_fetch_failed">Gagal memuat daftar suara</string>
     <string name="provider_section_headers">Header tambahan</string>
@@ -291,7 +291,7 @@
     <string name="voice_settings_section_providers">Penyedia suara</string>
     <string name="voice_settings_providers_hint">Terpisah dari penyedia obrolan.</string>
     <string name="voice_settings_add_provider">Tambah penyedia suara</string>
-    <string name="voice_settings_add_provider_summary">Server kompatibel OpenAI, Gemini, atau ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">Server kompatibel OpenAI, Gemini, ElevenLabs, atau DeepSeek</string>
     <string name="voice_settings_invoke">Saat dibuka oleh sistem</string>
     <string name="voice_settings_invoke_text">Keyboard</string>
     <string name="voice_settings_invoke_voice">Suara</string>
@@ -464,7 +464,8 @@
     <string name="reasoning_low">Rendah</string>
     <string name="reasoning_medium">Sedang</string>
     <string name="reasoning_high">Tinggi</string>
-    <string name="reasoning_xhigh">Maks</string>
+    <string name="reasoning_xhigh">Sangat tinggi</string>
+    <string name="reasoning_max">Maksimum</string>
     <string name="chat_change_model">Ganti model</string>
     <string name="chat_model_and_agent">Model dan agen</string>
     <string name="home_agent_picker">Model dan agen untuk obrolan baru</string>
@@ -1164,4 +1165,7 @@
     <string name="incognito_leave_confirm">Hapus dan keluar</string>
     <string name="chat_settings_block_screenshots">Blokir tangkapan layar di mode penyamaran</string>
     <string name="chat_settings_block_screenshots_summary">Menyembunyikan obrolan penyamaran dari tangkapan layar, rekaman layar, dan aplikasi terbaru</string>
+    <string name="overlay_screenshot">Tangkapan</string>
+    <string name="overlay_screenshot_failed">Tidak bisa mengambil tangkapan layar: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Kontrol ponsel mati. Nyalakan di Setelan > Aksesibilitas.</string>
 </resources>

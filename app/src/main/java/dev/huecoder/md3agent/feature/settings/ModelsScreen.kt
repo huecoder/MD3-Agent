@@ -24,6 +24,7 @@ import com.composables.icons.materialsymbols.rounded.Hub
 import com.composables.icons.materialsymbols.roundedfilled.Check_circle
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.AppSettings
+import dev.huecoder.md3agent.llm.models.ModelDisplayName
 import dev.huecoder.md3agent.ui.components.SectionHeader
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
 import dev.huecoder.md3agent.ui.components.ShapeBadge
@@ -52,7 +53,7 @@ private fun LazyListScope.providerItems(settings: AppSettings, onEditProvider: (
     val count = settings.providers.size + 1
     itemsIndexed(settings.providers, key = { _, provider -> provider.id }) { index, provider ->
         val isActive = settings.activeSelection?.providerId == provider.id
-        val remembered = settings.rememberedModels[provider.id]?.modelId
+        val remembered = settings.rememberedModels[provider.id]?.modelId?.let(ModelDisplayName::of)
         SegmentedListItem(
             onClick = { onEditProvider(provider.id) },
             shapes = ListItemDefaults.segmentedShapes(index, count),

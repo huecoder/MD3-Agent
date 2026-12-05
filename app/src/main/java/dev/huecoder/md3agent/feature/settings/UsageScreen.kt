@@ -45,6 +45,7 @@ import dev.huecoder.md3agent.data.usage.UsageSummary
 import dev.huecoder.md3agent.feature.chat.AxisChart
 import dev.huecoder.md3agent.feature.chat.PieChart
 import dev.huecoder.md3agent.feature.chat.chartPalette
+import dev.huecoder.md3agent.llm.models.ModelDisplayName
 import dev.huecoder.md3agent.tools.ChartKind
 import dev.huecoder.md3agent.tools.ChartSeries
 import dev.huecoder.md3agent.tools.ChartSpec
@@ -229,7 +230,7 @@ private fun ModelsCard(summary: UsageSummary, metric: UsageMetric) {
             shares.forEachIndexed { index, share ->
                 ModelRow(
                     color = palette[index % palette.size],
-                    name = share.modelId,
+                    name = ModelDisplayName.of(share.modelId),
                     value = if (metric == UsageMetric.COST) UsageFormat.money(share.costUsd) else UsageFormat.tokens(share.tokens),
                     share = UsageFormat.percent(share.value(metric) / total),
                 )

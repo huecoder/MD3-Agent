@@ -9,11 +9,18 @@ enum class ApiFormat(val defaultBaseUrl: String) {
     ANTHROPIC("https://api.anthropic.com/v1"),
     GEMINI("https://generativelanguage.googleapis.com/v1beta"),
     ELEVENLABS("https://api.elevenlabs.io/v1"),
+    DEEPSEEK("https://api.deepseek.com/v1"),
     ;
 
-    val hasChat: Boolean get() = this != ELEVENLABS
+    val hasChat: Boolean get() = this != ELEVENLABS && this != DEEPSEEK
 
     val hasVoice: Boolean get() = this != ANTHROPIC && this != OPENAI_RESPONSES
+
+    /** Whether speech and transcription take an explicit model id; DeepSeek picks its models on the server. */
+    val hasVoiceModels: Boolean get() = this != DEEPSEEK
+
+    /** Whether the voice list has to be fetched; the other voice APIs ship a fixed list of voices. */
+    val listsVoices: Boolean get() = this == ELEVENLABS || this == GEMINI
 
     fun adoptBaseUrl(current: String): String = if (current.isBlank() || isDefaultBaseUrl(current)) defaultBaseUrl else current
 

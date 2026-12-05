@@ -22,4 +22,5 @@ private val ApiFormat.label: Int
         ApiFormat.ANTHROPIC -> R.string.api_format_anthropic
         ApiFormat.GEMINI -> R.string.api_format_gemini
         ApiFormat.ELEVENLABS -> R.string.api_format_elevenlabs
+        ApiFormat.DEEPSEEK -> R.string.api_format_deepseek
     }

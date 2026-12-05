@@ -30,6 +30,7 @@ class TranscriptionClient(private val httpClients: HttpClientProvider) {
             ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> openAi(provider, model, language, audio, mimeType)
             ApiFormat.GEMINI -> gemini(provider, model, language, audio, mimeType)
             ApiFormat.ELEVENLABS -> elevenLabs(provider, model, language, audio, mimeType)
+            ApiFormat.DEEPSEEK -> deepSeek(provider, audio, mimeType)
             ApiFormat.ANTHROPIC -> throw ProviderException.InvalidConfiguration("Anthropic has no speech recognition API")
         }
 
@@ -55,6 +56,15 @@ class TranscriptionClient(private val httpClients: HttpClientProvider) {
             .addFormDataPart("file", audio.name, audio.asRequestBody(mimeType.toMediaType()))
             .build()
         val request = ProviderEndpoint(provider).authorizedRequest(ELEVENLABS_TRANSCRIPTIONS_PATH).post(body).build()
+        return textOf(httpClients.current().fetchText(request))
+    }
+
+    private suspend fun deepSeek(provider: ProviderProfile, audio: File, mimeType: String): String {
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("file", audio.name, audio.asRequestBody(mimeType.toMediaType()))
+            .build()
+        val request = ProviderEndpoint(provider).authorizedRequest(DEEPSEEK_TRANSCRIPTIONS_PATH).post(body).build()
         return textOf(httpClients.current().fetchText(request))
     }
 
@@ -90,6 +100,7 @@ class TranscriptionClient(private val httpClients: HttpClientProvider) {
     private companion object {
         const val TRANSCRIPTIONS_PATH = "audio/transcriptions"
         const val ELEVENLABS_TRANSCRIPTIONS_PATH = "speech-to-text"
+        const val DEEPSEEK_TRANSCRIPTIONS_PATH = "tools/asr"
         const val ERROR_PREVIEW_CHARS = 200
         const val GEMINI_PROMPT = "Transcribe the speech in this audio word for word. Reply with the transcript only, without quotes or commentary. " +
             "If there is no speech, reply with an empty message."

@@ -99,6 +99,20 @@ class NativeChatFormatsTest {
     }
 
     @Test
+    fun `max effort uses the highest configured thinking budgets`() = runTest {
+        server.enqueue(sse("""{"type":"message_stop"}"""))
+        server.enqueue(sse("""{"candidates":[{"finishReason":"STOP"}]}"""))
+        val options = CompletionOptions(reasoningEffort = ReasoningEffort.MAX)
+
+        client.stream(provider(ApiFormat.ANTHROPIC), "claude-x", toolHistory.take(2), options = options).toList()
+        client.stream(provider(ApiFormat.GEMINI), "gemini-2.5-pro", toolHistory.take(2), options = options).toList()
+
+        assertEquals("32000", sentBody().second["thinking"]!!.jsonObject["budget_tokens"]!!.jsonPrimitive.content)
+        val thinking = sentBody().second["generationConfig"]!!.jsonObject["thinkingConfig"]!!.jsonObject
+        assertEquals("32768", thinking["thinkingBudget"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun `anthropic stream maps text, thinking, tool input and usage`() = runTest {
         server.enqueue(
             sse(

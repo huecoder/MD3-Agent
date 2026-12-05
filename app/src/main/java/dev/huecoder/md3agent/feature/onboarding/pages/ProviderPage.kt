@@ -50,6 +50,7 @@ import dev.huecoder.md3agent.feature.onboarding.OnboardingState
 import dev.huecoder.md3agent.feature.onboarding.PageScaffold
 import dev.huecoder.md3agent.feature.onboarding.reveal
 import dev.huecoder.md3agent.feature.settings.SecretField
+import dev.huecoder.md3agent.llm.models.ModelDisplayName
 import kotlinx.coroutines.launch
 
 private enum class KeyBranch { HAS, NONE }
@@ -174,7 +175,7 @@ private fun Connected(name: String, status: ConnectStatus, model: ModelSelection
                 is ConnectStatus.Unverified -> Text(stringResource(R.string.onboarding_provider_unverified, status.reason), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                 else -> Unit
             }
-            FilledTonalButton(onClick = onPick) { Text(model?.modelId ?: stringResource(R.string.onboarding_provider_pick_model)) }
+            FilledTonalButton(onClick = onPick) { Text(model?.let { ModelDisplayName.of(it.modelId) } ?: stringResource(R.string.onboarding_provider_pick_model)) }
         }
     }
 }
@@ -214,6 +215,7 @@ private val ApiFormat.nameRes: Int
         ApiFormat.ANTHROPIC -> R.string.api_format_anthropic
         ApiFormat.GEMINI -> R.string.api_format_gemini
         ApiFormat.ELEVENLABS -> R.string.api_format_elevenlabs
+        ApiFormat.DEEPSEEK -> R.string.api_format_deepseek
     }
 
 private val ApiFormat.keyPageUrl: String
@@ -222,4 +224,5 @@ private val ApiFormat.keyPageUrl: String
         ApiFormat.ANTHROPIC -> "https://platform.claude.com/settings/keys"
         ApiFormat.GEMINI -> "https://aistudio.google.com/apikey"
         ApiFormat.ELEVENLABS -> "https://elevenlabs.io/app/settings/api-keys"
+        ApiFormat.DEEPSEEK -> "https://platform.deepseek.com/api_keys"
     }

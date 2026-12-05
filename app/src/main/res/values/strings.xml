@@ -139,10 +139,24 @@
     <string name="api_format_anthropic" translatable="false">Anthropic</string>
     <string name="api_format_gemini" translatable="false">Gemini</string>
     <string name="api_format_elevenlabs" translatable="false">ElevenLabs</string>
+    <string name="api_format_deepseek" translatable="false">DeepSeek</string>
     <string name="provider_format">API format</string>
     <string name="provider_format_hint">OpenAI also covers compatible servers like OpenRouter, Ollama and LM Studio</string>
-    <string name="voice_provider_format_hint">Anthropic has no voice API, so only OpenAI, Gemini and ElevenLabs are here</string>
+    <string name="voice_provider_format_hint">Anthropic has no voice API, so only OpenAI, Gemini, ElevenLabs and DeepSeek are here</string>
     <string name="provider_api_key">API key</string>
+    <string name="provider_models_mode">Model list</string>
+    <string name="provider_models_automatic">Automatic</string>
+    <string name="provider_models_automatic_summary">Use the models returned by the provider, as before.</string>
+    <string name="provider_models_custom">Custom</string>
+    <string name="provider_models_custom_summary">Choose models and configure their capabilities.</string>
+    <string name="provider_models_custom_list">Custom models</string>
+    <string name="provider_models_custom_list_summary">Only these models are shown in the model picker.</string>
+    <string name="provider_models_get_available">Get available models</string>
+    <string name="provider_models_add_id">Model ID</string>
+    <string name="provider_models_name">Display name</string>
+    <string name="provider_models_add">Add model</string>
+    <string name="provider_models_remove">Remove</string>
+    <string name="provider_models_empty">No custom models yet.</string>
     <string name="provider_voices_fetch_failed">Couldn\'t load the voice list</string>
     <string name="provider_section_headers">Extra headers</string>
     <string name="provider_secret_hide">Hide</string>
@@ -222,6 +236,9 @@
     <string name="dictation_error_no_provider">Add a speech recognition provider in settings</string>
     <string name="overlay_microphone_denied">No microphone access: open the app and tap the microphone in a chat</string>
     <string name="overlay_open_in_app">Open in app</string>
+    <string name="overlay_screenshot">Screenshot</string>
+    <string name="overlay_screenshot_failed">Could not take a screenshot: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Phone control is off. Turn it on in Settings > Accessibility.</string>
     <string name="chat_meta_duration_seconds">%1$.1f s</string>
     <string name="chat_meta_duration_minutes">%1$d min %2$02d s</string>
     <string name="chat_meta_usage" translatable="false">↑ %1$s ↓ %2$s</string>
@@ -314,7 +331,7 @@
     <string name="voice_settings_section_providers">Voice providers</string>
     <string name="voice_settings_providers_hint">Kept apart from chat providers.</string>
     <string name="voice_settings_add_provider">Add voice provider</string>
-    <string name="voice_settings_add_provider_summary">OpenAI-compatible server, Gemini or ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI-compatible server, Gemini, ElevenLabs or DeepSeek</string>
     <string name="voice_settings_invoke">When opened by the system</string>
     <string name="voice_settings_invoke_text">Keyboard</string>
     <string name="voice_settings_invoke_voice">Voice</string>
@@ -494,7 +511,8 @@
     <string name="reasoning_low">Low</string>
     <string name="reasoning_medium">Medium</string>
     <string name="reasoning_high">High</string>
-    <string name="reasoning_xhigh">Max</string>
+    <string name="reasoning_xhigh">XHigh</string>
+    <string name="reasoning_max">Max</string>
     <string name="chat_change_model">Change model</string>
     <string name="chat_model_and_agent">Model and agent</string>
     <string name="home_agent_picker">Model and agent for new chats</string>

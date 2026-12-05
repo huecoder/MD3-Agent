@@ -50,7 +50,7 @@ data class VoiceProviderForm(
         get() = if (baseUrl.isBlank() || baseUrl.trim().toHttpUrlOrNull() != null) null else UiText.Resource(R.string.provider_base_url_invalid)
 
     val canSave: Boolean
-        get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null && transcriptionModel.isNotBlank()
+        get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null && (!format.hasVoiceModels || transcriptionModel.isNotBlank())
 
     fun copyEndpoint(source: ProviderProfile) = (if (source.format.hasVoice) withFormat(source.format) else this).copy(
         name = name.ifBlank { source.name },
@@ -121,7 +121,7 @@ class VoiceProviderEditorViewModel(
     fun loadCatalog(force: Boolean = false) {
         val current = draft.current?.takeIf { it.baseUrl.isNotBlank() && it.baseUrlError == null } ?: return
         val endpoint = current.toProvider().asEndpointProfile()
-        modelLoader.load(endpoint, force)
+        if (current.format.hasVoiceModels) modelLoader.load(endpoint, force)
         voiceLoader.load(endpoint, force)
     }
 

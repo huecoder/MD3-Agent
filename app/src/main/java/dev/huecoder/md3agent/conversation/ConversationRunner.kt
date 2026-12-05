@@ -278,7 +278,7 @@ class ConversationRunner(
         resumed: MessageEntity?,
     ): RoundOutcome {
         tools.awaitReady()
-        val info = catalog.infoLoaded(model.provider.id, model.modelId)
+        val info = catalog.infoLoaded(model.provider, model.modelId)
         val traits = info.traits
         val options = CompletionOptions(
             reasoningEffort = model.reasoningEffort?.takeIf { traits.reasoning },
@@ -325,8 +325,9 @@ class ConversationRunner(
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
         val toolSettings = agent.tools(current.tools)
         tools.awaitReady()
-        val info = catalog.infoLoaded(model.provider.id, model.modelId)
-        return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = "", family = info.family), toolSpecsFor(info, toolSettings))
+        val info = catalog.infoLoaded(model.provider, model.modelId)
+        val turns = buildTurns(agent, toolSettings, chats.history(chatId), continuing = "", family = info.family)
+        return PromptPreview(turns, toolSpecsFor(info, toolSettings))
     }
 
     private fun toolSpecsFor(info: ModelInfo, toolSettings: ToolSettings): List<ToolSpec> =

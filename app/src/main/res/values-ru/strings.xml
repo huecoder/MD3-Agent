@@ -296,7 +296,7 @@
     <string name="voice_settings_section_providers">Голосовые провайдеры</string>
     <string name="voice_settings_providers_hint">Отдельно от провайдеров чата.</string>
     <string name="voice_settings_add_provider">Добавить голосовой провайдер</string>
-    <string name="voice_settings_add_provider_summary">OpenAI-совместимый сервер, Gemini или ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI-совместимый сервер, Gemini, ElevenLabs или DeepSeek</string>
     <string name="voice_settings_invoke">При вызове из системы</string>
     <string name="voice_settings_invoke_text">Клавиатура</string>
     <string name="voice_settings_invoke_voice">Голос</string>
@@ -321,7 +321,7 @@
     <string name="voice_provider_copy_from_chat">Взять у провайдера чата</string>
     <string name="provider_format">Формат API</string>
     <string name="provider_format_hint">OpenAI подходит и для совместимых серверов вроде OpenRouter, Ollama и LM Studio</string>
-    <string name="voice_provider_format_hint">У Anthropic нет голосового API, поэтому тут только OpenAI, Gemini и ElevenLabs</string>
+    <string name="voice_provider_format_hint">У Anthropic нет голосового API, поэтому тут только OpenAI, Gemini, ElevenLabs и DeepSeek</string>
     <string name="voice_provider_section_models">Модели и голос</string>
     <string name="voice_provider_transcription_model">Модель распознавания</string>
     <string name="voice_provider_speech_model">Модель озвучки</string>
@@ -481,7 +481,8 @@
     <string name="reasoning_low">Низкая</string>
     <string name="reasoning_medium">Средняя</string>
     <string name="reasoning_high">Высокая</string>
-    <string name="reasoning_xhigh">Макс</string>
+    <string name="reasoning_xhigh">Сверхвысокий</string>
+    <string name="reasoning_max">Максимум</string>
     <string name="chat_change_model">Сменить модель</string>
     <string name="chat_model_and_agent">Модель и агент</string>
     <string name="home_agent_picker">Модель и агент для новых чатов</string>
@@ -1207,4 +1208,7 @@
     <string name="usage_unpriced">У %1$d ответов нет цены, они учтены только в токенах</string>
     <string name="usage_empty">За этот период расходов нет</string>
     <string name="usage_empty_body">Токены и цены появятся здесь после ответов ассистента</string>
+    <string name="overlay_screenshot">Снимок</string>
+    <string name="overlay_screenshot_failed">Не удалось сделать снимок экрана: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Управление телефоном выключено. Включите его в Настройки > Специальные возможности.</string>
 </resources>

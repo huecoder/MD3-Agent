@@ -8,6 +8,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,11 +24,25 @@ import dev.huecoder.md3agent.ui.components.appViewModel
 
 @Composable
 fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
-    val viewModel = appViewModel(key = "provider-$providerId") { ProviderEditorViewModel(providerId, it.settings, it.modelCatalog, it.applicationScope, it.chatGptAuth) }
+    val viewModel = appViewModel(key = "provider-$providerId") {
+        ProviderEditorViewModel(providerId, it.settings, it.modelCatalog, it.modelCatalogClient, it.applicationScope, it.chatGptAuth)
+    }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
+    val availableModels by viewModel.availableModels.collectAsStateWithLifecycle()
     val signIn by viewModel.signIn.collectAsStateWithLifecycle()
     var headersOpen by rememberSaveable { mutableStateOf(false) }
+
+    val models = remember(viewModel) {
+        ProviderModelsActions(
+            edit = viewModel::edit,
+            addById = viewModel::addCustomModel,
+            add = viewModel::addCustomModel,
+            remove = viewModel::removeCustomModel,
+            update = viewModel::updateCustomModel,
+            loadAvailable = viewModel::loadAvailableModels,
+        )
+    }
 
     SettingsScaffold(
         title = stringResource(if (form?.isNew == false) R.string.provider_title else R.string.provider_title_new),
@@ -82,6 +97,7 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                     )
                 }
             }
+            ProviderModelsEditor(form = current, available = availableModels, actions = models)
             CardGroup { headersCard(current.headers, headersOpen, { headersOpen = !headersOpen }) { headers -> viewModel.edit { it.copy(headers = headers) } } }
         }
     }

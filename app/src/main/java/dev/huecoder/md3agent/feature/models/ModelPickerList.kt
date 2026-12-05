@@ -143,6 +143,7 @@ val ReasoningEffort?.label: Int
         ReasoningEffort.MEDIUM -> R.string.reasoning_medium
         ReasoningEffort.HIGH -> R.string.reasoning_high
         ReasoningEffort.XHIGH -> R.string.reasoning_xhigh
+        ReasoningEffort.MAX -> R.string.reasoning_max
     }
 
 internal fun formatContext(tokens: Int): String = when {
