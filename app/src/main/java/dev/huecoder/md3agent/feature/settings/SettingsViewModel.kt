@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.huecoder.md3agent.data.settings.AppSettings
 import dev.huecoder.md3agent.data.settings.AssistantSettings
 import dev.huecoder.md3agent.data.settings.ChatSettings
+import dev.huecoder.md3agent.data.settings.FailoverSettings
 import dev.huecoder.md3agent.data.settings.InterfaceSettings
 import dev.huecoder.md3agent.data.settings.NotificationSettings
 import dev.huecoder.md3agent.data.settings.SettingsRepository
@@ -41,6 +42,10 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
 
     fun updateTools(transform: (ToolSettings) -> ToolSettings) {
         viewModelScope.launch { repository.updateTools(transform) }
+    }
+
+    fun updateFailover(transform: (FailoverSettings) -> FailoverSettings) {
+        viewModelScope.launch { repository.updateFailover(transform) }
     }
 
     private companion object {

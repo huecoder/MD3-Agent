@@ -3,16 +3,23 @@ package dev.huecoder.md3agent.feature.settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Attach_file
 import com.composables.icons.materialsymbols.rounded.Auto_awesome
 import com.composables.icons.materialsymbols.rounded.Autorenew
+import com.composables.icons.materialsymbols.rounded.Delete
 import com.composables.icons.materialsymbols.rounded.Visibility_off
 import com.composables.icons.materialsymbols.rounded.Data_usage
 import com.composables.icons.materialsymbols.rounded.Eco
@@ -23,7 +30,9 @@ import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.AttachMenuStyle
 import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
 import dev.huecoder.md3agent.data.settings.ContextDisplay
+import dev.huecoder.md3agent.data.settings.FailoverEntry
 import dev.huecoder.md3agent.data.settings.HeaderDecoration
+import dev.huecoder.md3agent.feature.models.ModelPickerSheet
 import dev.huecoder.md3agent.ui.components.DropdownOption
 import dev.huecoder.md3agent.ui.components.SectionHeader
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
@@ -37,6 +46,7 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
     val headerStyles = ChatHeaderStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
     val contextDisplays = ContextDisplay.entries.map { DropdownOption(it, stringResource(it.label)) }
     val decorations = HeaderDecoration.entries.map { DropdownOption(it, stringResource(it.label)) }
+    var showFailoverPicker by remember { mutableStateOf(false) }
 
     SettingsScaffold(stringResource(R.string.settings_chat), onBack) { padding ->
         val current = settings ?: return@SettingsScaffold
@@ -132,6 +142,59 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                 }
             }
 
+            SectionHeader(stringResource(R.string.failover_section))
+            CardGroup {
+                card { shape ->
+                    SwitchCard(
+                        icon = MaterialSymbols.Rounded.Autorenew,
+                        title = stringResource(R.string.failover_enabled),
+                        summary = stringResource(R.string.failover_enabled_summary),
+                        checked = current.failover.enabled,
+                        onCheckedChange = { value -> viewModel.updateFailover { it.copy(enabled = value) } },
+                        shape = shape,
+                    )
+                }
+                if (current.failover.chain.isEmpty()) {
+                    card { shape ->
+                        SettingCard(
+                            icon = MaterialSymbols.Rounded.Autorenew,
+                            title = stringResource(R.string.failover_empty),
+                            shape = shape,
+                        )
+                    }
+                } else {
+                    current.failover.chain.forEach { entry ->
+                        card { shape ->
+                            SettingCard(
+                                icon = MaterialSymbols.Rounded.Autorenew,
+                                title = current.provider(entry.providerId)?.name ?: entry.providerId,
+                                summary = entry.modelId,
+                                shape = shape,
+                                trailing = {
+                                    IconButton(
+                                        onClick = {
+                                            viewModel.updateFailover { failover ->
+                                                failover.copy(chain = failover.chain - entry)
+                                            }
+                                        },
+                                    ) {
+                                        Icon(MaterialSymbols.Rounded.Delete, contentDescription = stringResource(R.string.failover_remove))
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+                card { shape ->
+                    SettingCard(
+                        icon = MaterialSymbols.Rounded.Add,
+                        title = stringResource(R.string.failover_add),
+                        shape = shape,
+                        onClick = { showFailoverPicker = true },
+                    )
+                }
+            }
+
             SectionHeader(stringResource(R.string.chat_settings_section_input))
             CardGroup {
                 card { shape ->
@@ -148,6 +211,21 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
 
             SectionHeader(stringResource(R.string.chat_settings_section_typing))
             CardGroup { typingCards(current.chat.typing) { style -> viewModel.updateChat { it.copy(typing = style) } } }
+        }
+        if (showFailoverPicker) {
+            ModelPickerSheet(
+                model = null,
+                agentId = null,
+                onSelectModel = { selection ->
+                    viewModel.updateFailover { failover ->
+                        val entry = FailoverEntry(selection.providerId, selection.modelId)
+                        failover.copy(chain = (failover.chain + entry).distinctBy { it.providerId to it.modelId })
+                    }
+                    showFailoverPicker = false
+                },
+                onSelectAgent = {},
+                onDismiss = { showFailoverPicker = false },
+            )
         }
     }
 }

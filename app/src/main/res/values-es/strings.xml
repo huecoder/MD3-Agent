@@ -130,6 +130,14 @@
     <string name="provider_name">Nombre</string>
     <string name="provider_format">Formato de la API</string>
     <string name="provider_format_hint">OpenAI también cubre servidores compatibles como OpenRouter, Ollama y LM Studio</string>
+    <string name="provider_preset_openrouter" translatable="false">OpenRouter</string>
+    <string name="provider_preset_openrouter_summary">Los modelos gratuitos se eligen solos cuando usás el modelo openrouterfree</string>
+    <string name="failover_section">Respaldos</string>
+    <string name="failover_enabled">Seguir respondiendo si se agota la cuota</string>
+    <string name="failover_enabled_summary">Si un modelo se queda sin tokens, la respuesta continúa con el modelo siguiente sin cortarse</string>
+    <string name="failover_empty">Gemini Flash y un modelo gratuito de OpenRouter se usan automáticamente si esos proveedores existen. Agregá más respaldos para elegir el orden.</string>
+    <string name="failover_add">Agregar modelo de respaldo</string>
+    <string name="failover_remove">Quitar</string>
     <string name="voice_provider_format_hint">Anthropic no tiene API de voz, así que aquí solo hay OpenAI, Gemini y ElevenLabs</string>
     <string name="provider_api_key">Clave de API</string>
     <string name="provider_voices_fetch_failed">No se pudo cargar la lista de voces</string>
@@ -300,6 +308,12 @@
     <string name="voice_settings_invoke_text">Teclado</string>
     <string name="voice_settings_invoke_voice">Voz</string>
     <string name="voice_settings_invoke_hint">Se aplica al gesto del asistente y a mantener pulsado el botón de encendido.</string>
+    <string name="wake_word_section">Palabra clave</string>
+    <string name="wake_word_title">Escuchar "Jarvis"</string>
+    <string name="wake_word_summary">Mantiene una notificación con micrófono mientras escucha. Consume batería y Android puede detenerlo.</string>
+    <string name="wake_word_channel">Palabra clave</string>
+    <string name="wake_word_notification_title">Escuchando "Jarvis"</string>
+    <string name="wake_word_notification_text">Toca para abrir el asistente o desactívalo en Ajustes de voz</string>
     <string name="voice_settings_section_output">Leer respuestas en voz alta</string>
     <string name="voice_settings_speak">Leer respuestas</string>
     <string name="voice_speak_never">Nunca</string>

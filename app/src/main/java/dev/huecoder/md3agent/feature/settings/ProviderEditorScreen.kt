@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
+import com.composables.icons.materialsymbols.rounded.Hub
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.ui.components.SaveAction
@@ -44,6 +45,17 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
         val current = form ?: return@SettingsScaffold
         Column(Modifier.settingsPage(padding), verticalArrangement = Arrangement.spacedBy(EDITOR_GROUP_GAP)) {
             CardGroup {
+                if (current.isNew) {
+                    card { shape ->
+                        SettingCard(
+                            icon = MaterialSymbols.Rounded.Hub,
+                            title = stringResource(R.string.provider_preset_openrouter),
+                            summary = stringResource(R.string.provider_preset_openrouter_summary),
+                            shape = shape,
+                            onClick = { viewModel.edit { it.withOpenRouter() } },
+                        )
+                    }
+                }
                 card { shape ->
                     FormatCard(
                         formats = ApiFormat.CHAT,

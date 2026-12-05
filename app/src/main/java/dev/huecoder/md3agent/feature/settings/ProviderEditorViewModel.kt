@@ -15,6 +15,7 @@ import dev.huecoder.md3agent.data.settings.HeaderEntry
 import dev.huecoder.md3agent.data.settings.ProviderProfile
 import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.data.models.ModelCatalog
+import dev.huecoder.md3agent.data.models.OPENROUTER_BASE_URL
 import dev.huecoder.md3agent.ui.text.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +51,15 @@ data class ProviderForm(
 
     fun signedOut() = copy(chatGptAuth = null, authChanged = true, baseUrl = if (subscription) ChatGptAuth.BASE_URL else format.defaultBaseUrl)
 
+    fun withOpenRouter() = copy(
+        name = name.ifBlank { OPENROUTER_NAME },
+        baseUrl = OPENROUTER_BASE_URL,
+        format = ApiFormat.OPENAI,
+        subscription = false,
+        chatGptAuth = null,
+        authChanged = true,
+    )
+
     val baseUrlError: UiText?
         get() = if (baseUrl.isBlank() || baseUrl.trim().toHttpUrlOrNull() != null) null else UiText.Resource(R.string.provider_base_url_invalid)
 
@@ -68,6 +78,7 @@ data class ProviderForm(
 
     private companion object {
         const val CHATGPT_NAME = "ChatGPT"
+        const val OPENROUTER_NAME = "OpenRouter"
     }
 }
 
