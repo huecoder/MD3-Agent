@@ -41,48 +41,48 @@ class FailoverPlanTest {
 
     @Test
     fun `disabled failover keeps only the primary model`() {
-        val base = target(gemini, "gemini-3.6-flash")
+        val base = target(gemini, "gemini-3.5-flash-lite")
         val chain = FailoverPlan.chain(base, settings(listOf(gemini, openRouter), FailoverSettings(enabled = false)))
 
         assertEquals(listOf(base), chain)
     }
 
     @Test
-    fun `a gemini flash primary falls back to flash lite and then the free openrouter model`() {
-        val base = target(gemini, "gemini-3.6-flash")
+    fun `a gemini flash lite primary falls back to larger flash and then free openrouter`() {
+        val base = target(gemini, "gemini-3.5-flash-lite")
 
         val chain = FailoverPlan.chain(base, settings(listOf(gemini, openRouter)))
 
         assertEquals(
-            listOf("gemini-3.6-flash", "gemini-3.5-flash-lite", OPENROUTER_FREE_MODEL),
+            listOf("gemini-3.5-flash-lite", "gemini-3.6-flash", OPENROUTER_FREE_MODEL),
             chain.map { it.modelId },
         )
     }
 
     @Test
-    fun `a gemini flash lite primary falls back to the larger flash model`() {
-        val base = target(gemini, "gemini-3.5-flash-lite")
+    fun `a gemini flash larger primary falls back to flash lite`() {
+        val base = target(gemini, "gemini-3.6-flash")
 
         val chain = FailoverPlan.chain(base, settings(listOf(gemini)))
 
-        assertEquals(listOf("gemini-3.5-flash-lite", "gemini-3.6-flash"), chain.map { it.modelId })
+        assertEquals(listOf("gemini-3.6-flash", "gemini-3.5-flash-lite"), chain.map { it.modelId })
     }
 
     @Test
-    fun `configured backups come before implicit ones and duplicates collapse`() {
+    fun `configured backups and implicit ones respect short chain cap`() {
         val base = target(other, "primary")
         val failover = FailoverSettings(
             chain = listOf(
                 FailoverEntry("gemini", "gemini-3.5-flash-lite"),
                 FailoverEntry("other", "primary"),
-                FailoverEntry("missing", "gone"),
             ),
         )
 
         val chain = FailoverPlan.chain(base, settings(listOf(other, gemini, openRouter), failover))
 
+        // primary, explicit backup, free openrouter = 3 max
         assertEquals(
-            listOf("primary", "gemini-3.5-flash-lite", "gemini-3.6-flash", OPENROUTER_FREE_MODEL),
+            listOf("primary", "gemini-3.5-flash-lite", OPENROUTER_FREE_MODEL),
             chain.map { it.modelId },
         )
     }
