@@ -32,6 +32,7 @@ import dev.huecoder.md3agent.MainActivity
 import dev.huecoder.md3agent.ui.avatar.ProvideAgentLook
 import dev.huecoder.md3agent.ui.haptics.ProvideHaptics
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
+import dev.huecoder.md3agent.ui.navigation.LaunchTarget
 import dev.huecoder.md3agent.ui.theme.AssistantTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -177,7 +178,12 @@ class AssistantSession(context: Context) :
     }
 
     private fun openInApp(chatId: String?) {
-        startAssistantActivity(MainActivity.chatIntent(context, chatId))
+        val intent = if (chatId == null) {
+            MainActivity.targetIntent(context, LaunchTarget.NEW_CHAT)
+        } else {
+            MainActivity.chatIntent(context, chatId)
+        }
+        startAssistantActivity(intent)
         hide()
     }
 

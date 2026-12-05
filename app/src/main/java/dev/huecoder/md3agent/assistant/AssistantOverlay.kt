@@ -196,8 +196,10 @@ fun AssistantOverlay(
             ) { chrome ->
                 OverlayHeader(
                     agentName = state.agentName,
-                    canOpen = state.chatId != null,
-                    onOpenInApp = { onOpenInApp(state.chatId) },
+                    onOpenInApp = {
+                        viewModel.saveDraft(input)
+                        onOpenInApp(state.chatId)
+                    },
                     modifier = Modifier.collapsing(chrome),
                 )
                 Conversation {
@@ -291,14 +293,14 @@ private fun ColumnScope.Conversation(content: @Composable BoxScope.() -> Unit) {
 }
 
 @Composable
-private fun OverlayHeader(agentName: String, canOpen: Boolean, onOpenInApp: () -> Unit, modifier: Modifier = Modifier) {
+private fun OverlayHeader(agentName: String, onOpenInApp: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp),
     ) {
         Text(agentName, style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
-        IconButton(onClick = onOpenInApp, enabled = canOpen, shapes = IconButtonDefaults.shapes()) {
+        IconButton(onClick = onOpenInApp, shapes = IconButtonDefaults.shapes()) {
             Icon(MaterialSymbols.Rounded.Open_in_new, contentDescription = stringResource(R.string.overlay_open_in_app))
         }
     }
