@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -39,7 +38,6 @@ import com.composables.icons.materialsymbols.rounded.Record_voice_over
 import com.composables.icons.materialsymbols.rounded.Translate
 import com.composables.icons.materialsymbols.rounded.Volume_up
 import dev.huecoder.md3agent.R
-import dev.huecoder.md3agent.assistant.WakeWordService
 import dev.huecoder.md3agent.data.settings.InvokeInput
 import dev.huecoder.md3agent.data.settings.SpeakReplies
 import dev.huecoder.md3agent.data.settings.SpeechOutput
@@ -72,8 +70,6 @@ internal fun VoiceSettingsContent(
 ) {
     var editingLanguage by rememberSaveable { mutableStateOf(false) }
     val providerOptions = voice.providers.map { DropdownOption(it.id, it.name) }
-    val context = LocalContext.current
-    val listening by WakeWordService.isRunning.collectAsStateWithLifecycle()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = 32.dp),
@@ -82,20 +78,6 @@ internal fun VoiceSettingsContent(
         item { SectionHeader(stringResource(R.string.voice_settings_section_providers), topPadding = 8.dp) }
         item { SectionCaption(stringResource(R.string.voice_settings_providers_hint)) }
         voiceProviderItems(voice, onEditProvider)
-
-        item { SectionHeader(stringResource(R.string.wake_word_section)) }
-        item {
-            SwitchCard(
-                icon = MaterialSymbols.Rounded.Mic,
-                title = stringResource(R.string.wake_word_title),
-                summary = stringResource(R.string.wake_word_summary),
-                checked = listening,
-                shape = MaterialTheme.shapes.extraLarge,
-                onCheckedChange = { enabled ->
-                    if (enabled) WakeWordService.start(context) else WakeWordService.stop(context)
-                },
-            )
-        }
 
         item { SectionHeader(stringResource(R.string.dictation_settings_section)) }
         val inputs = InputRow.shownFor(voice)

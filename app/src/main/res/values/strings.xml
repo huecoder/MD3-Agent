@@ -327,12 +327,6 @@
     <string name="voice_settings_invoke_text">Keyboard</string>
     <string name="voice_settings_invoke_voice">Voice</string>
     <string name="voice_settings_invoke_hint">Applies to the assist gesture and holding the power button.</string>
-    <string name="wake_word_section">Wake word</string>
-    <string name="wake_word_title">Listen for "Jarvis"</string>
-    <string name="wake_word_summary">Keeps a microphone notification while it listens. Battery use is high and Android may stop it.</string>
-    <string name="wake_word_channel">Wake word</string>
-    <string name="wake_word_notification_title">Listening for "Jarvis"</string>
-    <string name="wake_word_notification_text">Tap to open the assistant, or turn it off in Voice settings</string>
     <string name="voice_settings_section_output">Reading replies aloud</string>
     <string name="voice_settings_speak">Read replies</string>
     <string name="voice_speak_never">Never</string>

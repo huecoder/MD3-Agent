@@ -308,12 +308,6 @@
     <string name="voice_settings_invoke_text">Teclado</string>
     <string name="voice_settings_invoke_voice">Voz</string>
     <string name="voice_settings_invoke_hint">Se aplica al gesto del asistente y a mantener pulsado el botón de encendido.</string>
-    <string name="wake_word_section">Palabra clave</string>
-    <string name="wake_word_title">Escuchar "Jarvis"</string>
-    <string name="wake_word_summary">Mantiene una notificación con micrófono mientras escucha. Consume batería y Android puede detenerlo.</string>
-    <string name="wake_word_channel">Palabra clave</string>
-    <string name="wake_word_notification_title">Escuchando "Jarvis"</string>
-    <string name="wake_word_notification_text">Toca para abrir el asistente o desactívalo en Ajustes de voz</string>
     <string name="voice_settings_section_output">Leer respuestas en voz alta</string>
     <string name="voice_settings_speak">Leer respuestas</string>
     <string name="voice_speak_never">Nunca</string>

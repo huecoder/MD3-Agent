@@ -18,7 +18,6 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
     <uses-permission
@@ -143,11 +142,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps an assistant reply streaming after the user leaves the chat" />
         </service>
-
-        <service
-            android:name=".assistant.WakeWordService"
-            android:exported="false"
-            android:foregroundServiceType="microphone" />
 
         <service
             android:name=".system.tiles.NewChatTile"
