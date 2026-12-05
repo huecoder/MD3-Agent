@@ -89,3 +89,9 @@ Runner: `JAVA_HOME=.toolchain/jdk17 ./gradlew :app:testDebugUnitTest` (baseline:
 - `DirectCommandRouter` (pure) recognizes a plain open request at the start of the message in Spanish/English ("abrí", "abre", "abrime", "open", "launch"...), strips articles and "por favor", and rejects anything that also asks for another action ("y mandá...", "buscá...").
 - `DirectCommands` launches it through `PhoneControl.openAppDirect` and returns a localized reply; `ConversationRunner.send` appends that reply and skips the model call. If no app/URL matches or the phone tool is OFF, it falls back to the normal LLM path.
 - Tests: `DirectCommandRouterTest` (2). Full suite 780 tests, same 2 pre-existing failures. APK rebuilt.
+
+### L9 — Fixed the two pre-existing test failures (2026-12-04)
+
+- `FileLibraryTest`: asserted the English OS text "Not a directory", but the JVM localizes that message (here: "No es un directorio"). It now checks the reason, a non-blank detail and the failing name.
+- `AppLanguageTest`: expected `GERMAN` to wrap before `RUSSIAN`, stale since `CHINESE_SIMPLIFIED` was added at the end. It now derives the expected wrap from `AppLanguage.entries`.
+- Both are test-only fixes; production behavior is unchanged. Full suite is now green (780 tests).

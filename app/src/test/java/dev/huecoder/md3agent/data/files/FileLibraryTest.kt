@@ -221,7 +221,9 @@ class FileLibraryTest {
 
         assertTrue(failure is DeleteFailedException)
         assertEquals(DeleteReason.OTHER, (failure as DeleteFailedException).reason)
-        assertEquals("Not a directory", failure.detail)
+        // The detail is the OS message, so its text depends on the machine locale.
+        assertFalse(failure.detail.isNullOrBlank())
+        assertTrue(failure.message.orEmpty().contains("inside"))
         assertTrue(File(workspace, "plain.txt").exists())
     }
 
