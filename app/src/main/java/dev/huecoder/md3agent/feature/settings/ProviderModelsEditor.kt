@@ -6,17 +6,21 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -36,9 +41,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Hub
+import com.composables.icons.materialsymbols.rounded.Refresh
 import com.composables.icons.materialsymbols.rounded.Tune
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.ProviderModelListMode
@@ -46,7 +53,11 @@ import dev.huecoder.md3agent.feature.models.label
 import dev.huecoder.md3agent.llm.models.ModelInfo
 import dev.huecoder.md3agent.llm.models.ModelOutput
 import dev.huecoder.md3agent.llm.models.ReasoningEffort
+import dev.huecoder.md3agent.ui.components.AppBottomSheet
 import dev.huecoder.md3agent.ui.components.FormField
+import dev.huecoder.md3agent.ui.components.SearchField
+import dev.huecoder.md3agent.ui.components.bottomEdgeFade
+import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import dev.huecoder.md3agent.ui.text.asString
 
 /** Everything the model-list editor can change; kept in one holder so the composable stays readable. */
@@ -63,7 +74,7 @@ internal class ProviderModelsActions(
 @Composable
 internal fun ProviderModelsEditor(form: ProviderForm, available: Loaded<ModelInfo>, actions: ProviderModelsActions) {
     var modelId by rememberSaveable { mutableStateOf("") }
-    var availableDialog by rememberSaveable { mutableStateOf(false) }
+    var availableSheet by rememberSaveable { mutableStateOf(false) }
     val custom = form.usesCustomModels
 
     CardGroup {
@@ -108,7 +119,7 @@ internal fun ProviderModelsEditor(form: ProviderForm, available: Loaded<ModelInf
                             actions = actions,
                             onOpenAvailable = {
                                 actions.loadAvailable(true)
-                                availableDialog = true
+                                availableSheet = true
                             },
                         )
                     },
@@ -117,13 +128,13 @@ internal fun ProviderModelsEditor(form: ProviderForm, available: Loaded<ModelInf
         }
     }
 
-    if (availableDialog) {
-        AvailableModelsDialog(
+    if (availableSheet) {
+        AvailableModelsSheet(
             available = available,
             selected = form.customModels.mapTo(mutableSetOf()) { it.id },
             onToggle = { model, checked -> if (checked) actions.add(model) else actions.remove(model.id) },
             onRefresh = { actions.loadAvailable(true) },
-            onDismiss = { availableDialog = false },
+            onDismiss = { availableSheet = false },
         )
     }
 }
@@ -253,7 +264,7 @@ private fun CapabilitySwitch(label: String, checked: Boolean, onCheckedChange: (
 }
 
 @Composable
-private fun AvailableModelsDialog(
+private fun AvailableModelsSheet(
     available: Loaded<ModelInfo>,
     selected: Set<String>,
     onToggle: (ModelInfo, Boolean) -> Unit,
@@ -266,43 +277,80 @@ private fun AvailableModelsDialog(
         needle.isEmpty() || it.id.contains(needle, ignoreCase = true) || it.displayName.contains(needle, ignoreCase = true)
     }
     val error = available.error?.asString()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetColor = MaterialTheme.colorScheme.surfaceContainerLow
 
-    AlertDialog(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.provider_models_get_available)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FormField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = stringResource(R.string.model_search),
-                    modifier = Modifier.fillMaxWidth(),
+        sheetState = sheetState,
+        containerColor = sheetColor,
+        modifier = Modifier.clickHaptics(),
+    ) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT_FRACTION)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.provider_models_get_available),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
                 )
-                if (available.loading) LoadingIndicator()
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (!available.loading && error == null && available.items.isEmpty()) {
-                    Text(stringResource(R.string.picker_models_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (available.loading) {
+                    LoadingIndicator(Modifier.size(40.dp))
+                } else {
+                    IconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
+                        Icon(MaterialSymbols.Rounded.Refresh, contentDescription = stringResource(R.string.model_refresh))
+                    }
                 }
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(visible, key = { it.id }) { model ->
-                        val checked = model.id in selected
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable { onToggle(model, !checked) }.padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = checked, onCheckedChange = { onToggle(model, it) })
-                            Column {
-                                Text(model.displayName, maxLines = 1)
-                                Text(model.id, maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+            }
+            SearchField(
+                query,
+                { query = it },
+                stringResource(R.string.model_search),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            error?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                )
+            }
+            if (!available.loading && error == null && visible.isEmpty()) {
+                Text(
+                    stringResource(if (available.items.isEmpty()) R.string.picker_models_empty else R.string.picker_no_match),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+            }
+            LazyColumn(
+                modifier = Modifier.weight(1f).bottomEdgeFade(color = sheetColor, underNavigationBar = false),
+                contentPadding = PaddingValues(start = 8.dp, end = 16.dp, bottom = 32.dp),
+            ) {
+                items(visible, key = { it.id }) { model ->
+                    val checked = model.id in selected
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { onToggle(model, !checked) }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = { onToggle(model, it) })
+                        Column(Modifier.weight(1f)) {
+                            Text(model.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                model.id,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
-                TextButton(onClick = onRefresh, enabled = !available.loading) { Text(stringResource(R.string.model_refresh)) }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
-        },
-    )
+        }
+    }
 }
+
+private const val SHEET_HEIGHT_FRACTION = 0.92f
