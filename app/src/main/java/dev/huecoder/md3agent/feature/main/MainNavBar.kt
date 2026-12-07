@@ -6,6 +6,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
@@ -38,6 +39,15 @@ enum class MainTab(@StringRes val label: Int, val icon: ImageVector) {
 
 val MainNavBarClearance = 112.dp
 
+private val MainNavBarContentPadding: PaddingValues
+    get() {
+        val verticalPadding = FloatingToolbarDefaults.ContentPadding.calculateTopPadding()
+        return PaddingValues(
+            horizontal = (FloatingToolbarDefaults.ContainerSize - ToggleButtonDefaults.MinHeight) / 2,
+            vertical = verticalPadding,
+        )
+    }
+
 @Composable
 fun MainNavBar(
     selected: MainTab,
@@ -54,6 +64,7 @@ fun MainNavBar(
             }
         },
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+        contentPadding = MainNavBarContentPadding,
         modifier = modifier,
     ) {
         MainTab.entries.forEach { tab -> TabButton(tab, checked = tab == selected, onClick = { onSelect(tab) }) }

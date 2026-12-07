@@ -10,13 +10,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -97,6 +102,7 @@ fun SkillsScreen(onBack: () -> Unit) {
     var openedSkill by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val opened = skills.firstOrNull { it.name == openedSkill }
     val message = state.message?.asString()
 
     LaunchedEffect(message) {
@@ -117,7 +123,7 @@ fun SkillsScreen(onBack: () -> Unit) {
                 modifier = Modifier.navigationBarsPadding(),
             )
         },
-        snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding()) },
+        snackbarHost = { SkillsSnackbarHost(snackbar) },
     ) { padding ->
         val query = state.query.trim()
         val shown = remember(skills, query) { skills.filter { it.matches(query) } }
@@ -137,9 +143,10 @@ fun SkillsScreen(onBack: () -> Unit) {
         }
     }
 
-    skills.firstOrNull { it.name == openedSkill }?.let { skill ->
+    opened?.let { skill ->
         SkillDetailsSheet(
             skill = skill,
+            snackbar = if (adding) null else snackbar,
             onEnabled = { viewModel.setEnabled(skill.name, it) },
             onDelete = {
                 openedSkill = null
@@ -151,6 +158,7 @@ fun SkillsScreen(onBack: () -> Unit) {
     if (adding) {
         AddSkillSheet(
             installing = state.installing,
+            snackbar = snackbar,
             onInstallLink = viewModel::installFromLink,
             onInstallFile = viewModel::installFromFile,
             onTooLarge = { viewModel.showMessage(UiText.Resource(R.string.skills_error_large)) },
@@ -293,43 +301,52 @@ private fun DeleteSkillDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun SkillDetailsSheet(skill: Skill, onEnabled: (Boolean) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+private fun SkillDetailsSheet(
+    skill: Skill,
+    snackbar: SnackbarHostState?,
+    onEnabled: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     var confirmingDelete by remember(skill.name) { mutableStateOf(false) }
     if (confirmingDelete) {
         DeleteSkillDialog(onConfirm = onDelete, onDismiss = { confirmingDelete = false })
     }
     AppBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.clickHaptics()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = SHEET_PADDING)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ShapeBadge(MaterialSymbols.Rounded.Menu_book)
-                Text(skill.name, style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
-            }
-            if (skill.description.isNotBlank()) {
-                Text(skill.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            SegmentedListItem(
-                onClick = { onEnabled(!skill.enabled) },
-                shapes = ListItemDefaults.segmentedShapes(0, 1),
-                colors = groupedListColors(),
-                supportingContent = { Text(stringResource(R.string.skills_enabled_summary)) },
-                trailingContent = { CheckSwitch(checked = skill.enabled, onCheckedChange = onEnabled) },
-            ) { Text(stringResource(R.string.skills_enabled), style = MaterialTheme.typography.titleMediumEmphasized) }
-            OutlinedButton(
-                onClick = { confirmingDelete = true },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = SHEET_PADDING)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Icon(MaterialSymbols.Rounded.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                Text(stringResource(R.string.skills_delete), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ShapeBadge(MaterialSymbols.Rounded.Menu_book)
+                    Text(skill.name, style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
+                }
+                if (skill.description.isNotBlank()) {
+                    Text(skill.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                SegmentedListItem(
+                    onClick = { onEnabled(!skill.enabled) },
+                    shapes = ListItemDefaults.segmentedShapes(0, 1),
+                    colors = groupedListColors(),
+                    supportingContent = { Text(stringResource(R.string.skills_enabled_summary)) },
+                    trailingContent = { CheckSwitch(checked = skill.enabled, onCheckedChange = onEnabled) },
+                ) { Text(stringResource(R.string.skills_enabled), style = MaterialTheme.typography.titleMediumEmphasized) }
+                OutlinedButton(
+                    onClick = { confirmingDelete = true },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),
+                ) {
+                    Icon(MaterialSymbols.Rounded.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Text(stringResource(R.string.skills_delete), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                }
+                Box(Modifier.padding(bottom = 8.dp))
             }
-            Box(Modifier.padding(bottom = 8.dp))
+            snackbar?.let { SkillsSnackbarHost(it, Modifier.align(Alignment.BottomCenter)) }
         }
     }
 }
@@ -337,6 +354,7 @@ private fun SkillDetailsSheet(skill: Skill, onEnabled: (Boolean) -> Unit, onDele
 @Composable
 private fun AddSkillSheet(
     installing: InstallSource?,
+    snackbar: SnackbarHostState,
     onInstallLink: (String) -> Unit,
     onInstallFile: (String, ByteArray) -> Unit,
     onTooLarge: () -> Unit,
@@ -353,15 +371,16 @@ private fun AddSkillSheet(
     }
     val canInstall = link.isNotBlank() && installing == null
     AppBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.clickHaptics()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = SHEET_PADDING)
-                .navigationBarsPadding()
-                .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = SHEET_PADDING)
+                    .navigationBarsPadding()
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
             Text(stringResource(R.string.skills_add_title), style = MaterialTheme.typography.titleLargeEmphasized)
             OutlinedTextField(
                 value = link,
@@ -403,15 +422,25 @@ private fun AddSkillSheet(
                     Text(stringResource(R.string.skills_choose_file), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
                 }
             }
-            Text(
-                stringResource(R.string.skills_from_file_summary),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-            )
+                Text(
+                    stringResource(R.string.skills_from_file_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                )
+            }
+            SkillsSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+@Composable
+private fun SkillsSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(
+        hostState,
+        modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
+    )
 }
 
 private suspend fun readPickedFile(context: Context, uri: Uri): Pair<String, ByteArray>? = withContext(Dispatchers.IO) {
