@@ -411,6 +411,15 @@ class ChatViewModel(
     fun attachFiles(files: List<ViewableFile>): Job =
         attachAll(files) { attachments.importLocal(it.file, forModel = true, name = it.name, mimeType = it.mimeType) }
 
+    fun attachScreenshot(jpeg: ByteArray): Job {
+        val stale = pending.value.items.filter { it.name == SCREENSHOT_NAME }
+        if (stale.isNotEmpty()) {
+            pending.update { it.copy(items = it.items - stale.toSet()) }
+            viewModelScope.launch { attachments.delete(stale) }
+        }
+        return attachAll(listOf(jpeg)) { attachments.importBytes(SCREENSHOT_NAME, it, forModel = true) }
+    }
+
     private fun <T> attachAll(sources: List<T>, importer: suspend (T) -> Attachment): Job {
         sources.forEach { pending.update { it.copy(importing = it.importing + 1) } }
         return viewModelScope.launch {
@@ -544,5 +553,6 @@ class ChatViewModel(
         const val STOP_TIMEOUT_MS = 5_000L
         const val COMPACTING_ID = "compacting"
         const val AFTER_EDIT = "after-edit"
+        const val SCREENSHOT_NAME = "screenshot.jpg"
     }
 }

@@ -1247,4 +1247,7 @@
     <string name="rewind_files">Revert files too</string>
     <string name="rewind_keep">Revert and keep changes</string>
     <string name="rewind_changed">Files changed since: %1$d</string>
+    <string name="overlay_screenshot">Screenshot</string>
+    <string name="overlay_screenshot_failed">Could not take a screenshot: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Phone control is off. Turn it on in Settings > Accessibility.</string>
 </resources>

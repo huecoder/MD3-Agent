@@ -1218,4 +1218,7 @@
     <string name="rewind_files">Dosyaları da geri al</string>
     <string name="rewind_keep">Geri al, değişiklikleri koru</string>
     <string name="rewind_changed">O zamandan beri değişen dosyalar: %1$d</string>
+    <string name="overlay_screenshot">Ekran görüntüsü</string>
+    <string name="overlay_screenshot_failed">Ekran görüntüsü alınamadı: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Telefon kontrolü kapalı. Ayarlar > Erişilebilirlik bölümünden açın.</string>
 </resources>

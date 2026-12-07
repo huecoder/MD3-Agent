@@ -1232,4 +1232,7 @@
     <string name="rewind_files">Reverter os arquivos também</string>
     <string name="rewind_keep">Reverter e manter as alterações</string>
     <string name="rewind_changed">Arquivos alterados desde então: %1$d</string>
+    <string name="overlay_screenshot">Captura de tela</string>
+    <string name="overlay_screenshot_failed">Não foi possível capturar a tela: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">O controle do telefone está desativado. Ative em Configurações > Acessibilidade.</string>
 </resources>

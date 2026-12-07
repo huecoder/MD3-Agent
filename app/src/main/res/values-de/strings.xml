@@ -1218,4 +1218,7 @@
     <string name="rewind_files">Dateien auch zurücksetzen</string>
     <string name="rewind_keep">Zurücksetzen, Änderungen behalten</string>
     <string name="rewind_changed">Seitdem geänderte Dateien: %1$d</string>
+    <string name="overlay_screenshot">Screenshot</string>
+    <string name="overlay_screenshot_failed">Screenshot fehlgeschlagen: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Telefonsteuerung ist aus. Aktiviere sie unter Einstellungen > Bedienungshilfen.</string>
 </resources>

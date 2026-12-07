@@ -1204,4 +1204,7 @@
     <string name="rewind_files">Hoàn tác cả tệp</string>
     <string name="rewind_keep">Hoàn tác và giữ thay đổi</string>
     <string name="rewind_changed">Số tệp đã thay đổi kể từ đó: %1$d</string>
+    <string name="overlay_screenshot">Chụp màn hình</string>
+    <string name="overlay_screenshot_failed">Không thể chụp màn hình: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Điều khiển điện thoại đang tắt. Bật trong Cài đặt > Hỗ trợ tiếp cận.</string>
 </resources>

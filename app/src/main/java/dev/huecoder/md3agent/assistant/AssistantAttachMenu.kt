@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -54,6 +55,7 @@ import com.composables.icons.materialsymbols.rounded.Chevron_right
 import com.composables.icons.materialsymbols.rounded.Folder
 import com.composables.icons.materialsymbols.rounded.Photo_camera
 import com.composables.icons.materialsymbols.rounded.Photo_library
+import com.composables.icons.materialsymbols.rounded.Screenshot
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.files.FileLibrary
 import dev.huecoder.md3agent.data.files.ViewableFile
@@ -102,7 +104,13 @@ internal class AttachMenuState {
 }
 
 @Composable
-internal fun AttachMenuLayer(menu: AttachMenuState, library: FileLibrary, onSource: (AttachSource) -> Unit, onPickFiles: (List<ViewableFile>) -> Unit) {
+internal fun AttachMenuLayer(
+    menu: AttachMenuState,
+    library: FileLibrary,
+    onSource: (AttachSource) -> Unit,
+    onPickFiles: (List<ViewableFile>) -> Unit,
+    onScreenshot: (() -> Unit)? = null,
+) {
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     LaunchedEffect(menu.isOpen) { if (menu.isOpen) menu.slide.reset() }
@@ -114,7 +122,7 @@ internal fun AttachMenuLayer(menu: AttachMenuState, library: FileLibrary, onSour
             enter = slideInVertically(spatial) { it } + fadeIn(effects),
             exit = slideOutVertically(spatial) { it } + fadeOut(effects),
         ) {
-            AttachPanel(menu, library, onSource, onPickFiles)
+            AttachPanel(menu, library, onSource, onPickFiles, onScreenshot)
         }
     }
 }
@@ -132,7 +140,13 @@ private fun MenuScrim(visible: Boolean, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun AttachPanel(menu: AttachMenuState, library: FileLibrary, onSource: (AttachSource) -> Unit, onPickFiles: (List<ViewableFile>) -> Unit) {
+private fun AttachPanel(
+    menu: AttachMenuState,
+    library: FileLibrary,
+    onSource: (AttachSource) -> Unit,
+    onPickFiles: (List<ViewableFile>) -> Unit,
+    onScreenshot: (() -> Unit)?,
+) {
     val density = LocalDensity.current
     val dismissDistance = with(density) { DISMISS_DISTANCE.toPx() }
     val settle = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -168,7 +182,7 @@ private fun AttachPanel(menu: AttachMenuState, library: FileLibrary, onSource: (
                 label = "attach-page",
             ) { page ->
                 when (page) {
-                    AttachPage.SOURCES -> SourcesPage(onSource, onAppFiles = menu::openAppFiles)
+                    AttachPage.SOURCES -> SourcesPage(onSource, onScreenshot = onScreenshot, onAppFiles = menu::openAppFiles)
                     AttachPage.APP_FILES -> AppFilesPage(menu.files, library, onBack = { menu.back() }, onAttach = onPickFiles)
                 }
             }
@@ -177,19 +191,35 @@ private fun AttachPanel(menu: AttachMenuState, library: FileLibrary, onSource: (
 }
 
 @Composable
-private fun SourcesPage(onSource: (AttachSource) -> Unit, onAppFiles: () -> Unit) {
+private fun SourcesPage(onSource: (AttachSource) -> Unit, onScreenshot: (() -> Unit)?, onAppFiles: () -> Unit) {
     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.assistant_attach_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SourceTile(MaterialSymbols.Rounded.Photo_library, R.string.assistant_attach_photos, { onSource(AttachSource.PHOTOS) }, Modifier.weight(1f))
-            SourceTile(MaterialSymbols.Rounded.Photo_camera, R.string.assistant_attach_camera, { onSource(AttachSource.CAMERA) }, Modifier.weight(1f))
-            SourceTile(MaterialSymbols.Rounded.Attach_file, R.string.assistant_attach_files, { onSource(AttachSource.FILES) }, Modifier.weight(1f))
+        val tiles = buildList {
+            add(AttachTile(MaterialSymbols.Rounded.Photo_library, R.string.assistant_attach_photos) { onSource(AttachSource.PHOTOS) })
+            add(AttachTile(MaterialSymbols.Rounded.Photo_camera, R.string.assistant_attach_camera) { onSource(AttachSource.CAMERA) })
+            add(AttachTile(MaterialSymbols.Rounded.Attach_file, R.string.assistant_attach_files) { onSource(AttachSource.FILES) })
+            if (onScreenshot != null) add(AttachTile(MaterialSymbols.Rounded.Screenshot, R.string.overlay_screenshot, onScreenshot))
         }
+        TileGrid(tiles, columns = if (onScreenshot != null) 2 else 3)
         AppFilesEntry(onAppFiles)
+    }
+}
+
+private class AttachTile(val icon: ImageVector, @StringRes val label: Int, val onClick: () -> Unit)
+
+@Composable
+private fun TileGrid(tiles: List<AttachTile>, columns: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        tiles.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { SourceTile(it.icon, it.label, it.onClick, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 

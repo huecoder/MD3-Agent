@@ -1245,4 +1245,7 @@
     <string name="rewind_files">同时回退文件</string>
     <string name="rewind_keep">回退并保留更改</string>
     <string name="rewind_changed">此后已更改的文件：%1$d</string>
+    <string name="overlay_screenshot">屏幕</string>
+    <string name="overlay_screenshot_failed">无法截图: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">手机控制已关闭. 在设置 > 无障碍中开启.</string>
 </resources>

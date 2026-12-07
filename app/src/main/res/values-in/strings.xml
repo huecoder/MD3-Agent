@@ -1204,4 +1204,7 @@
     <string name="rewind_files">Kembalikan file juga</string>
     <string name="rewind_keep">Kembalikan dan simpan perubahan</string>
     <string name="rewind_changed">File yang berubah sejak itu: %1$d</string>
+    <string name="overlay_screenshot">Tangkapan layar</string>
+    <string name="overlay_screenshot_failed">Gagal mengambil tangkapan layar: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Kontrol ponsel mati. Aktifkan di Setelan > Aksesibilitas.</string>
 </resources>

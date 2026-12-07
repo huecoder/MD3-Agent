@@ -1247,4 +1247,7 @@
     <string name="rewind_files">Откатить и файлы</string>
     <string name="rewind_keep">Откатить, оставив изменения</string>
     <string name="rewind_changed">Файлов изменено с тех пор: %1$d</string>
+    <string name="overlay_screenshot">Снимок</string>
+    <string name="overlay_screenshot_failed">Не удалось сделать снимок экрана: %1$s</string>
+    <string name="overlay_screenshot_no_phone_control">Управление телефоном выключено. Включите его в Настройки > Специальные возможности.</string>
 </resources>
