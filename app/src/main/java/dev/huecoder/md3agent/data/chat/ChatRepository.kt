@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
 
 data class ChatBranch(val messages: List<MessageEntity>, val versions: Map<String, MessageVersions>)
@@ -148,6 +150,22 @@ class ChatRepository(
         )
         messageDao.fork(fork, copies)
         return fork
+    }
+
+    suspend fun exportTo(chatIds: Collection<String>, output: OutputStream) {
+        val archived = chatIds.mapNotNull { id -> chatDao.get(id)?.let { ArchivedChat(it, messageDao.all(id)) } }
+        ChatArchive.write(output, archived, attachments::file)
+    }
+
+    suspend fun importFrom(input: InputStream): List<String> {
+        val imported = ChatArchive.read(input, attachments)
+        try {
+            imported.forEach { messageDao.fork(it.chat, it.messages) }
+        } catch (e: Exception) {
+            attachments.delete(imported.flatMap { it.messages }.flatMap { Attachment.decode(it.attachmentsJson) })
+            throw e
+        }
+        return imported.map { it.chat.id }
     }
 
     suspend fun reopen(failed: MessageEntity, modelId: String): MessageEntity =

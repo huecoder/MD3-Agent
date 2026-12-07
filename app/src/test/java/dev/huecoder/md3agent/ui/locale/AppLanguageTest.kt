@@ -25,7 +25,7 @@ class AppLanguageTest {
     @Test
     fun `stepping wraps around the list`() {
         assertEquals(AppLanguage.ENGLISH, AppLanguage.RUSSIAN.next(1))
-        assertEquals(AppLanguage.GERMAN, AppLanguage.RUSSIAN.next(-1))
-        assertEquals(AppLanguage.RUSSIAN, AppLanguage.GERMAN.next(1))
+        assertEquals(AppLanguage.CHINESE_SIMPLIFIED, AppLanguage.RUSSIAN.next(-1))
+        assertEquals(AppLanguage.RUSSIAN, AppLanguage.CHINESE_SIMPLIFIED.next(1))
     }
 }

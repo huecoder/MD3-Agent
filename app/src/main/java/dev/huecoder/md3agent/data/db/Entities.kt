@@ -7,7 +7,9 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(
     tableName = "chats",
     indices = [Index("updatedAt"), Index("folderId")],
@@ -35,6 +37,7 @@ data class ChatEntity(
 val ChatEntity.selection: ModelSelection?
     get() = if (providerId != null && !modelId.isNullOrBlank()) ModelSelection(providerId, modelId, reasoningEffort?.let(ReasoningEffort::fromWire)) else null
 
+@Serializable
 enum class TitleSource { FIRST_MESSAGE, GENERATED, USER }
 
 @Entity(tableName = "folders")
@@ -46,10 +49,13 @@ data class FolderEntity(
     val colorKey: String? = null,
 )
 
+@Serializable
 enum class MessageRole { SYSTEM, USER, ASSISTANT, TOOL, COMPACTION }
 
+@Serializable
 enum class MessageStatus { COMPLETE, STREAMING, ERROR, CANCELLED }
 
+@Serializable
 @Entity(
     tableName = "messages",
     foreignKeys = [

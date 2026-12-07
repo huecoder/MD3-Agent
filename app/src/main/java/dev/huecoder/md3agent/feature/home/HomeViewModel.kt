@@ -10,9 +10,11 @@ import dev.huecoder.md3agent.data.chat.FolderLook
 import dev.huecoder.md3agent.data.db.ChatSummary
 import dev.huecoder.md3agent.data.settings.AgentSettings
 import dev.huecoder.md3agent.data.db.FolderEntity
+import dev.huecoder.md3agent.data.files.ViewableFile
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.data.settings.SwipeAction
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.InputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -49,6 +54,10 @@ sealed interface HomeNotice {
 
     data class Trashed(override val chatIds: Set<String>) : HomeNotice
     data class Archived(override val chatIds: Set<String>) : HomeNotice
+    data class Imported(override val chatIds: Set<String>) : HomeNotice
+    data object TransferFailed : HomeNotice {
+        override val chatIds: Set<String> = emptySet()
+    }
 }
 
 data class HomeUiState(
@@ -176,6 +185,33 @@ class HomeViewModel(
     fun undo(notice: HomeNotice) = when (notice) {
         is HomeNotice.Trashed -> restore(notice.chatIds)
         is HomeNotice.Archived -> unarchive(notice.chatIds)
+        is HomeNotice.Imported -> deleteForever(notice.chatIds)
+        HomeNotice.TransferFailed -> Unit
+    }
+
+    fun export(chatIds: Set<String>, directory: File, onReady: (ViewableFile) -> Unit) {
+        val titles = state.value.groups.flatMap { it.chats }.filter { it.id in chatIds }.map { it.chat.title }
+        val name = (titles.singleOrNull()?.replace(UNSAFE_FILE_CHARS, "_")?.trim()?.take(MAX_FILE_NAME).orEmpty().ifEmpty { "md3-chats" }) + ".zip"
+        selection.update { emptySet() }
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    directory.deleteRecursively()
+                    directory.mkdirs()
+                    File(directory, name).also { file -> file.outputStream().use { chats.exportTo(chatIds, it) } }
+                }
+            }.onSuccess { onReady(ViewableFile(it, name, "application/zip")) }
+                .onFailure { _notices.send(HomeNotice.TransferFailed) }
+        }
+    }
+
+    fun import(open: () -> InputStream?) {
+        viewModelScope.launch {
+            val ids = runCatching {
+                withContext(Dispatchers.IO) { (open() ?: error("Could not open the file")).use { chats.importFrom(it) } }
+            }.getOrNull()
+            _notices.send(if (ids.isNullOrEmpty()) HomeNotice.TransferFailed else HomeNotice.Imported(ids.toSet()))
+        }
     }
 
     private fun update(chatIds: Set<String>, change: suspend (Set<String>) -> Unit) {
@@ -235,5 +271,7 @@ class HomeViewModel(
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
         const val DAYS_IN_WEEK = 7L
+        const val MAX_FILE_NAME = 60
+        val UNSAFE_FILE_CHARS = Regex("[\\\\/:*?\"<>|\\n\\r]")
     }
 }
