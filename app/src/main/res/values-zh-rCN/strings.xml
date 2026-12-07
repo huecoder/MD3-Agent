@@ -507,7 +507,8 @@
     <string name="reasoning_low">低</string>
     <string name="reasoning_medium">中</string>
     <string name="reasoning_high">高</string>
-    <string name="reasoning_xhigh">最大</string>
+    <string name="reasoning_xhigh">超高</string>
+    <string name="reasoning_max">最大</string>
     <string name="chat_change_model">更改模型</string>
     <string name="chat_model_and_agent">模型和代理</string>
     <string name="home_agent_picker">新聊天的模型和代理</string>

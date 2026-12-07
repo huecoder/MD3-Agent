@@ -123,4 +123,10 @@ class ModelCatalogParsingTest {
         assertEquals(0.5, info.details?.costFactor)
         assertEquals(true, info.details?.canSpeak)
     }
+
+    @Test
+    fun `max reasoning effort is recognized case insensitively`() {
+        assertEquals(ReasoningEffort.MAX, ReasoningEffort.fromWire("Max"))
+        assertEquals("max", ReasoningEffort.MAX.wireName)
+    }
 }

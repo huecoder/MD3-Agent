@@ -492,7 +492,8 @@
     <string name="reasoning_low">Niedrig</string>
     <string name="reasoning_medium">Mittel</string>
     <string name="reasoning_high">Hoch</string>
-    <string name="reasoning_xhigh">Maximal</string>
+    <string name="reasoning_xhigh">XHigh</string>
+    <string name="reasoning_max">Maximal</string>
     <string name="chat_change_model">Modell wechseln</string>
     <string name="chat_model_and_agent">Modell und Agent</string>
     <string name="home_agent_picker">Modell und Agent für neue Chats</string>

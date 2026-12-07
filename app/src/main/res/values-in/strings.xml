@@ -487,7 +487,8 @@
     <string name="reasoning_low">Rendah</string>
     <string name="reasoning_medium">Sedang</string>
     <string name="reasoning_high">Tinggi</string>
-    <string name="reasoning_xhigh">Maks</string>
+    <string name="reasoning_xhigh">XHigh</string>
+    <string name="reasoning_max">Maks</string>
     <string name="chat_change_model">Ganti model</string>
     <string name="chat_model_and_agent">Model dan agen</string>
     <string name="home_agent_picker">Model dan agen untuk obrolan baru</string>

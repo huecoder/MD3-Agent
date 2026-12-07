@@ -29,6 +29,7 @@ object GeminiChatWire : ChatWire {
     private const val LEVELED_THINKING_FAMILY = "gemini-3"
     private const val PRO_FAMILY = "pro"
     private const val PRO_MIN_BUDGET = 128
+private const val NON_PRO_MAX_BUDGET = 24_576
 
     override fun request(endpoint: ProviderEndpoint, chat: ChatRequest): Request = endpoint
         .authorizedRequest(methodUrl(endpoint, chat.model, "streamGenerateContent").newBuilder().addQueryParameter("alt", "sse").build())
@@ -83,7 +84,7 @@ object GeminiChatWire : ChatWire {
             put("thinkingLevel", if (effort <= ReasoningEffort.LOW) "low" else "high")
         } else {
             val budget = thinkingBudget(effort)
-            put("thinkingBudget", if (model.contains(PRO_FAMILY)) budget.coerceAtLeast(PRO_MIN_BUDGET) else budget)
+            put("thinkingBudget", if (model.contains(PRO_FAMILY)) budget.coerceAtLeast(PRO_MIN_BUDGET) else budget.coerceAtMost(NON_PRO_MAX_BUDGET))
         }
     }
 
@@ -94,6 +95,7 @@ object GeminiChatWire : ChatWire {
         ReasoningEffort.MEDIUM -> 8_192
         ReasoningEffort.HIGH -> 16_384
         ReasoningEffort.XHIGH -> 24_576
+        ReasoningEffort.MAX -> 32_768
     }
 
     private fun contents(turns: List<ChatTurn>): List<Content> {

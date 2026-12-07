@@ -10,6 +10,7 @@ enum class ReasoningEffort(val wireName: String) {
     MEDIUM("medium"),
     HIGH("high"),
     XHIGH("xhigh"),
+    MAX("max"),
     ;
 
     companion object {
