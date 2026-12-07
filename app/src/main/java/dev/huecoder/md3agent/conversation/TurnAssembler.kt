@@ -64,7 +64,7 @@ object TurnAssembler {
                         .mapNotNull { attachments[it.id] as? AttachmentContent.Image }
                         .map { it.dataUrl }
                 }
-                MessageRole.SYSTEM -> Unit
+                MessageRole.SYSTEM, MessageRole.COMPACTION -> Unit
             }
         }
         flushToolImages()

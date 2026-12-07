@@ -55,7 +55,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.net.URI
 
 @Composable
-fun WorkBlock(work: ReplyPart.Work, modifier: Modifier = Modifier) {
+fun WorkBlock(work: ReplyPart.Work, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     val steps = work.steps
     val calls = work.calls
     val current = calls.firstOrNull { it.status == ToolStatus.AWAITING_APPROVAL } ?: calls.firstOrNull { it.status == ToolStatus.RUNNING }
@@ -70,6 +70,7 @@ fun WorkBlock(work: ReplyPart.Work, modifier: Modifier = Modifier) {
     ExpandableBlock(
         title = title,
         modifier = modifier,
+        trailing = trailing,
         leading = {
             when {
                 current != null -> StatusMark(current.status)

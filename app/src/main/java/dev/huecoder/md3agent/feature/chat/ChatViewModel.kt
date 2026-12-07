@@ -16,6 +16,14 @@ import dev.huecoder.md3agent.conversation.UserPrompts
 import dev.huecoder.md3agent.data.attachments.Attachment
 import dev.huecoder.md3agent.data.attachments.AttachmentStore
 import dev.huecoder.md3agent.data.attachments.AttachmentTooLargeException
+import dev.huecoder.md3agent.data.changes.ChangeDirection
+import dev.huecoder.md3agent.data.changes.ChangeOutcome
+import dev.huecoder.md3agent.data.changes.ChangePlan
+import dev.huecoder.md3agent.data.changes.ChangeRollback
+import dev.huecoder.md3agent.data.changes.DiffLine
+import dev.huecoder.md3agent.data.changes.FileChange
+import dev.huecoder.md3agent.data.changes.FileHistory
+import dev.huecoder.md3agent.data.changes.ReplyChanges
 import dev.huecoder.md3agent.data.chat.ChatBranch
 import dev.huecoder.md3agent.data.chat.ChatLook
 import dev.huecoder.md3agent.data.chat.ChatRepository
@@ -25,6 +33,7 @@ import dev.huecoder.md3agent.data.files.ViewableFile
 import dev.huecoder.md3agent.data.settings.AgentProfile
 import dev.huecoder.md3agent.data.settings.AgentSettings
 import dev.huecoder.md3agent.data.settings.AttachMenuStyle
+import dev.huecoder.md3agent.data.settings.ChangesStyle
 import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
 import dev.huecoder.md3agent.data.settings.ChatSettings
 import dev.huecoder.md3agent.data.settings.ContextDisplay
@@ -49,6 +58,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -71,6 +81,7 @@ data class ChatUiState(
     val showTokenUsage: Boolean = false,
     val showContext: Boolean = false,
     val attachMenu: AttachMenuStyle = AttachMenuStyle.COMPACT,
+    val changesStyle: ChangesStyle = ChangesStyle.COMPACT,
     val header: ChatHeaderStyle = ChatHeaderStyle.COMPACT,
     val decoration: HeaderDecoration = HeaderDecoration.OFF,
     val contextDisplay: ContextDisplay = ContextDisplay.NUMBERS,
@@ -86,6 +97,10 @@ data class ChatUiState(
     val focusItemId: String? = null,
     val incognito: Boolean = false,
     val blockScreenshots: Boolean = false,
+    val compactSuggestAt: Int = 0,
+    val isCompacting: Boolean = false,
+    val canSpeak: Boolean = false,
+    val compactOffer: Int? = null,
 ) {
     val isStarted: Boolean get() = chatId != null
 
@@ -113,6 +128,8 @@ class ChatViewModel(
     synthesizers: (VoiceSettings, AgentProfile) -> SpeechSynthesizer,
     private val screenNote: () -> String? = { null },
     private val incognito: Boolean = false,
+    private val history: FileHistory? = null,
+    private val rollback: ChangeRollback? = null,
 ) : ViewModel() {
     private val chatId = MutableStateFlow(initialChatId)
     private val pendingFocus = MutableStateFlow(focusMessageId)
@@ -121,6 +138,8 @@ class ChatViewModel(
     private val pending = MutableStateFlow(PendingAttachments(items = restoredAttachments(initialChatId)))
     private var draftText = chats.draft(initialChatId).text
     private val pendingSelection = MutableStateFlow<ModelSelection?>(null)
+    private val earlierPages = MutableStateFlow(0)
+    private val offerDismissed = MutableStateFlow(false)
     private val pendingAgentId = MutableStateFlow<String?>(null)
 
     val errors: StateFlow<UiText?> = _errors.asStateFlow()
@@ -152,13 +171,82 @@ class ChatViewModel(
                     buildState(id, chat, branch, drafts[id], focus)
                         .copy(agentId = agent.id, agentName = agent.name)
                         .withChatSettings(current.chat)
+                        .copy(canSpeak = current.voice.hasProviders)
                         .withSelection(chat?.selection ?: current.activeSelection, current.chat)
                 }
             }
         }
         .combine(runner.queues) { state, queues -> state.copy(queued = queues[state.chatId].orEmpty()) }
+        .combine(runner.compacting) { state, busy -> state.copy(isCompacting = state.chatId in busy) }
+        .combine(earlierPages) { state, pages ->
+            val shown = ChatTimeline.paginate(state.messages, pages, state.focusItemId)
+            state.copy(messages = if (state.isCompacting) shown + ChatItem.Compaction(COMPACTING_ID, null, null) else shown)
+        }
+        .combine(offerDismissed) { state, dismissed -> state.withOffer(dismissed) }
         .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0, incognito = incognito) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState(chatId = initialChatId))
+
+    val changes: StateFlow<Map<String, ReplyChanges>> = chatId
+        .flatMapLatest { id ->
+            val log = history
+            if (id == null || log == null) {
+                flowOf(emptyMap())
+            } else {
+                combine(state.map { replyCallIds(it.messages) }.distinctUntilChanged(), log.observe(id)) { calls, revisions -> log.replyChanges(calls, revisions) }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
+
+    private fun replyCallIds(messages: List<ChatItem>): Map<String, Set<String>> =
+        messages.filterIsInstance<ChatItem.Reply>().associate { reply -> reply.id to callIdsOf(reply) }.filterValues { it.isNotEmpty() }
+
+    private fun callIdsOf(reply: ChatItem.Reply): Set<String> =
+        reply.parts.filterIsInstance<ReplyPart.Work>().flatMap { work -> work.calls.map { it.id } }.toSet()
+
+    suspend fun diffOf(change: FileChange): List<DiffLine>? = history?.diff(change)
+
+    suspend fun planChanges(files: List<FileChange>, direction: ChangeDirection): List<ChangePlan> =
+        rollback?.plan(files, direction, fileScope()).orEmpty()
+
+    suspend fun applyChanges(plans: List<ChangePlan>, overwrite: Set<String>, direction: ChangeDirection) {
+        val outcomes = rollback?.apply(plans, overwrite, direction, fileScope()).orEmpty()
+        reportUnfinished(outcomes)
+    }
+
+    private suspend fun fileScope() = settings.current().tools.access.files
+
+    private fun reportUnfinished(outcomes: List<ChangeOutcome>) {
+        val unfinished = outcomes.count { it !is ChangeOutcome.Done }
+        if (unfinished > 0) _errors.value = UiText.Resource(R.string.changes_not_restored, listOf(unfinished))
+    }
+
+    suspend fun changesAfter(messageId: String): ReplyChanges? {
+        val id = chatId.value ?: return null
+        val log = history ?: return null
+        val callIds = state.value.messages.dropWhile { it.id != messageId }.drop(1)
+            .filterIsInstance<ChatItem.Reply>().flatMap { callIdsOf(it) }.toSet()
+        if (callIds.isEmpty()) return null
+        return log.replyChanges(mapOf(AFTER_EDIT to callIds), log.observe(id).first())[AFTER_EDIT]
+    }
+
+    private suspend fun undoFilesAfter(messageId: String) {
+        val live = changesAfter(messageId)?.files.orEmpty().filterNot { it.rolledBack }
+        if (live.isEmpty()) return
+        applyChanges(planChanges(live, ChangeDirection.UNDO), emptySet(), ChangeDirection.UNDO)
+    }
+
+    fun revert(messageId: String, restoreFiles: Boolean, onReverted: (String) -> Unit) {
+        val id = chatId.value ?: return
+        val message = state.value.messages.firstOrNull { it.id == messageId } as? ChatItem.User ?: return
+        viewModelScope.launch {
+            runner.cancelAndWait(id)
+            if (restoreFiles) undoFilesAfter(messageId)
+            chats.revertBefore(id, messageId)
+            pending.update { it.copy(items = it.items + message.attachments) }
+            persistDraft()
+            onReverted(message.content)
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -167,7 +255,28 @@ class ChatViewModel(
         viewModelScope.launch {
             speaker.failures.collect { _speechError.value = it }
         }
+        viewModelScope.launch {
+            runner.compactFailures.collect { if (it.chatId == chatId.value) _errors.value = UiText.Resource(R.string.chat_compact_failed, listOf(it.reason)) }
+        }
     }
+
+    fun compact() {
+        val id = chatId.value ?: return
+        if (state.value.isStreaming || state.value.isCompacting) return
+        runner.compact(id)
+    }
+
+    fun dismissCompactOffer() {
+        offerDismissed.value = true
+    }
+
+    fun loadEarlier() = earlierPages.update { it + 1 }
+
+    private fun ChatUiState.withOffer(dismissed: Boolean) = copy(
+        compactOffer = contextTokens?.takeIf { used ->
+            isStarted && !dismissed && !isStreaming && !isCompacting && compactSuggestAt > 0 && used >= compactSuggestAt
+        },
+    )
 
     fun noteDictation() {
         inputFromVoice = true
@@ -196,14 +305,17 @@ class ChatViewModel(
         }
     }
 
-    fun edit(messageId: String, text: String) {
+    fun edit(messageId: String, text: String, undoFiles: Boolean = false) {
         val id = chatId.value ?: return
         if (pending.value.importing > 0) return
         val added = pending.value.items
         pending.update { it.copy(items = emptyList()) }
         if (shouldNarrate(fromVoice = inputFromVoice)) narration.arm(latestReplyId())
         inputFromVoice = false
-        viewModelScope.launch { runner.edit(id, messageId, text, added) }
+        viewModelScope.launch {
+            if (undoFiles) undoFilesAfter(messageId)
+            runner.edit(id, messageId, text, added)
+        }
     }
 
     fun selectVersion(messageId: String) {
@@ -271,11 +383,13 @@ class ChatViewModel(
         showTokenUsage = chat.showTokenUsage,
         showContext = chat.showContext,
         attachMenu = chat.attachMenu,
+        changesStyle = chat.changesStyle,
         header = chat.header,
         decoration = chat.decoration,
         contextDisplay = chat.contextDisplay,
         typing = chat.typing,
         blockScreenshots = chat.blockIncognitoScreenshots,
+        compactSuggestAt = chat.compactSuggestAt,
     )
 
     private suspend fun ChatUiState.withSelection(selection: ModelSelection?, chat: ChatSettings): ChatUiState {
@@ -428,5 +542,7 @@ class ChatViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val COMPACTING_ID = "compacting"
+        const val AFTER_EDIT = "after-edit"
     }
 }

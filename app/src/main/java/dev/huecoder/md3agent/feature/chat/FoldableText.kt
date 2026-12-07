@@ -39,7 +39,7 @@ import dev.huecoder.md3agent.ui.haptics.rememberHaptics
 import kotlin.math.roundToInt
 
 @Composable
-fun FoldableText(text: String, stateKey: String, fadeColor: Color, modifier: Modifier = Modifier) {
+fun FoldableText(text: String, stateKey: String, fadeColor: Color, modifier: Modifier = Modifier, onQuoteClick: ((String) -> Boolean)? = null) {
     val style = MaterialTheme.typography.bodyLarge
     val lineHeight = with(LocalDensity.current) { style.lineHeight.toPx() }
     val foldFrom = lineHeight * FOLD_FROM_LINES
@@ -65,13 +65,11 @@ fun FoldableText(text: String, stateKey: String, fadeColor: Color, modifier: Mod
                     layout(placeable.width, height) { placeable.place(0, 0) }
                 },
         ) {
-            SelectionContainer {
-                if (QuoteMarks.hasQuotes(text)) {
-                    val (quoted, pills) = rememberQuotedText(text, style, LocalContentColor.current.copy(alpha = QUOTE_PILL_ALPHA), LocalContentColor.current)
-                    Text(quoted, style = style, inlineContent = pills, onTextLayout = { foldable = it.size.height > foldFrom })
-                } else {
-                    Text(text, style = style, onTextLayout = { foldable = it.size.height > foldFrom })
-                }
+            if (QuoteMarks.hasQuotes(text)) {
+                val (quoted, pills) = rememberQuotedText(text, style, LocalContentColor.current.copy(alpha = QUOTE_PILL_ALPHA), LocalContentColor.current, onQuoteClick)
+                Text(quoted, style = style, inlineContent = pills, onTextLayout = { foldable = it.size.height > foldFrom })
+            } else {
+                SelectionContainer { Text(text, style = style, onTextLayout = { foldable = it.size.height > foldFrom }) }
             }
         }
         if (foldable) FoldToggle(expanded, reveal) { expanded = !expanded }

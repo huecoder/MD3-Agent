@@ -23,7 +23,7 @@ data class ChatSummary(
     val agentId: String? = null,
 )
 
-data class AttachedFiles(val role: MessageRole, val attachmentsJson: String, val createdAt: Long)
+data class AttachedFiles(val messageId: String, val chatId: String, val role: MessageRole, val attachmentsJson: String, val createdAt: Long)
 
 data class UsageRow(
     val modelId: String?,
@@ -110,6 +110,9 @@ interface ChatDao {
 
     @Query("UPDATE chats SET leafId = :leafId WHERE id = :id")
     suspend fun setLeaf(id: String, leafId: String)
+
+    @Query("UPDATE chats SET leafId = :leafId, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun rewind(id: String, leafId: String?, updatedAt: Long)
 
     @Query("UPDATE chats SET providerId = :providerId, modelId = :modelId, reasoningEffort = :reasoningEffort WHERE id = :id")
     suspend fun setModel(id: String, providerId: String?, modelId: String?, reasoningEffort: String?)
@@ -229,7 +232,7 @@ abstract class MessageDao {
 
     @Query(
         """
-        SELECT m.role, m.attachmentsJson, m.createdAt FROM messages m JOIN chats c ON c.id = m.chatId
+        SELECT m.id AS messageId, m.chatId AS chatId, m.role, m.attachmentsJson, m.createdAt FROM messages m JOIN chats c ON c.id = m.chatId
         WHERE m.attachmentsJson IS NOT NULL AND c.trashedAt IS NULL
         ORDER BY m.createdAt DESC
         """,

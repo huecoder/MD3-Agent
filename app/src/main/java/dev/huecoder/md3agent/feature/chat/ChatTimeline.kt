@@ -19,15 +19,10 @@ import dev.huecoder.md3agent.tools.ShowChartTool
 import dev.huecoder.md3agent.tools.ShowDiagramTool
 import dev.huecoder.md3agent.tools.DiagramSpec
 import dev.huecoder.md3agent.tools.ShowUiTool
-import dev.huecoder.md3agent.tools.web.ReadWebpageTool
-import dev.huecoder.md3agent.tools.web.SearchResults
-import dev.huecoder.md3agent.tools.web.WebSearchTool
 import dev.huecoder.md3agent.ui.text.UiText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import java.net.URI
 
 enum class ToolStatus { AWAITING_APPROVAL, RUNNING, DONE, ERROR, DENIED, CANCELLED }
 
@@ -40,8 +35,6 @@ data class ToolCallUi(
     val attachments: List<Attachment> = emptyList(),
 )
 
-data class SourceUi(val title: String, val url: String, val host: String)
-
 sealed interface ChatItem {
     val id: String
 
@@ -51,6 +44,12 @@ sealed interface ChatItem {
         val attachments: List<Attachment>,
         val versions: MessageVersions? = null,
     ) : ChatItem
+
+    data class Compaction(override val id: String, val before: Int?, val after: Int?) : ChatItem
+
+    data object LoadEarlier : ChatItem {
+        override val id = "load-earlier"
+    }
 
     data class Reply(
         override val id: String,
@@ -91,14 +90,13 @@ sealed interface WorkStep {
 }
 
 data class ReplyEnd(
-    val sources: List<SourceUi>,
     val ui: ReplyUi,
     val fullText: String,
     val isLatest: Boolean,
 )
 
 object ChatTimeline {
-    private const val MAX_SOURCES = 8
+    private const val PAGE_TURNS = 20
     private val json = Json { ignoreUnknownKeys = true }
 
     fun itemFor(messageId: String, messages: List<MessageEntity>, items: List<ChatItem>): String? {
@@ -109,7 +107,7 @@ object ChatTimeline {
 
     fun build(messages: List<MessageEntity>, draft: StreamingDraft?, versions: Map<String, MessageVersions> = emptyMap()): List<ChatItem> {
         val results = messages.filter { it.role == MessageRole.TOOL }.associateBy { it.toolCallId }
-        val visible = messages.filter { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT }
+        val visible = messages.filter { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT || it.role == MessageRole.COMPACTION }
         val items = mutableListOf<ChatItem>()
         val pendingRounds = mutableListOf<MessageEntity>()
 
@@ -122,6 +120,9 @@ object ChatTimeline {
         for (row in visible) {
             if (row.role == MessageRole.ASSISTANT) {
                 pendingRounds += row
+            } else if (row.role == MessageRole.COMPACTION) {
+                flushReply(isLatest = false)
+                items += ChatItem.Compaction(row.id, row.promptTokens, row.completionTokens)
             } else {
                 flushReply(isLatest = false)
                 items += ChatItem.User(row.id, row.content, Attachment.decode(row.attachmentsJson), versions[row.id])
@@ -129,6 +130,17 @@ object ChatTimeline {
         }
         flushReply(isLatest = true)
         return items
+    }
+
+    fun paginate(items: List<ChatItem>, revealedPages: Int, focusId: String? = null): List<ChatItem> {
+        val marker = items.indexOfLast { it is ChatItem.Compaction }
+        if (marker <= 0) return items
+        var start = marker
+        repeat(revealedPages * PAGE_TURNS) {
+            if (start > 0) start = items.subList(0, start).indexOfLast { it is ChatItem.User }.coerceAtLeast(0)
+        }
+        if (focusId != null && items.indexOfFirst { it.id == focusId } in 0 until start) start = 0
+        return if (start == 0) items else listOf(ChatItem.LoadEarlier) + items.drop(start)
     }
 
     private fun reply(rounds: List<MessageEntity>, results: Map<String?, MessageEntity>, draft: StreamingDraft?, isLatest: Boolean): ChatItem.Reply {
@@ -147,7 +159,7 @@ object ChatTimeline {
             startedAt = rounds.first().createdAt,
             finishedAt = if (isActive) null else rounds.last().finishedAt,
             usage = usages.reduceOrNull(TokenUsage::plus),
-            end = if (isActive) null else replyEnd(rounds, results, isLatest),
+            end = if (isActive) null else replyEnd(rounds, isLatest),
             anchor = rounds.first(),
             retry = live?.retry?.let { RetryNotice(it.attempt, it.limit, it.resumesAt, errorText(it.error)) },
         )
@@ -237,32 +249,14 @@ object ChatTimeline {
         return ToolCallUi(id, name, parseArguments(arguments), status, result?.content, Attachment.decode(result?.attachmentsJson))
     }
 
-    private fun replyEnd(rows: List<MessageEntity>, results: Map<String?, MessageEntity>, isLatest: Boolean): ReplyEnd {
+    private fun replyEnd(rows: List<MessageEntity>, isLatest: Boolean): ReplyEnd {
         val calls = rows.flatMap { TurnAssembler.decodeToolCalls(it.toolCallsJson) }
         val ui = calls.lastOrNull { it.name == ShowUiTool.NAME }?.let { ReplyUi.parse(it.arguments) } ?: ReplyUi(emptyList(), emptyList())
         return ReplyEnd(
-            sources = calls.flatMap { sourcesOf(it, results[it.id]) }.distinctBy { it.url }.take(MAX_SOURCES),
             ui = ui,
             fullText = rows.joinToString("\n\n") { it.content }.trim(),
             isLatest = isLatest,
         )
-    }
-
-    private fun sourcesOf(call: ToolCall, result: MessageEntity?): List<SourceUi> {
-        if (result == null || result.status == MessageStatus.ERROR) return emptyList()
-        return when (call.name) {
-            WebSearchTool.NAME -> runCatching { json.decodeFromString(SearchResults.serializer(), result.content) }
-                .getOrNull()?.results.orEmpty().mapNotNull { source(it.title, it.url) }
-            ReadWebpageTool.NAME -> listOfNotNull(
-                (parseArguments(call.arguments)["url"] as? JsonPrimitive)?.content?.let { source(title = it, url = it) },
-            )
-            else -> emptyList()
-        }
-    }
-
-    private fun source(title: String, url: String): SourceUi? {
-        val host = runCatching { URI(url).host }.getOrNull()?.removePrefix("www.") ?: return null
-        return SourceUi(title, url, host)
     }
 
     internal fun parseArguments(raw: String): JsonObject =

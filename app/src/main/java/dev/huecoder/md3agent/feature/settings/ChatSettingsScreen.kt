@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Attach_file
+import com.composables.icons.materialsymbols.rounded.Description
+import com.composables.icons.materialsymbols.rounded.Photo_library
 import com.composables.icons.materialsymbols.rounded.Auto_awesome
 import com.composables.icons.materialsymbols.rounded.Autorenew
 import com.composables.icons.materialsymbols.rounded.Visibility_off
@@ -19,11 +21,15 @@ import com.composables.icons.materialsymbols.rounded.Eco
 import com.composables.icons.materialsymbols.rounded.Numbers
 import com.composables.icons.materialsymbols.rounded.Pie_chart
 import com.composables.icons.materialsymbols.rounded.Web_asset
+import com.composables.icons.materialsymbols.rounded.Compress
 import dev.huecoder.md3agent.R
+import dev.huecoder.md3agent.feature.chat.TokenText
 import dev.huecoder.md3agent.data.settings.AttachMenuStyle
+import dev.huecoder.md3agent.data.settings.ChangesStyle
 import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
 import dev.huecoder.md3agent.data.settings.ContextDisplay
 import dev.huecoder.md3agent.data.settings.HeaderDecoration
+import dev.huecoder.md3agent.data.settings.ImageQuality
 import dev.huecoder.md3agent.ui.components.DropdownOption
 import dev.huecoder.md3agent.ui.components.SectionHeader
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
@@ -34,9 +40,13 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
     val viewModel = appViewModel { SettingsViewModel(it.settings) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val attachMenus = attachMenuOptions()
+    val imageQualities = imageQualityOptions()
+    val changeStyles = changesStyleOptions()
     val headerStyles = ChatHeaderStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
     val contextDisplays = ContextDisplay.entries.map { DropdownOption(it, stringResource(it.label)) }
     val decorations = HeaderDecoration.entries.map { DropdownOption(it, stringResource(it.label)) }
+    val compactOffs = stringResource(R.string.chat_compact_suggest_off)
+    val compactLimits = listOf(0, 50_000, 100_000, 200_000, 400_000).map { DropdownOption(it, if (it == 0) compactOffs else TokenText.short(it)) }
 
     SettingsScaffold(stringResource(R.string.settings_chat), onBack) { padding ->
         val current = settings ?: return@SettingsScaffold
@@ -81,10 +91,19 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
             SectionHeader(stringResource(R.string.chat_settings_section_replies))
             CardGroup {
                 card { shape ->
+                    MenuCard(
+                        icon = MaterialSymbols.Rounded.Description,
+                        title = stringResource(R.string.chat_settings_changes_style),
+                        options = changeStyles,
+                        selected = current.chat.changesStyle,
+                        onSelect = { style -> viewModel.updateChat { it.copy(changesStyle = style) } },
+                        shape = shape,
+                    )
+                }
+                card { shape ->
                     SwitchCard(
                         icon = MaterialSymbols.Rounded.Numbers,
                         title = stringResource(R.string.chat_settings_show_tokens),
-                        summary = stringResource(R.string.chat_settings_show_tokens_summary),
                         checked = current.chat.showTokenUsage,
                         onCheckedChange = { value -> viewModel.updateChat { it.copy(showTokenUsage = value) } },
                         shape = shape,
@@ -94,9 +113,18 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                     SwitchCard(
                         icon = MaterialSymbols.Rounded.Data_usage,
                         title = stringResource(R.string.chat_settings_show_context),
-                        summary = stringResource(R.string.chat_settings_show_context_summary),
                         checked = current.chat.showContext,
                         onCheckedChange = { value -> viewModel.updateChat { it.copy(showContext = value) } },
+                        shape = shape,
+                    )
+                }
+                card { shape ->
+                    MenuCard(
+                        icon = MaterialSymbols.Rounded.Compress,
+                        title = stringResource(R.string.chat_settings_compact_suggest),
+                        options = compactLimits,
+                        selected = current.chat.compactSuggestAt,
+                        onSelect = { limit -> viewModel.updateChat { it.copy(compactSuggestAt = limit) } },
                         shape = shape,
                     )
                 }
@@ -104,7 +132,6 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                     SwitchCard(
                         icon = MaterialSymbols.Rounded.Auto_awesome,
                         title = stringResource(R.string.chat_settings_auto_title),
-                        summary = stringResource(R.string.chat_settings_auto_title_summary),
                         checked = current.chat.autoTitle,
                         onCheckedChange = { value -> viewModel.updateChat { it.copy(autoTitle = value) } },
                         shape = shape,
@@ -114,7 +141,6 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                     SwitchCard(
                         icon = MaterialSymbols.Rounded.Autorenew,
                         title = stringResource(R.string.chat_settings_auto_retry),
-                        summary = stringResource(R.string.chat_settings_auto_retry_summary),
                         checked = current.chat.autoRetry,
                         onCheckedChange = { value -> viewModel.updateChat { it.copy(autoRetry = value) } },
                         shape = shape,
@@ -144,6 +170,16 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
                         shape = shape,
                     )
                 }
+                card { shape ->
+                    MenuCard(
+                        icon = MaterialSymbols.Rounded.Photo_library,
+                        title = stringResource(R.string.chat_settings_image_quality),
+                        options = imageQualities,
+                        selected = current.chat.imageQuality,
+                        onSelect = { quality -> viewModel.updateChat { it.copy(imageQuality = quality) } },
+                        shape = shape,
+                    )
+                }
             }
 
             SectionHeader(stringResource(R.string.chat_settings_section_typing))
@@ -155,6 +191,29 @@ fun ChatSettingsScreen(onBack: () -> Unit) {
 @Composable
 private fun attachMenuOptions(): List<DropdownOption<AttachMenuStyle>> =
     AttachMenuStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
+
+@Composable
+private fun changesStyleOptions(): List<DropdownOption<ChangesStyle>> =
+    ChangesStyle.entries.map { DropdownOption(it, stringResource(it.label)) }
+
+@get:StringRes
+private val ChangesStyle.label: Int
+    get() = when (this) {
+        ChangesStyle.COMPACT -> R.string.chat_changes_compact
+        ChangesStyle.BLOCK -> R.string.chat_changes_block
+    }
+
+@Composable
+private fun imageQualityOptions(): List<DropdownOption<ImageQuality>> =
+    ImageQuality.entries.map { DropdownOption(it, stringResource(it.label)) }
+
+@get:StringRes
+private val ImageQuality.label: Int
+    get() = when (this) {
+        ImageQuality.SMALL -> R.string.chat_image_quality_small
+        ImageQuality.BALANCED -> R.string.chat_image_quality_balanced
+        ImageQuality.HIGH -> R.string.chat_image_quality_high
+    }
 
 @get:StringRes
 private val AttachMenuStyle.label: Int

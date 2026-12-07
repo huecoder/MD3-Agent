@@ -3,6 +3,8 @@ package dev.huecoder.md3agent.tools.files
 import dev.huecoder.md3agent.data.attachments.AttachmentStore
 import dev.huecoder.md3agent.data.attachments.ByteSize
 import dev.huecoder.md3agent.data.attachments.TextFormats
+import dev.huecoder.md3agent.data.changes.ChangeSource
+import dev.huecoder.md3agent.data.changes.FileHistory
 import dev.huecoder.md3agent.data.settings.FileScope
 import dev.huecoder.md3agent.data.settings.ToolPermission
 import dev.huecoder.md3agent.data.settings.ToolSettings
@@ -10,6 +12,7 @@ import dev.huecoder.md3agent.llm.ToolSpec
 import dev.huecoder.md3agent.system.files.DeviceFiles
 import dev.huecoder.md3agent.system.files.FileAccessException
 import dev.huecoder.md3agent.tools.Tool
+import dev.huecoder.md3agent.tools.ToolContext
 import dev.huecoder.md3agent.tools.ToolArgumentException
 import dev.huecoder.md3agent.tools.ToolOutcome
 import dev.huecoder.md3agent.tools.booleanProperty
@@ -27,6 +30,12 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+internal fun changeSource(context: ToolContext): ChangeSource? = context.callId?.let { ChangeSource(context.chatId, it) }
+
+internal suspend fun FileHistory?.record(source: ChangeSource?, file: File, scope: FileScope, change: suspend () -> Unit) {
+    if (this == null) change() else recording(source, file, scope, change)
+}
 
 internal fun fileScopeNote(files: DeviceFiles, settings: ToolSettings): String {
     val base = "File tools (${ListFilesTool.NAME}, ${ReadFileTool.NAME}, ${WriteFileTool.NAME}, ${EditFileTool.NAME}, ${SendFilesTool.NAME}) take absolute paths; " +
@@ -118,7 +127,7 @@ class ReadFileTool(private val files: DeviceFiles, private val store: Attachment
     }
 }
 
-class WriteFileTool(private val files: DeviceFiles) : Tool {
+class WriteFileTool(private val files: DeviceFiles, private val history: FileHistory? = null) : Tool {
     override val defaultPermission = ToolPermission.ASK
 
     override val spec = ToolSpec(
@@ -133,13 +142,18 @@ class WriteFileTool(private val files: DeviceFiles) : Tool {
 
     override fun promptNote(settings: ToolSettings) = fileScopeNote(files, settings)
 
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
+    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome = write(arguments, settings, null)
+
+    override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome =
+        write(arguments, settings, changeSource(context))
+
+    private suspend fun write(arguments: JsonObject, settings: ToolSettings, source: ChangeSource?): ToolOutcome {
         val file = files.resolve(arguments.requireString("path"))
         val content = (arguments["content"] as? JsonPrimitive)?.contentOrNull
             ?: throw ToolArgumentException("A string parameter 'content' is required")
         val append = arguments.optionalBoolean("append") ?: false
         val bytes = content.encodeToByteArray()
-        files.write(file, settings.access.files, bytes, append)
+        history.record(source, file, settings.access.files) { files.write(file, settings.access.files, bytes, append) }
         val verb = if (append) "Appended" else "Wrote"
         return ToolOutcome("$verb ${ByteSize.describe(bytes.size.toLong())} to ${file.path}")
     }

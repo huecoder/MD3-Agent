@@ -47,6 +47,7 @@ import com.composables.icons.materialsymbols.rounded.Close
 import com.composables.icons.materialsymbols.rounded.Content_copy
 import com.composables.icons.materialsymbols.rounded.Open_in_new
 import com.composables.icons.materialsymbols.rounded.Share
+import com.composables.icons.materialsymbols.rounded.Visibility
 import dev.huecoder.md3agent.feature.settings.ChoicePill
 import dev.huecoder.md3agent.feature.settings.Choice
 import dev.huecoder.md3agent.R
@@ -139,6 +140,13 @@ internal fun DocumentViewer(document: ViewableFile, onDismiss: () -> Unit, onLea
                         Toast.makeText(context, R.string.document_copied, Toast.LENGTH_SHORT).show()
                     }, shapes = IconButtonDefaults.shapes()) {
                         Icon(MaterialSymbols.Rounded.Content_copy, contentDescription = stringResource(R.string.document_copy))
+                    }
+                }
+                val origin = document.origin
+                val showInChat = LocalShowInChat.current
+                if (origin != null && showInChat != null) {
+                    IconButton(onClick = { onDismiss(); showInChat(origin) }, shapes = IconButtonDefaults.shapes()) {
+                        Icon(MaterialSymbols.Rounded.Visibility, contentDescription = stringResource(R.string.lightbox_show_in_chat))
                     }
                 }
                 IconButton(onClick = { context.shareFiles(listOf(document)); onLeaveApp() }, shapes = IconButtonDefaults.shapes()) {

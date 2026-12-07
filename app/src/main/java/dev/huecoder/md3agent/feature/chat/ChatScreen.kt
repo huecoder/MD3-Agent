@@ -5,6 +5,14 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import dev.huecoder.md3agent.data.changes.ReplyChanges
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
@@ -34,6 +42,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -69,6 +82,7 @@ import dev.huecoder.md3agent.assistant.AttachMenuLayer
 import dev.huecoder.md3agent.assistant.AttachMenuState
 import dev.huecoder.md3agent.assistant.AttachPage
 import dev.huecoder.md3agent.data.settings.AttachMenuStyle
+import dev.huecoder.md3agent.data.settings.ChangesStyle
 import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
 import dev.huecoder.md3agent.data.settings.TypingStyle
 import dev.huecoder.md3agent.conversation.ApprovalDecision
@@ -105,12 +119,18 @@ fun ChatScreen(
         ChatViewModel(
             chatId, focusMessageId, space.chats, space.runner, space.attachments, container.approvals, container.prompts, container.settings,
             container.modelCatalog, container.applicationScope, container::newSpeechSynthesizer, incognito = incognito,
+            history = container.fileHistory, rollback = container.changeRollback,
         )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val error by viewModel.errors.collectAsStateWithLifecycle()
     val speechError by viewModel.speechError.collectAsStateWithLifecycle()
     val speakingId by viewModel.speakingId.collectAsStateWithLifecycle()
+    val changes by viewModel.changes.collectAsStateWithLifecycle()
+    var reviewing by remember { mutableStateOf<String?>(null) }
+    var lastReviewed by remember { mutableStateOf<String?>(null) }
+    if (reviewing != null) lastReviewed = reviewing
+    var askingAboutFiles by remember { mutableStateOf<Pair<String, String>?>(null) }
     val prompt by viewModel.pendingPrompt.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -120,6 +140,9 @@ fun ChatScreen(
         viewModel.saveDraft(text)
     }
     var pickingModel by rememberSaveable { mutableStateOf(false) }
+    var reverting by rememberSaveable { mutableStateOf(false) }
+    var sendCount by remember { mutableIntStateOf(0) }
+    var revertingTo by rememberSaveable { mutableStateOf<String?>(null) }
     var showingContext by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var stashedDraft by rememberSaveable { mutableStateOf("") }
@@ -215,6 +238,26 @@ fun ChatScreen(
 
     speechError?.let { SpeechErrorDialog(it, onDismiss = viewModel::consumeSpeechError) }
 
+    askingAboutFiles?.let { (messageId, text) ->
+        RewindDialog(
+            title = stringResource(R.string.rewind_title_edit),
+            changedFiles = PendingFileChanges.countAfter(state.messages, changes, messageId),
+            onCancel = { askingAboutFiles = null },
+            onKeepFiles = { askingAboutFiles = null; viewModel.edit(messageId, text); finishEdit() },
+            onRevertFiles = { askingAboutFiles = null; viewModel.edit(messageId, text, undoFiles = true); finishEdit() },
+        )
+    }
+
+    revertingTo?.let { messageId ->
+        RewindDialog(
+            title = stringResource(R.string.rewind_title_revert),
+            changedFiles = PendingFileChanges.countAfter(state.messages, changes, messageId),
+            onCancel = { revertingTo = null },
+            onKeepFiles = { revertingTo = null; viewModel.revert(messageId, restoreFiles = false) { text -> updateInput(text) } },
+            onRevertFiles = { revertingTo = null; viewModel.revert(messageId, restoreFiles = true) { text -> updateInput(text) } },
+        )
+    }
+
     if (pickingModel) {
         ModelPickerSheet(
             model = state.selection,
@@ -286,6 +329,12 @@ fun ChatScreen(
                                     sendEntrance = sendEntrance,
                                     onEdit = startEdit.takeUnless { state.isStreaming },
                                     onSelectVersion = selectVersion.takeUnless { state.isStreaming },
+                                    changes = changes,
+                                    changesStyle = state.changesStyle,
+                                    onOpenChanges = { reviewing = it },
+                                    onLoadEarlier = viewModel::loadEarlier,
+                                    canSpeak = state.canSpeak,
+                                    sendSignal = sendCount,
                                     onFork = { reply: ChatItem.Reply -> viewModel.fork(reply, forkTitle, onOpenChat) }.takeUnless { state.incognito },
                                 )
                             }
@@ -311,20 +360,29 @@ fun ChatScreen(
                                 PromptPanel(asked, onAnswer = { viewModel.answerPrompt(asked, it) }, modifier = composerModifier)
                             } else {
                                 Column(composerModifier) {
+                                    state.compactOffer?.let { used -> CompactOffer(used, onCompact = viewModel::compact, onDismiss = viewModel::dismissCompactOffer) }
                                     if (editingId != null) EditBanner(onCancel = finishEdit)
                                     ChatInput(
                                         text = input,
-                                        skills = rememberSlashSkills(),
+                                        skills = rememberSlashCommands(),
                                         onTextChange = updateInput,
                                         isStreaming = state.isStreaming,
                                         canSend = state.canSend(input),
                                         onSend = {
                                             val editing = editingId
                                             if (editing != null) {
-                                                viewModel.edit(editing, input)
-                                                finishEdit()
+                                                if (PendingFileChanges.countAfter(state.messages, changes, editing) > 0) {
+                                                    askingAboutFiles = editing to input
+                                                } else {
+                                                    viewModel.edit(editing, input)
+                                                    finishEdit()
+                                                }
+                                            } else if (SlashCommands.builtin(input) != null) {
+                                                if (SlashCommands.builtin(input) == SlashCommands.COMPACT) viewModel.compact() else reverting = true
+                                                updateInput("")
                                             } else {
                                                 if (!state.isStreaming) sendEntrance.arm()
+                                                sendCount++
                                                 viewModel.send(input)
                                                 updateInput("")
                                             }
@@ -351,6 +409,37 @@ fun ChatScreen(
                             }
                             if (compactHeader) topBar(Modifier.align(Alignment.TopCenter))
                         }
+                    }
+                    AnimatedVisibility(
+                        visible = reviewing != null,
+                        enter = slideInHorizontally { it / 3 } + fadeIn(),
+                        exit = slideOutHorizontally { it / 3 } + fadeOut(),
+                    ) {
+                        ChangesReview(
+                            changes = lastReviewed?.let(changes::get),
+                            loadDiff = viewModel::diffOf,
+                            plan = viewModel::planChanges,
+                            apply = viewModel::applyChanges,
+                            onClose = { reviewing = null },
+                        )
+                    }
+                    if (reverting) {
+                        val users = state.messages.filterIsInstance<ChatItem.User>().asReversed()
+                        RevertSheet(
+                            messages = users,
+                            filesAfter = { id -> PendingFileChanges.countAfter(state.messages, changes, id) },
+                            loadChanges = viewModel::changesAfter,
+                            loadDiff = viewModel::diffOf,
+                            onRevert = { id ->
+                                reverting = false
+                                if (PendingFileChanges.countAfter(state.messages, changes, id) > 0) {
+                                    revertingTo = id
+                                } else {
+                                    viewModel.revert(id, restoreFiles = false) { text -> updateInput(text) }
+                                }
+                            },
+                            onDismiss = { reverting = false },
+                        )
                     }
                     AttachMenuLayer(
                         menu = attachMenu,
@@ -392,6 +481,12 @@ fun MessageList(
     onEdit: ((ChatItem.User) -> Unit)? = null,
     onSelectVersion: ((String) -> Unit)? = null,
     onFork: ((ChatItem.Reply) -> Unit)? = null,
+    changes: Map<String, ReplyChanges> = emptyMap(),
+    changesStyle: ChangesStyle = ChangesStyle.COMPACT,
+    onOpenChanges: ((String) -> Unit)? = null,
+    onLoadEarlier: (() -> Unit)? = null,
+    canSpeak: Boolean = true,
+    sendSignal: Int = 0,
 ) {
     val handoffTargetId = if (avatarHandoff?.isActive == true) messages.firstOrNull { it is ChatItem.Reply }?.id else null
     val newestId = messages.lastOrNull()?.id
@@ -412,19 +507,43 @@ fun MessageList(
             versionJump = null
         }
     }
+    val newestState = rememberUpdatedState(newestId)
+    LaunchedEffect(sendSignal) {
+        if (sendSignal == 0 || !anchor.isAtBottom) return@LaunchedEffect
+        val following = launch { snapshotFlow { newestState.value }.drop(1).collect { listState.scrollToItem(0) } }
+        listState.interactionSource.interactions.first { it is DragInteraction.Start }
+        following.cancel()
+    }
+    suspend fun reveal(target: String) {
+        val index = messages.asReversed().indexOfFirst { it.id == target }
+        if (index < 0) return
+        listState.animateScrollToItem(index)
+        flashing = target
+        flash.snapTo(1f)
+        flash.animateTo(0f, tween(FOCUS_FLASH_MS))
+        flashing = null
+    }
     LaunchedEffect(focusItemId) {
         val target = focusItemId ?: return@LaunchedEffect
-        val index = messages.asReversed().indexOfFirst { it.id == target }
-        if (index >= 0) {
-            listState.animateScrollToItem(index)
-            flashing = target
-            flash.snapTo(1f)
-            flash.animateTo(0f, tween(FOCUS_FLASH_MS))
-            flashing = null
-        }
+        reveal(target)
         onFocusShown()
     }
+    var quoteTarget by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(quoteTarget) {
+        val target = quoteTarget ?: return@LaunchedEffect
+        reveal(target)
+        quoteTarget = null
+    }
+    val latestMessages by rememberUpdatedState(messages)
+    val quoteJump = remember {
+        { quote: String, fromId: String ->
+            val source = QuoteSource.find(latestMessages, quote, fromId)
+            if (source != null) quoteTarget = source
+            source != null
+        }
+    }
     Box(modifier) {
+        CompositionLocalProvider(LocalQuoteJump provides quoteJump) {
         LazyColumn(
             state = listState,
             reverseLayout = true,
@@ -459,11 +578,14 @@ fun MessageList(
                             }
                         },
                     )
+                    is ChatItem.Compaction -> CompactionDivider(item, placed)
+                    is ChatItem.LoadEarlier -> LoadEarlierRow(onClick = { onLoadEarlier?.invoke() }, modifier = placed)
                     is ChatItem.Reply -> AssistantReply(
                         item,
                         showUsage = showUsage,
                         typing = typing,
                         isSpeaking = item.id == speakingId,
+                        canSpeak = canSpeak,
                         onRegenerate = { onRegenerate(item) },
                         onContinue = onContinue,
                         onToggleSpeech = { onToggleSpeech(item) },
@@ -472,9 +594,13 @@ fun MessageList(
                         modifier = placed,
                         avatarHandoff = avatarHandoff.takeIf { item.id == handoffTargetId },
                         onFork = onFork?.let { fork -> { fork(item) } },
+                        changes = changes[item.id],
+                        changesStyle = changesStyle,
+                        onOpenChanges = onOpenChanges?.let { open -> { open(item.id) } },
                     )
                 }
             }
+        }
         }
         ScrollToBottomButton(
             visible = !atBottom,

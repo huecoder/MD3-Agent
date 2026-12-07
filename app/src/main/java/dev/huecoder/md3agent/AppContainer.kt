@@ -11,6 +11,10 @@ import dev.huecoder.md3agent.assistant.ScreenContextStore
 import dev.huecoder.md3agent.conversation.BackgroundWorkService
 import dev.huecoder.md3agent.conversation.ChatSpace
 import dev.huecoder.md3agent.conversation.ConversationRunner
+import dev.huecoder.md3agent.data.changes.ChangeRollback
+import dev.huecoder.md3agent.data.changes.FileHistory
+import dev.huecoder.md3agent.data.changes.FileSnapshots
+import dev.huecoder.md3agent.data.changes.RevisionBlobs
 import dev.huecoder.md3agent.system.lifecycle.AppVisibility
 import dev.huecoder.md3agent.conversation.GeneratedImages
 import dev.huecoder.md3agent.conversation.UserPrompts
@@ -36,6 +40,7 @@ import dev.huecoder.md3agent.tools.memory.MemorySaveTool
 import dev.huecoder.md3agent.tools.memory.MemorySearchTool
 import dev.huecoder.md3agent.tools.memory.MemoryUpdateTool
 import dev.huecoder.md3agent.data.settings.AssistantSettings
+import dev.huecoder.md3agent.data.settings.ImageQuality
 import dev.huecoder.md3agent.feature.mode.ModeController
 import dev.huecoder.md3agent.data.settings.LockGuard
 import dev.huecoder.md3agent.data.settings.ShellMode
@@ -113,6 +118,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -135,11 +141,12 @@ class AppContainer(context: Context) {
     val httpClients = HttpClientProvider(settings.networkSettings, applicationScope)
 
     private val database = AppDatabase.build(context)
-    val attachments = AttachmentStore(context)
-    val chats = ChatRepository(database.chatDao(), database.messageDao(), database.folderDao(), attachments, ChatDrafts(appContext))
+    private val imageQuality: suspend () -> ImageQuality = { settings.settings.first().chat.imageQuality }
+    val attachments = AttachmentStore(context, imageQuality = imageQuality)
+    val chats = ChatRepository(database.chatDao(), database.messageDao(), database.folderDao(), attachments, ChatDrafts(appContext), forgetChanges = { fileHistory.forget(it) })
     private val incognitoDirectory = File(appContext.cacheDir, INCOGNITO_DIR)
     private val incognitoDatabase = AppDatabase.buildInMemory(context)
-    private val incognitoAttachments = AttachmentStore(appContext, incognitoDirectory)
+    private val incognitoAttachments = AttachmentStore(appContext, incognitoDirectory, imageQuality)
     private val incognitoChats = ChatRepository(
         incognitoDatabase.chatDao(), incognitoDatabase.messageDao(), incognitoDatabase.folderDao(), incognitoAttachments, ChatDrafts(appContext, persisted = false),
     )
@@ -169,6 +176,10 @@ class AppContainer(context: Context) {
     val shellAccess = ShellAccess(appContext)
     private val uploads = File(appContext.filesDir, UPLOADS_DIR)
     val deviceFiles = DeviceFiles(shellAccess.workspace, attachments.directory, File(appContext.cacheDir, FILE_STAGING_DIR), uploads)
+    private val revisionBlobs = RevisionBlobs(File(appContext.filesDir, REVISIONS_DIR))
+    private val fileSnapshots = FileSnapshots(deviceFiles)
+    val fileHistory = FileHistory(database.revisionDao(), revisionBlobs, fileSnapshots)
+    val changeRollback = ChangeRollback(database.revisionDao(), revisionBlobs, deviceFiles, fileSnapshots)
     val library = FileLibrary(
         appContext.contentResolver,
         uploads,
@@ -221,8 +232,8 @@ class AppContainer(context: Context) {
             RunPythonTool(python, shellAccess.workspace, phoneControl),
             ListFilesTool(deviceFiles),
             ReadFileTool(deviceFiles, attachments),
-            WriteFileTool(deviceFiles),
-            EditFileTool(deviceFiles),
+            WriteFileTool(deviceFiles, fileHistory),
+            EditFileTool(deviceFiles, fileHistory),
             SendFilesTool(deviceFiles, attachments),
             SetReminderTool(reminders),
             ListRemindersTool(reminders),
@@ -305,6 +316,7 @@ class AppContainer(context: Context) {
         val PHONE_TOOLS = setOf(PhoneScreenTool.NAME, PhoneScreenshotTool.NAME, PhoneActionTool.NAME, PhoneHandoffTool.NAME)
         const val FILE_STAGING_DIR = "file-staging"
         const val UPLOADS_DIR = "uploads"
+        const val REVISIONS_DIR = "revisions"
         const val MODEL_CATALOG_DIR = "model-catalog"
         const val SKILLS_DIR = "skills"
         const val INCOGNITO_DIR = "incognito"

@@ -13,6 +13,6 @@ fun interface SentFiles {
 
 class ChatSentFiles(private val messages: MessageDao, private val attachments: AttachmentStore) : SentFiles {
     override suspend fun all(): List<SentFile> = messages.attachedFiles().flatMap { row ->
-        Attachment.decode(row.attachmentsJson).map { SentFile(it.id, attachments.viewable(it), row.role == MessageRole.USER, row.createdAt) }
+        Attachment.decode(row.attachmentsJson).map { SentFile(it.id, attachments.viewable(it).copy(origin = FileOrigin(row.chatId, row.messageId)), row.role == MessageRole.USER, row.createdAt) }
     }
 }

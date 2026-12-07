@@ -10,11 +10,14 @@ data class ChatSettings(
     val autoRetry: Boolean = false,
     val blockIncognitoScreenshots: Boolean = false,
     val attachMenu: AttachMenuStyle = AttachMenuStyle.COMPACT,
+    val imageQuality: ImageQuality = ImageQuality.BALANCED,
+    val changesStyle: ChangesStyle = ChangesStyle.COMPACT,
     val header: ChatHeaderStyle = ChatHeaderStyle.COMPACT,
     val decoration: HeaderDecoration = HeaderDecoration.OFF,
     val contextDisplay: ContextDisplay = ContextDisplay.NUMBERS,
     val typing: TypingStyle = TypingStyle(),
     val contextWindows: Map<String, Int> = emptyMap(),
+    val compactSuggestAt: Int = DEFAULT_COMPACT_SUGGEST,
 ) {
     fun contextWindow(selection: ModelSelection): Int? = contextWindows[contextWindowKey(selection)]
 
@@ -23,11 +26,25 @@ data class ChatSettings(
         return copy(contextWindows = if (tokens == null) contextWindows - key else contextWindows + (key to tokens))
     }
 
+    companion object {
+        const val DEFAULT_COMPACT_SUGGEST = 100_000
+    }
+
     private fun contextWindowKey(selection: ModelSelection) = "${selection.providerId}:${selection.modelId}"
 }
 
 @Serializable
 enum class AttachMenuStyle { COMPACT, PANEL }
+
+@Serializable
+enum class ImageQuality(val maxSidePx: Int, val jpegQuality: Int) {
+    SMALL(1024, 75),
+    BALANCED(1600, 85),
+    HIGH(2560, 92),
+}
+
+@Serializable
+enum class ChangesStyle { COMPACT, BLOCK }
 
 @Serializable
 enum class ChatHeaderStyle { COMPACT, CLASSIC }

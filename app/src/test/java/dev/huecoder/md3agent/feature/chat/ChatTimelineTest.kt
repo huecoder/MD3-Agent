@@ -42,7 +42,7 @@ class ChatTimelineTest {
     )
 
     @Test
-    fun `a multi-round reply is one item ending with sources and suggestions, with show_ui hidden`() {
+    fun `a multi-round reply is one item ending with suggestions, with show_ui hidden`() {
         val messages = listOf(
             row(MessageRole.USER, "найди"),
             row(MessageRole.ASSISTANT, calls = listOf(search)),
@@ -61,7 +61,6 @@ class ChatTimelineTest {
         assertEquals("Вот", (text as ReplyPart.Text).content)
         assertEquals("show_ui is rendered as UI, not as a tool step", 2, reply.parts.size)
         val end = reply.end!!
-        assertEquals(listOf("open-meteo.com"), end.sources.map { it.host })
         assertEquals(listOf("Ещё"), end.ui.suggestions)
         assertTrue(end.isLatest)
     }

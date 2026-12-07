@@ -47,6 +47,8 @@ import com.composables.icons.materialsymbols.rounded.Close
 import com.composables.icons.materialsymbols.rounded.Download
 import com.composables.icons.materialsymbols.rounded.Open_in_new
 import com.composables.icons.materialsymbols.rounded.Share
+import com.composables.icons.materialsymbols.rounded.Visibility
+import dev.huecoder.md3agent.data.files.FileOrigin
 import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.files.RemoteImages
@@ -66,6 +68,8 @@ interface Lightbox {
 }
 
 val LocalLightbox = staticCompositionLocalOf<Lightbox?> { null }
+
+val LocalShowInChat = staticCompositionLocalOf<((FileOrigin) -> Unit)?> { null }
 
 private sealed interface LightboxRequest {
     data class Images(val images: List<ViewableFile>, val startIndex: Int) : LightboxRequest
@@ -161,6 +165,14 @@ private fun LightboxViewer(images: List<ViewableFile>, startIndex: Int, onDismis
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
+                val origin = current.origin
+                val showInChat = LocalShowInChat.current
+                if (origin != null && showInChat != null) {
+                    ChromeButton(MaterialSymbols.Rounded.Visibility, stringResource(R.string.lightbox_show_in_chat)) {
+                        onDismiss()
+                        showInChat(origin)
+                    }
+                }
                 if (current.canExport) {
                     ChromeButton(MaterialSymbols.Rounded.Share, stringResource(R.string.files_share)) {
                         scope.launch {

@@ -15,6 +15,7 @@ import dev.huecoder.md3agent.data.db.MessageRole
 import dev.huecoder.md3agent.data.db.MessageStatus
 import dev.huecoder.md3agent.data.db.TitleSource
 import dev.huecoder.md3agent.data.settings.ModelSelection
+import dev.huecoder.md3agent.llm.TokenUsage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -30,6 +31,7 @@ class ChatRepository(
     private val folderDao: FolderDao,
     private val attachments: AttachmentStore,
     private val drafts: ChatDrafts,
+    private val forgetChanges: suspend (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     fun observeSummaries(): Flow<List<ChatSummary>> = chatDao.observeSummaries()
@@ -79,6 +81,21 @@ class ChatRepository(
                 .copy(attachmentsJson = Attachment.encode(attached), contextNote = contextNote),
         )
 
+    suspend fun appendCompaction(chatId: String, modelId: String, summary: String, usage: TokenUsage): MessageEntity {
+        val now = clock()
+        val row = append(
+            newMessage(chatId, MessageRole.COMPACTION, summary, MessageStatus.COMPLETE, modelId).copy(
+                finishedAt = now,
+                promptTokens = usage.promptTokens,
+                completionTokens = usage.completionTokens,
+                cachedTokens = usage.cachedTokens.takeIf { it > 0 },
+                costUsd = usage.costUsd,
+            ),
+        )
+        chatDao.touch(chatId, now)
+        return row
+    }
+
     suspend fun appendToolResult(chatId: String, toolCallId: String, content: String, status: MessageStatus, attached: List<Attachment>): MessageEntity =
         append(
             newMessage(chatId, MessageRole.TOOL, content, status, modelId = null)
@@ -102,6 +119,11 @@ class ChatRepository(
         )
         messageDao.add(edited, clock())
         return edited
+    }
+
+    suspend fun revertBefore(chatId: String, messageId: String) {
+        val message = messageDao.get(messageId)?.takeIf { it.chatId == chatId } ?: return
+        chatDao.rewind(chatId, message.parentId, clock())
     }
 
     suspend fun selectVersion(chatId: String, messageId: String) {
@@ -199,6 +221,7 @@ class ChatRepository(
 
     private suspend fun delete(chatId: String) {
         val attached = messageDao.all(chatId).flatMap { Attachment.decode(it.attachmentsJson) } + drafts.read(chatId).attachments
+        forgetChanges(chatId)
         chatDao.delete(chatId)
         drafts.forget(chatId)
         releaseUnused(attached)

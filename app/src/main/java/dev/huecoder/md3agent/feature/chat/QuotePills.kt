@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -80,6 +81,25 @@ import dev.huecoder.md3agent.ui.text.QuoteMarks
 import dev.huecoder.md3agent.ui.text.QuotePill
 
 val LocalQuoteSink = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+val LocalQuoteJump = staticCompositionLocalOf<((quote: String, fromId: String) -> Boolean)?> { null }
+
+object QuoteSource {
+    private val LINK_TARGET = Regex("""\]\([^)]*\)""")
+
+    private fun flat(text: String): String = buildString {
+        for (char in LINK_TARGET.replace(text, "")) if (char.isLetterOrDigit()) append(char.lowercaseChar())
+    }
+
+    fun find(messages: List<ChatItem>, quote: String, fromId: String): String? {
+        val needle = flat(quote)
+        if (needle.isEmpty()) return null
+        val end = messages.indexOfFirst { it.id == fromId }.takeIf { it >= 0 } ?: messages.size
+        return messages.subList(0, end).asReversed().firstOrNull { item ->
+            item is ChatItem.Reply && item.parts.any { it is ReplyPart.Text && flat(it.content).contains(needle) }
+        }?.id
+    }
+}
 
 val QuotePillsOutput = OutputTransformation {
     QuoteMarks.display(asCharSequence()).replacements.asReversed().forEach { (span, shown) -> replace(span.start, span.end, shown) }
@@ -274,11 +294,17 @@ fun Modifier.quoteClipboardMenu(field: TextFieldState, onChanged: (String) -> Un
 }
 
 @Composable
-fun rememberQuotedText(text: String, style: TextStyle, container: Color, content: Color): Pair<AnnotatedString, Map<String, InlineTextContent>> {
+fun rememberQuotedText(
+    text: String,
+    style: TextStyle,
+    container: Color,
+    content: Color,
+    onQuoteClick: ((String) -> Boolean)? = null,
+): Pair<AnnotatedString, Map<String, InlineTextContent>> {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelStyle = MaterialTheme.typography.labelLarge
-    return remember(text, style, container, content, density, labelStyle) {
+    return remember(text, style, container, content, density, labelStyle, onQuoteClick) {
         val spans = QuoteMarks.spans(text)
         val inline = mutableMapOf<String, InlineTextContent>()
         val annotated = buildAnnotatedString {
@@ -291,7 +317,7 @@ fun rememberQuotedText(text: String, style: TextStyle, container: Color, content
                 val width = with(density) { (labelWidth + (BUBBLE_ICON_SIZE + BUBBLE_GAP + BUBBLE_PADDING * 2).roundToPx()).toSp() }
                 val height = with(density) { BUBBLE_PILL_HEIGHT.toSp() }
                 inline[id] = InlineTextContent(Placeholder(width, height, PlaceholderVerticalAlign.TextCenter)) {
-                    BubbleQuotePill(label, span.quote.trim(), labelStyle, container, content)
+                    BubbleQuotePill(label, span.quote.trim(), labelStyle, container, content, onQuoteClick)
                 }
                 appendInlineContent(id, OPENING_MARK + span.quote.trim() + CLOSING_MARK)
                 copied = span.end
@@ -304,7 +330,7 @@ fun rememberQuotedText(text: String, style: TextStyle, container: Color, content
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BubbleQuotePill(label: String, quote: String, style: TextStyle, container: Color, content: Color) {
+private fun BubbleQuotePill(label: String, quote: String, style: TextStyle, container: Color, content: Color, onQuoteClick: ((String) -> Boolean)?) {
     val tooltip = rememberTooltipState(isPersistent = true)
     val scope = rememberCoroutineScope()
     TooltipBox(
@@ -319,7 +345,10 @@ private fun BubbleQuotePill(label: String, quote: String, style: TextStyle, cont
                 .fillMaxSize()
                 .clip(CircleShape)
                 .background(container)
-                .clickable { scope.launch { tooltip.show() } }
+                .clickable {
+                    if (onQuoteClick?.invoke(quote) == true) return@clickable
+                    if (tooltip.isVisible) tooltip.dismiss() else scope.launch(start = CoroutineStart.UNDISPATCHED) { tooltip.show() }
+                }
                 .padding(horizontal = BUBBLE_PADDING),
         ) {
             Icon(MaterialSymbols.Rounded.Format_quote, contentDescription = null, tint = content, modifier = Modifier.size(BUBBLE_ICON_SIZE))

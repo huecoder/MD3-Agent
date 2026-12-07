@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import dev.huecoder.md3agent.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -25,42 +27,54 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.skills.Skill
 
+class SlashEntry(val name: String, val description: String)
+
 object SlashCommands {
     private const val PREFIX = "/"
     private const val MAX_SUGGESTIONS = 4
+    const val COMPACT = "compact"
+    const val REVERT = "revert"
 
-    fun matches(text: String, skills: List<Skill>): List<Skill> {
+    fun matches(text: String, entries: List<SlashEntry>): List<SlashEntry> {
         if (!text.startsWith(PREFIX) || text.any(Char::isWhitespace)) return emptyList()
         val typed = text.drop(1).lowercase()
-        return skills.filter { it.name.startsWith(typed) }.take(MAX_SUGGESTIONS)
+        return entries.filter { it.name.startsWith(typed) }.take(MAX_SUGGESTIONS)
     }
 
-    fun insertion(skill: Skill): String = "$PREFIX${skill.name} "
+    fun insertion(entry: SlashEntry): String = "$PREFIX${entry.name} "
+
+    fun builtin(text: String): String? = text.trim().takeIf { it.startsWith(PREFIX) }?.drop(1)?.takeIf { it == COMPACT || it == REVERT }
 }
 
 @Composable
-fun rememberSlashSkills(): List<Skill> {
+fun rememberSlashSkills(): List<SlashEntry> {
     val container = (LocalContext.current.applicationContext as App).container
     val skills by container.skills.skills.collectAsStateWithLifecycle()
-    return skills.filter(Skill::enabled)
+    return skills.filter(Skill::enabled).map { SlashEntry(it.name, it.description) }
 }
 
 @Composable
-internal fun SlashSuggestions(matches: List<Skill>, onPick: (Skill) -> Unit, modifier: Modifier = Modifier) {
+fun rememberSlashCommands(): List<SlashEntry> = listOf(
+    SlashEntry(SlashCommands.COMPACT, stringResource(R.string.slash_compact_description)),
+    SlashEntry(SlashCommands.REVERT, stringResource(R.string.slash_revert_description)),
+) + rememberSlashSkills()
+
+@Composable
+internal fun SlashSuggestions(matches: List<SlashEntry>, onPick: (SlashEntry) -> Unit, modifier: Modifier = Modifier) {
     Surface(shape = PanelShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = PANEL_VERTICAL_INSET)) {
-            matches.forEach { skill ->
+            matches.forEach { entry ->
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = ROW_OUTER_INSET)
                         .clip(MaterialTheme.shapes.large)
-                        .clickable { onPick(skill) }
+                        .clickable { onPick(entry) }
                         .padding(horizontal = ROW_HORIZONTAL_INSET, vertical = ROW_VERTICAL_INSET),
                 ) {
-                    Text("/${skill.name}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text("/${entry.name}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Text(
-                        skill.description,
+                        entry.description,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

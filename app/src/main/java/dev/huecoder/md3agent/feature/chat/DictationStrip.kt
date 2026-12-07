@@ -42,7 +42,7 @@ fun DictationStrip(state: DictationState, onDismissError: () -> Unit, modifier: 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.heightIn(min = StripHeight).padding(horizontal = 12.dp),
+        modifier = modifier.heightIn(min = FIELD_MIN_HEIGHT).padding(horizontal = 12.dp),
     ) {
         when (state) {
             is DictationState.Recording -> {
@@ -100,7 +100,6 @@ private fun elapsedLabel(ms: Long): String {
     return String.format(Locale.ROOT, "%d:%02d", seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
 }
 
-private val StripHeight = 56.dp
 private val WaveformHeight = 28.dp
 private const val BAR_FILL = 0.55f
 private const val MIN_BAR = 0.12f

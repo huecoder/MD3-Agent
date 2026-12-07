@@ -1,11 +1,14 @@
 package dev.huecoder.md3agent.tools.files
 
+import dev.huecoder.md3agent.data.changes.ChangeSource
+import dev.huecoder.md3agent.data.changes.FileHistory
 import dev.huecoder.md3agent.data.settings.ToolPermission
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.llm.ToolSpec
 import dev.huecoder.md3agent.system.files.DeviceFiles
 import dev.huecoder.md3agent.tools.Tool
 import dev.huecoder.md3agent.tools.ToolArgumentException
+import dev.huecoder.md3agent.tools.ToolContext
 import dev.huecoder.md3agent.tools.ToolOutcome
 import dev.huecoder.md3agent.tools.booleanProperty
 import dev.huecoder.md3agent.tools.objectSchema
@@ -16,7 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-class EditFileTool(private val files: DeviceFiles) : Tool {
+class EditFileTool(private val files: DeviceFiles, private val history: FileHistory? = null) : Tool {
     override val defaultPermission = ToolPermission.ASK
 
     override val spec = ToolSpec(
@@ -34,14 +37,19 @@ class EditFileTool(private val files: DeviceFiles) : Tool {
 
     override fun promptNote(settings: ToolSettings) = fileScopeNote(files, settings)
 
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
+    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome = edit(arguments, settings, null)
+
+    override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome =
+        edit(arguments, settings, changeSource(context))
+
+    private suspend fun edit(arguments: JsonObject, settings: ToolSettings, source: ChangeSource?): ToolOutcome {
         val file = files.resolve(arguments.requireString("path"))
         val oldText = rawString(arguments, "old_text").ifEmpty { throw ToolArgumentException("old_text must not be empty") }
         val newText = rawString(arguments, "new_text")
         val replaceAll = arguments.optionalBoolean("replace_all") ?: false
         val original = files.withLocalCopy(file, settings.access.files, MAX_TEXT_BYTES) { it.readText() }
         val edit = TextEdits.replace(original, oldText, newText, replaceAll)
-        files.write(file, settings.access.files, edit.text.encodeToByteArray(), append = false)
+        history.record(source, file, settings.access.files) { files.write(file, settings.access.files, edit.text.encodeToByteArray(), append = false) }
         val how = if (edit.loose) " (matched ignoring indentation)" else ""
         return ToolOutcome("Replaced ${edit.count} occurrence${if (edit.count == 1) "" else "s"} in ${file.path}$how")
     }

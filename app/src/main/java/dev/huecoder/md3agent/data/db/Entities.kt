@@ -46,7 +46,7 @@ data class FolderEntity(
     val colorKey: String? = null,
 )
 
-enum class MessageRole { SYSTEM, USER, ASSISTANT, TOOL }
+enum class MessageRole { SYSTEM, USER, ASSISTANT, TOOL, COMPACTION }
 
 enum class MessageStatus { COMPLETE, STREAMING, ERROR, CANCELLED }
 

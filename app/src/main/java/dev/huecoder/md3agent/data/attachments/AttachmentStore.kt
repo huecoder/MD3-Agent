@@ -2,6 +2,7 @@ package dev.huecoder.md3agent.data.attachments
 
 import android.content.ContentResolver
 import dev.huecoder.md3agent.data.files.ViewableFile
+import dev.huecoder.md3agent.data.settings.ImageQuality
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -56,7 +57,11 @@ sealed interface AttachmentContent {
 
 class AttachmentTooLargeException(val limitMb: Int) : IOException("Attachment is larger than $limitMb MB")
 
-class AttachmentStore(private val context: Context, private val root: File = context.filesDir) {
+class AttachmentStore(
+    private val context: Context,
+    private val root: File = context.filesDir,
+    private val imageQuality: suspend () -> ImageQuality = { ImageQuality.BALANCED },
+) {
     val directory: File get() = File(root, DIRECTORY).apply { mkdirs() }
 
     suspend fun import(uri: Uri): Attachment = withContext(Dispatchers.IO) {
@@ -64,7 +69,7 @@ class AttachmentStore(private val context: Context, private val root: File = con
         val name = displayName(resolver, uri) ?: uri.lastPathSegment ?: FALLBACK_NAME
         val mimeType = resolver.getType(uri) ?: TextFormats.guessMimeType(name)
         if (mimeType.startsWith("image/")) {
-            storeImageForModel(name) { ImageDecoder.createSource(resolver, uri) }
+            storeImageForModel(name, imageQuality()) { ImageDecoder.createSource(resolver, uri) }
         } else {
             val input = resolver.openInputStream(uri) ?: throw IOException("Could not open the file")
             storeRaw(name, mimeType, forModel = true) { target -> input.use { copyCapped(it, target) } }
@@ -78,7 +83,7 @@ class AttachmentStore(private val context: Context, private val root: File = con
         mimeType: String = TextFormats.guessMimeType(name),
     ): Attachment = withContext(Dispatchers.IO) {
         if (forModel && mimeType.startsWith("image/")) {
-            storeImageForModel(name) { ImageDecoder.createSource(source) }
+            storeImageForModel(name, imageQuality()) { ImageDecoder.createSource(source) }
         } else {
             storeRaw(name, mimeType, forModel) { target -> source.inputStream().use { copyCapped(it, target) } }
         }
@@ -87,7 +92,7 @@ class AttachmentStore(private val context: Context, private val root: File = con
     suspend fun importBytes(name: String, bytes: ByteArray, forModel: Boolean): Attachment = withContext(Dispatchers.IO) {
         val mimeType = TextFormats.guessMimeType(name)
         if (forModel && mimeType.startsWith("image/")) {
-            storeImageForModel(name) { ImageDecoder.createSource(ByteBuffer.wrap(bytes)) }
+            storeImageForModel(name, imageQuality()) { ImageDecoder.createSource(ByteBuffer.wrap(bytes)) }
         } else {
             storeRaw(name, mimeType, forModel) { target -> target.writeBytes(bytes) }
         }
@@ -135,18 +140,18 @@ class AttachmentStore(private val context: Context, private val root: File = con
         "$folder/$storedName"
     }
 
-    private fun storeImageForModel(name: String, source: () -> ImageDecoder.Source): Attachment {
+    private fun storeImageForModel(name: String, quality: ImageQuality, source: () -> ImageDecoder.Source): Attachment {
         val id = newId(JPEG_EXTENSION)
         val target = File(directory, id)
         val bitmap = ImageDecoder.decodeBitmap(source()) { decoder, info, _ ->
             val longest = max(info.size.width, info.size.height)
-            if (longest > MAX_IMAGE_SIDE_PX) {
-                val scale = MAX_IMAGE_SIDE_PX.toFloat() / longest
+            if (longest > quality.maxSidePx) {
+                val scale = quality.maxSidePx.toFloat() / longest
                 decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
             }
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+        target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality.jpegQuality, it) }
         bitmap.recycle()
         return Attachment(id, name, STORED_IMAGE_MIME, target.length())
     }
@@ -192,8 +197,6 @@ class AttachmentStore(private val context: Context, private val root: File = con
         const val FALLBACK_NAME = "file"
         const val STORED_IMAGE_MIME = "image/jpeg"
         const val JPEG_EXTENSION = "jpg"
-        const val MAX_IMAGE_SIDE_PX = 1600
-        const val JPEG_QUALITY = 85
         const val COPY_BUFFER_BYTES = 64 * 1024
         const val BYTES_PER_MB = 1024L * 1024
         const val MAX_FILE_BYTES = 64 * BYTES_PER_MB

@@ -61,10 +61,11 @@ class ListChatsTool(private val chats: ChatRepository) : ContextualTool {
 class ReadChatTool(private val chats: ChatRepository) : ContextualTool {
     override val spec = ToolSpec(
         name = NAME,
-        description = "Reads messages from another chat by its id from ${ListChatsTool.NAME} or ${SearchMessagesTool.NAME}. " +
+        description = "Reads messages from a chat. Without chat_id it reads this chat in full, including everything before a compaction. " +
+            "Pass a chat id from ${ListChatsTool.NAME} or ${SearchMessagesTool.NAME} to read another chat. " +
             "Returns the latest messages, oldest first. Use offset to page further back, or around_message_id to read the conversation around a search hit.",
-        parameters = objectSchema(required = listOf("chat_id")) {
-            stringProperty("chat_id", "Chat id from ${ListChatsTool.NAME} or ${SearchMessagesTool.NAME}")
+        parameters = objectSchema(required = emptyList()) {
+            stringProperty("chat_id", "Chat id from ${ListChatsTool.NAME} or ${SearchMessagesTool.NAME}; omit for this chat")
             integerProperty("limit", "How many messages to read, default $DEFAULT_LIMIT", minimum = 1, maximum = MAX_LIMIT)
             integerProperty("offset", "How many of the newest messages to skip, default 0", minimum = 0, maximum = MAX_OFFSET)
             stringProperty("around_message_id", "Message id from ${SearchMessagesTool.NAME}; centers the window on it and ignores offset")
@@ -72,7 +73,7 @@ class ReadChatTool(private val chats: ChatRepository) : ContextualTool {
     )
 
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
-        val chat = chats.chat(requireChatId(arguments)) ?: return ToolOutcome.error("No chat with this id, call ${ListChatsTool.NAME} first")
+        val chat = chats.chat(arguments.optionalString("chat_id") ?: context.chatId) ?: return ToolOutcome.error("No chat with this id, call ${ListChatsTool.NAME} first")
         val limit = (arguments.optionalInt("limit") ?: DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
         val spoken = ChatTranscript.spoken(chats.history(chat.id))
         val around = arguments.optionalString("around_message_id")?.let { id -> spoken.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
@@ -127,9 +128,6 @@ class ExportChatTool(private val chats: ChatRepository, private val files: Devic
         private val UNSAFE_FILE_CHARS = Regex("""[\\/:*?"<>|\s]+""")
     }
 }
-
-private fun requireChatId(arguments: JsonObject): String =
-    arguments.optionalString("chat_id") ?: throw ToolArgumentException("Pass chat_id from ${ListChatsTool.NAME}")
 
 private const val DATE_PATTERN = "yyyy-MM-dd HH:mm"
 private val WHITESPACE = Regex("""\s+""")

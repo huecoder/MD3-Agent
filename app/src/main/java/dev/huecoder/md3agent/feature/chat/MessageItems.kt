@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.chat
 
+import dev.huecoder.md3agent.ui.components.AnimatedIcon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.rounded.Format_quote
 import com.composables.icons.materialsymbols.rounded.Call_split
 import com.composables.icons.materialsymbols.rounded.Content_copy
 import com.composables.icons.materialsymbols.rounded.Edit
@@ -51,6 +52,8 @@ import com.composables.icons.materialsymbols.rounded.Stop_circle
 import com.composables.icons.materialsymbols.rounded.Volume_up
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.feature.chat.diagram.DiagramCard
+import dev.huecoder.md3agent.data.changes.ReplyChanges
+import dev.huecoder.md3agent.data.settings.ChangesStyle
 import dev.huecoder.md3agent.data.settings.TypingStyle
 import dev.huecoder.md3agent.conversation.ApprovalDecision
 import dev.huecoder.md3agent.ui.avatar.AvatarHandoff
@@ -79,6 +82,8 @@ fun UserMessage(
     onSelectVersion: ((String) -> Unit)? = null,
 ) {
     var actionsShown by rememberSaveable(message.id) { mutableStateOf(false) }
+    val quoteJump = LocalQuoteJump.current
+    val onQuoteClick = remember(quoteJump, message.id) { quoteJump?.let { jump -> { quote: String -> jump(quote, message.id) } } }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -98,6 +103,7 @@ fun UserMessage(
                             stateKey = message.id,
                             fadeColor = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                            onQuoteClick = onQuoteClick,
                         )
                     }
                 }
@@ -147,20 +153,33 @@ fun AssistantReply(
     modifier: Modifier = Modifier,
     avatarHandoff: AvatarHandoff? = null,
     onFork: (() -> Unit)? = null,
+    changes: ReplyChanges? = null,
+    changesStyle: ChangesStyle = ChangesStyle.COMPACT,
+    onOpenChanges: (() -> Unit)? = null,
+    canSpeak: Boolean = true,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val awaitingAvatar = avatarHandoff?.isActive == true
-        AgentAvatar(
-            isWorking = reply.isActive && !awaitingAvatar,
-            size = AvatarSize,
-            modifier = (avatarHandoff?.targetModifier() ?: Modifier).alpha(if (awaitingAvatar) 0f else 1f),
-        )
+        val corner: (@Composable () -> Unit)? = if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.COMPACT) {
+            { ChangesCorner(changes, onOpenChanges) }
+        } else {
+            null
+        }
+        val opensWithWork = reply.parts.firstOrNull() is ReplyPart.Work
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            AgentAvatar(
+                isWorking = reply.isActive && !awaitingAvatar,
+                size = AvatarSize,
+                modifier = (avatarHandoff?.targetModifier() ?: Modifier).alpha(if (awaitingAvatar) 0f else 1f),
+            )
+            if (!opensWithWork) corner?.invoke()
+        }
         reply.parts.forEachIndexed { index, part ->
             key(index) {
                 when (part) {
                     is ReplyPart.Text -> QuotableSelection { ReplyText(part.content, part.isStreaming, typing, isStopped = part.isStopped) }
                     is ReplyPart.Work -> {
-                        WorkBlock(part)
+                        WorkBlock(part, trailing = corner.takeIf { index == 0 })
                         part.calls.firstOrNull { it.status == ToolStatus.AWAITING_APPROVAL }?.let { call ->
                             key(call.id) { ApprovalCard(call, onDecision = { onApproval(call, it) }) }
                         }
@@ -175,13 +194,13 @@ fun AssistantReply(
         if (reply.isWaiting && reply.retry == null) ShimmerText(stringResource(R.string.chat_thinking))
         reply.retry?.let { RetryBanner(it) }
         reply.end?.let { end -> ReplyExtras(end, onSend) }
-        ReplyFooter(reply, showUsage, isSpeaking, onRegenerate, onToggleSpeech, onFork)
+        if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.BLOCK) ChangesChip(changes, onOpenChanges)
+        ReplyFooter(reply, showUsage, isSpeaking, canSpeak, onRegenerate, onToggleSpeech, onFork)
     }
 }
 
 @Composable
 private fun ReplyExtras(end: ReplyEnd, onSend: (String) -> Unit) {
-    if (end.sources.isNotEmpty()) SourcePills(end.sources)
     if (end.ui.buttons.isNotEmpty()) ReplyButtons(end.ui.buttons, onSend)
     if (end.isLatest && end.ui.suggestions.isNotEmpty()) SuggestionChips(end.ui.suggestions, onSend)
 }
@@ -191,23 +210,24 @@ private fun ReplyFooter(
     reply: ChatItem.Reply,
     showUsage: Boolean,
     isSpeaking: Boolean,
+    canSpeak: Boolean,
     onRegenerate: () -> Unit,
     onToggleSpeech: () -> Unit,
     onFork: (() -> Unit)?,
 ) {
     val clipboard = LocalClipboard.current
-    val quoteSink = LocalQuoteSink.current
     val scope = rememberCoroutineScope()
     val end = reply.end
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (end != null && end.fullText.isNotEmpty()) {
             ActionIcon(MaterialSymbols.Rounded.Content_copy, stringResource(R.string.chat_copy)) { scope.launch { clipboard.copyText(end.fullText) } }
-            quoteSink?.let { quote -> ActionIcon(MaterialSymbols.Rounded.Format_quote, stringResource(R.string.chat_quote)) { quote(end.fullText) } }
         }
-        if (isSpeaking) {
-            ActionIcon(MaterialSymbols.Rounded.Stop_circle, stringResource(R.string.chat_stop_speaking), onClick = onToggleSpeech)
-        } else if (end != null && end.fullText.isNotEmpty()) {
-            ActionIcon(MaterialSymbols.Rounded.Volume_up, stringResource(R.string.chat_speak), onClick = onToggleSpeech)
+        if (isSpeaking || (canSpeak && end != null && end.fullText.isNotEmpty())) {
+            ActionIcon(
+                if (isSpeaking) MaterialSymbols.Rounded.Stop_circle else MaterialSymbols.Rounded.Volume_up,
+                stringResource(if (isSpeaking) R.string.chat_stop_speaking else R.string.chat_speak),
+                onClick = onToggleSpeech,
+            )
         }
         if (end != null && end.isLatest) {
             ActionIcon(MaterialSymbols.Rounded.Refresh, stringResource(R.string.chat_regenerate), onClick = onRegenerate)
@@ -252,7 +272,7 @@ private const val RETRY_REASON_LINES = 2
 @Composable
 internal fun ActionIcon(icon: ImageVector, description: String, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(ActionTouchSize)) {
-        Icon(
+        AnimatedIcon(
             icon,
             contentDescription = description,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else DISABLED_ACTION_ALPHA),
