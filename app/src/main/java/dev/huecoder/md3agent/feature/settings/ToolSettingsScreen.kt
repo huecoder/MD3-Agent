@@ -23,6 +23,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.huecoder.md3agent.App
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Search
+import dev.huecoder.md3agent.ui.components.SearchOverlay
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.CustomSearch
 import dev.huecoder.md3agent.data.settings.FetchBackend
@@ -33,7 +40,6 @@ import dev.huecoder.md3agent.data.settings.SearchSettings
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.ui.components.rememberSectionFolds
 import dev.huecoder.md3agent.ui.components.SaveAction
-import dev.huecoder.md3agent.ui.components.SearchField
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
 import dev.huecoder.md3agent.ui.components.ToolCategory
 import kotlinx.coroutines.launch
@@ -60,6 +66,7 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
 
     val folds = rememberSectionFolds(*ToolCategory.entries.map { it.name }.toTypedArray())
     var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
     val anchors = remember { SectionAnchors() }
     val scroll = rememberScrollState()
     val spyThreshold = with(LocalDensity.current) { SPY_OFFSET.toPx() }
@@ -67,10 +74,19 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
     val mcpStates by container.mcp.states.collectAsStateWithLifecycle()
     val allTools = remember(mcpStates) { container.tools.all }
 
-    SettingsScaffold(stringResource(R.string.settings_tools), onBack, save = save) { padding ->
+    Box(Modifier.fillMaxSize()) {
+    SettingsScaffold(
+        title = stringResource(R.string.settings_tools),
+        onBack = onBack,
+        save = save,
+        actions = {
+            IconButton(onClick = { searching = true }, shapes = IconButtonDefaults.shapes()) {
+                Icon(MaterialSymbols.Rounded.Search, contentDescription = stringResource(R.string.tools_search_hint))
+            }
+        },
+    ) { padding ->
         val current = tools ?: return@SettingsScaffold
         Column(Modifier.fillMaxSize().padding(padding)) {
-            SearchField(query, { query = it }, stringResource(R.string.tools_search_hint), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             ToolJumpBar(anchors.groups, currentGroup, onSelect = { group -> scope.launch { anchors.scrollTo(group, scroll) } })
             Column(
                 modifier = Modifier
@@ -85,7 +101,6 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
                     permissionOf = { container.tools.permission(it, current) },
                     onChange = { tool, permission -> tools = current.withPermission(tool.spec.name, permission) },
                     folds = folds,
-                    query = query,
                     sectionModifier = { category -> anchors.anchor(category) },
                 ) { category ->
                     if (category == ToolCategory.WEB) {
@@ -96,6 +111,29 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    SearchOverlay(
+        visible = searching,
+        query = query,
+        onQueryChange = { query = it },
+        placeholder = stringResource(R.string.tools_search_hint),
+        onClose = {
+            searching = false
+            query = ""
+        },
+    ) {
+        val current = tools ?: return@SearchOverlay
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            ToolPermissionGroups(
+                tools = allTools,
+                permissionOf = { container.tools.permission(it, current) },
+                onChange = { tool, permission -> tools = current.withPermission(tool.spec.name, permission) },
+                folds = folds,
+                query = query,
+            )
+        }
+    }
     }
 }
 

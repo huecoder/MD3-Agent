@@ -17,6 +17,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.ApiFormat
+import dev.huecoder.md3agent.ui.components.DeleteConfirmDialog
 import dev.huecoder.md3agent.ui.components.SaveAction
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
 import dev.huecoder.md3agent.ui.components.appViewModel
@@ -28,6 +29,16 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
     val signIn by viewModel.signIn.collectAsStateWithLifecycle()
     var headersOpen by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+
+    if (confirmingDelete) {
+        DeleteConfirmDialog(
+            title = stringResource(R.string.provider_delete_confirm),
+            confirmLabel = stringResource(R.string.provider_delete),
+            onConfirm = { viewModel.delete(onDone) },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
 
     SettingsScaffold(
         title = stringResource(if (form?.isNew == false) R.string.provider_title else R.string.provider_title_new),
@@ -35,7 +46,7 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
         save = SaveAction(isDirty, form?.canSave == true) { viewModel.save(onDone) },
         actions = {
             if (form?.isNew == false) {
-                IconButton(onClick = { viewModel.delete(onDone) }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { confirmingDelete = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(MaterialSymbols.Rounded.Delete, contentDescription = stringResource(R.string.provider_delete))
                 }
             }
@@ -82,7 +93,12 @@ fun ProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                     )
                 }
             }
-            CardGroup { headersCard(current.headers, headersOpen, { headersOpen = !headersOpen }) { headers -> viewModel.edit { it.copy(headers = headers) } } }
+            CardGroup {
+                userAgentCard(current.headers.userAgent()) { agent -> viewModel.edit { it.copy(headers = it.headers.withUserAgent(agent)) } }
+                headersCard(current.headers.withoutUserAgent(), headersOpen, { headersOpen = !headersOpen }) { headers ->
+                    viewModel.edit { it.copy(headers = headers.withUserAgent(it.headers.userAgent())) }
+                }
+            }
         }
     }
 }

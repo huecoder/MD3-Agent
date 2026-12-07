@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.chat
 
+import dev.huecoder.md3agent.ui.components.AnimatedIcon
 import dev.huecoder.md3agent.feature.chat.lightbox.LocalLightbox
 import android.net.Uri
 import android.widget.VideoView
@@ -209,7 +210,7 @@ private fun PlayToggle(audio: AudioUi, modifier: Modifier, tonal: Boolean = fals
         if (audio.phase == AudioPhase.LOADING) {
             CircularProgressIndicator(Modifier.size(LOADING_SIZE), strokeWidth = 3.dp, color = LocalContentColor.current)
         } else {
-            Icon(if (audio.playing) MaterialSymbols.Rounded.Pause else MaterialSymbols.Rounded.Play_arrow, contentDescription = label)
+            AnimatedIcon(if (audio.playing) MaterialSymbols.Rounded.Pause else MaterialSymbols.Rounded.Play_arrow, contentDescription = label)
         }
     }
     if (tonal) {

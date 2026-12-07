@@ -39,13 +39,14 @@ fun SettingsScaffold(
     onBack: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
     save: SaveAction? = null,
+    guardLeave: Boolean = true,
     floatingActionButton: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var confirmingLeave by remember { mutableStateOf(false) }
-    val guardsLeave = save?.isDirty == true
+    val guardsLeave = guardLeave && save?.isDirty == true
     val requestBack: () -> Unit = { if (guardsLeave) confirmingLeave = true else onBack?.invoke() }
     BackHandler(enabled = guardsLeave) { confirmingLeave = true }
     Scaffold(

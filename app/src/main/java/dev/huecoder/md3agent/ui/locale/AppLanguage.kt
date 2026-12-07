@@ -9,15 +9,15 @@ import android.os.LocaleList
 import java.util.Locale
 
 enum class AppLanguage(val tag: String, val nativeName: String) {
-    RUSSIAN("ru", "Русский"),
     ENGLISH("en", "English"),
+    CHINESE_SIMPLIFIED("zh-CN", "中文 (中国)"),
     SPANISH("es", "Español"),
     PORTUGUESE("pt-BR", "Português"),
-    VIETNAMESE("vi", "Tiếng Việt"),
+    RUSSIAN("ru", "Русский"),
     INDONESIAN("id", "Bahasa Indonesia"),
-    TURKISH("tr", "Türkçe"),
     GERMAN("de", "Deutsch"),
-    CHINESE_SIMPLIFIED("zh-CN", "中文 (中国)"),
+    TURKISH("tr", "Türkçe"),
+    VIETNAMESE("vi", "Tiếng Việt"),
     ;
 
     val locale: Locale get() = Locale.forLanguageTag(tag)
@@ -38,8 +38,34 @@ object AppLocale {
         return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) })
     }
 
+    fun isAuto(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.getSystemService(LocaleManager::class.java).applicationLocales.isEmpty
+        } else {
+            preferences(context).getString(KEY_LANGUAGE, null) == null
+        }
+
     fun apply(activity: Activity, language: AppLanguage) {
         if (current(activity) == language) return
+        store(activity, language)
+    }
+
+    fun choose(activity: Activity, language: AppLanguage) {
+        if (!isAuto(activity) && current(activity) == language) return
+        store(activity, language)
+    }
+
+    fun useSystem(activity: Activity) {
+        if (isAuto(activity)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            activity.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.getEmptyLocaleList()
+        } else {
+            preferences(activity).edit().remove(KEY_LANGUAGE).apply()
+            activity.recreate()
+        }
+    }
+
+    private fun store(activity: Activity, language: AppLanguage) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             activity.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(language.tag)
         } else {

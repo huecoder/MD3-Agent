@@ -70,7 +70,7 @@ fun CheckSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifie
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         thumbContent = {
-            Icon(
+            AnimatedIcon(
                 if (checked) MaterialSymbols.Rounded.Check else MaterialSymbols.Rounded.Close,
                 contentDescription = null,
                 modifier = Modifier.size(SwitchDefaults.IconSize),

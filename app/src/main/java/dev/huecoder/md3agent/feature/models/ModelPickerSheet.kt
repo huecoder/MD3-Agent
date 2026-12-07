@@ -20,7 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -126,17 +126,22 @@ private fun ColumnScope.ModelTab(
     }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val filtersActive = capabilities.isNotEmpty() || vendor != null
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        SearchField(query, viewModel::search, stringResource(R.string.model_search), Modifier.weight(1f))
-        FilledTonalIconToggleButton(checked = filtersOpen || filtersActive, onCheckedChange = { filtersOpen = !filtersOpen }) {
-            Icon(MaterialSymbols.Rounded.Tune, contentDescription = stringResource(R.string.model_filters))
-        }
-        if (state.isRefreshing) {
-            LoadingIndicator(Modifier.size(48.dp))
-        } else {
-            IconButton(onClick = viewModel::refresh) { Icon(MaterialSymbols.Rounded.Refresh, contentDescription = stringResource(R.string.model_refresh)) }
-        }
-    }
+    SearchField(
+        query,
+        viewModel::search,
+        stringResource(R.string.model_search),
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        actions = {
+            IconToggleButton(checked = filtersOpen || filtersActive, onCheckedChange = { filtersOpen = !filtersOpen }) {
+                Icon(MaterialSymbols.Rounded.Tune, contentDescription = stringResource(R.string.model_filters))
+            }
+            if (state.isRefreshing) {
+                LoadingIndicator(Modifier.size(40.dp))
+            } else {
+                IconButton(onClick = viewModel::refresh) { Icon(MaterialSymbols.Rounded.Refresh, contentDescription = stringResource(R.string.model_refresh)) }
+            }
+        },
+    )
     AnimatedVisibility(filtersOpen || filtersActive) {
         ChipRow {
             CapabilityChip(CapabilityFilter.VISION in capabilities, MaterialSymbols.Rounded.Visibility, R.string.model_filter_vision) { viewModel.toggle(CapabilityFilter.VISION) }

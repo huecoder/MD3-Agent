@@ -41,6 +41,7 @@ fun ExpandableBlock(
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     initiallyExpanded: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
@@ -49,32 +50,42 @@ fun ExpandableBlock(
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
-                .clickable {
-                    haptics.tick()
-                    expanded = !expanded
-                }
-                .padding(vertical = HEADER_VERTICAL_PADDING),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            leading?.invoke()
-            Text(
-                title,
-                style = MaterialTheme.typography.labelLarge,
-                color = tint,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(
-                MaterialSymbols.Rounded.Expand_more,
-                contentDescription = stringResource(if (expanded) R.string.common_collapse else R.string.common_expand),
-                tint = tint,
-                modifier = Modifier.size(CHEVRON_SIZE).graphicsLayer { rotationZ = HALF_TURN * reveal.value },
-            )
+        val header: @Composable (Modifier) -> Unit = { headerModifier ->
+            Row(
+                modifier = headerModifier
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable {
+                        haptics.tick()
+                        expanded = !expanded
+                    }
+                    .padding(vertical = HEADER_VERTICAL_PADDING),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                leading?.invoke()
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(
+                    MaterialSymbols.Rounded.Expand_more,
+                    contentDescription = stringResource(if (expanded) R.string.common_collapse else R.string.common_expand),
+                    tint = tint,
+                    modifier = Modifier.size(CHEVRON_SIZE).graphicsLayer { rotationZ = HALF_TURN * reveal.value },
+                )
+            }
+        }
+        if (trailing == null) {
+            header(Modifier)
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                header(Modifier.weight(1f))
+                trailing()
+            }
         }
         Collapsible(reveal) {
             QuoteRail(Modifier.padding(top = 4.dp, bottom = 4.dp)) { content() }

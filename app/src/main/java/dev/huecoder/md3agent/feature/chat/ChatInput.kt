@@ -1,13 +1,19 @@
 package dev.huecoder.md3agent.feature.chat
 
+import dev.huecoder.md3agent.ui.components.AnimatedIcon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableIntStateOf
 import android.net.Uri
+import android.os.SystemClock
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -85,7 +91,6 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.roundedfilled.Stop
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.attachments.Attachment
-import dev.huecoder.md3agent.skills.Skill
 import dev.huecoder.md3agent.ui.text.QuoteMarks
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import dev.huecoder.md3agent.ui.haptics.rememberHaptics
@@ -117,7 +122,7 @@ fun ChatInput(
     focusRequester: FocusRequester = remember { FocusRequester() },
     onLetterTyped: (Offset) -> Unit = {},
     steerable: Boolean = false,
-    skills: List<Skill> = emptyList(),
+    skills: List<SlashEntry> = emptyList(),
     queue: QueueControls? = null,
 ) {
     val haptics = rememberHaptics()
@@ -137,18 +142,33 @@ fun ChatInput(
     val stacked = ComposerStacking.isStacked(settledAt, text) && !isDictating
     var sentText by remember { mutableStateOf<String?>(null) }
     var attachOpen by remember { mutableStateOf(false) }
+    var attachClosedAt by remember { mutableLongStateOf(0L) }
     val leading: (() -> Unit)? = when {
         isDictating -> dictation?.onCancel
-        attachMenu != null -> ({ attachOpen = true })
+        attachMenu != null -> ({
+            if (attachOpen) {
+                attachOpen = false
+            } else if (SystemClock.uptimeMillis() - attachClosedAt > REOPEN_GUARD_MS) {
+                attachOpen = true
+            }
+        })
         else -> onAttach
     }
 
     val leadingButton = @Composable {
         leading?.let { click ->
             Box {
-                LeadingButton(isDictating, attachIcon, click)
+                LeadingButton(isDictating, attachIcon, click, open = attachMenu != null && attachOpen)
                 if (attachMenu != null) {
-                    DropdownMenu(expanded = attachOpen && !isDictating, onDismissRequest = { attachOpen = false }, modifier = Modifier.clickHaptics()) {
+                    DropdownMenu(
+                        expanded = attachOpen && !isDictating,
+                        onDismissRequest = {
+                            attachOpen = false
+                            attachClosedAt = SystemClock.uptimeMillis()
+                        },
+                        modifier = Modifier.clickHaptics(),
+                        properties = PopupProperties(focusable = false),
+                    ) {
                         attachMenu { attachOpen = false }
                     }
                 }
@@ -199,7 +219,7 @@ fun ChatInput(
     var composerWidth by remember { mutableIntStateOf(0) }
     Box(modifier.fillMaxWidth().onSizeChanged { composerWidth = it.width }) {
         Surface(
-            shape = if (stacked || attachments.isNotEmpty() || isImporting) StackedShape else InlineShape,
+            shape = if (stacked || attachments.isNotEmpty() || isImporting || queue?.items?.isNotEmpty() == true) StackedShape else InlineShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -273,15 +293,19 @@ private fun StopButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun LeadingButton(isDictating: Boolean, attachIcon: ImageVector, onClick: () -> Unit) {
+private fun LeadingButton(isDictating: Boolean, attachIcon: ImageVector, onClick: () -> Unit, open: Boolean) {
+    val turn by animateFloatAsState(if (open) OPEN_TURN else 0f, spring(dampingRatio = 0.7f, stiffness = 420f), label = "attach-turn")
     IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
-        if (isDictating) {
-            Icon(MaterialSymbols.Rounded.Close, contentDescription = stringResource(R.string.dictation_cancel))
-        } else {
-            Icon(attachIcon, contentDescription = stringResource(R.string.chat_attach_file))
-        }
+        AnimatedIcon(
+            if (isDictating) MaterialSymbols.Rounded.Close else attachIcon,
+            contentDescription = stringResource(if (isDictating) R.string.dictation_cancel else R.string.chat_attach_file),
+            modifier = Modifier.rotate(turn),
+        )
     }
 }
+
+private const val OPEN_TURN = 45f
+private const val REOPEN_GUARD_MS = 350L
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -397,7 +421,7 @@ private class CaretTracker {
 private val COMPOSER_INSET = 6.dp
 private val FIELD_SIDE_INSET = 12.dp
 private val FIELD_VERTICAL_INSET = 12.dp
-private val FIELD_MIN_HEIGHT = 48.dp
+internal val FIELD_MIN_HEIGHT = 48.dp
 private val ACTION_SIZE = 48.dp
 private const val LIGHT_CONTAINER_LUMINANCE = 0.5f
 private val ICON_ON_LIGHT = Color(0xFF1B1B21)
@@ -425,12 +449,6 @@ private fun ActionButton(action: ComposerAction, enabled: Boolean, onClick: () -
         ),
         modifier = Modifier.size(ACTION_SIZE),
     ) {
-        AnimatedContent(
-            targetState = action,
-            transitionSpec = { scaleIn() togetherWith scaleOut() },
-            label = "composer-action-icon",
-        ) { shown ->
-            Icon(shown.icon, contentDescription = stringResource(shown.description))
-        }
+        AnimatedIcon(action.icon, contentDescription = stringResource(action.description))
     }
 }

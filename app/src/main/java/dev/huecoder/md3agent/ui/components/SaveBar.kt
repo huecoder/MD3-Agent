@@ -51,7 +51,7 @@ fun StickySaveBar(action: SaveAction, modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface, surface)))
+            .background(Brush.verticalGradient(0f to surface.copy(alpha = 0f), FADE_END to surface, 1f to surface))
             .background(Brush.verticalGradient(listOf(Color.Transparent, glow)))
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
             .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
@@ -97,3 +97,5 @@ fun UnsavedChangesDialog(
 }
 
 private const val GLOW_ALPHA = 0.08f
+
+private const val FADE_END = 0.22f
