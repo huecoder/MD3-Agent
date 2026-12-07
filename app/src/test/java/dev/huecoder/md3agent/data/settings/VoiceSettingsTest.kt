@@ -10,7 +10,7 @@ class VoiceSettingsTest {
     private val eleven = VoiceProvider(id = "eleven", name = "ElevenLabs", baseUrl = "https://b", speechVoice = "rachel-id", format = ApiFormat.ELEVENLABS)
 
     private fun settings(output: SpeechOutput, speechProviderId: String? = "openai") =
-        VoiceSettings(providers = listOf(openAi, eleven), activeProviderId = "openai", speechProviderId = speechProviderId, speechOutput = output)
+        VoiceSettings(speechProviders = listOf(openAi, eleven), activeProviderId = "openai", speechProviderId = speechProviderId, speechOutput = output)
 
     @Test
     fun `an agent without a voice follows the speech engine from settings`() {
