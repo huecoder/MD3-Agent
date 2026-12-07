@@ -327,7 +327,7 @@
     <string name="settings_voice_speak_never">从不</string>
     <string name="settings_voice_speak_after_voice">语音输入后</string>
     <string name="settings_voice_speak_always">始终</string>
-    <string name="voice_settings_add_provider_summary">OpenAI 兼容服务器, Gemini 或 ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI 兼容服务器, Gemini, ElevenLabs 或 DeepSeek</string>
     <string name="voice_settings_invoke">由系统打开时</string>
     <string name="voice_settings_invoke_text">键盘</string>
     <string name="voice_settings_invoke_voice">语音</string>

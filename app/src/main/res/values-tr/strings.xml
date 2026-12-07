@@ -313,7 +313,7 @@
     <string name="settings_voice_speak_never">hiçbir zaman</string>
     <string name="settings_voice_speak_after_voice">sesli girişten sonra</string>
     <string name="settings_voice_speak_always">her zaman</string>
-    <string name="voice_settings_add_provider_summary">OpenAI uyumlu sunucu, Gemini veya ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI uyumlu sunucu, Gemini, ElevenLabs veya DeepSeek</string>
     <string name="voice_settings_invoke">Sistem tarafından açıldığında</string>
     <string name="voice_settings_invoke_text">Klavye</string>
     <string name="voice_settings_invoke_voice">Ses</string>

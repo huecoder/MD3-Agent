@@ -315,7 +315,7 @@
     <string name="settings_voice_speak_never">nunca</string>
     <string name="settings_voice_speak_after_voice">após entrada por voz</string>
     <string name="settings_voice_speak_always">sempre</string>
-    <string name="voice_settings_add_provider_summary">Servidor compatível com OpenAI, Gemini ou ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">Servidor compatível com OpenAI, Gemini, ElevenLabs ou DeepSeek</string>
     <string name="voice_settings_invoke">Quando aberto pelo sistema</string>
     <string name="voice_settings_invoke_text">Teclado</string>
     <string name="voice_settings_invoke_voice">Voz</string>

@@ -311,7 +311,7 @@
     <string name="settings_voice_speak_never">không bao giờ</string>
     <string name="settings_voice_speak_after_voice">sau khi nhập bằng giọng nói</string>
     <string name="settings_voice_speak_always">luôn luôn</string>
-    <string name="voice_settings_add_provider_summary">Máy chủ tương thích OpenAI, Gemini hoặc ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">Máy chủ tương thích OpenAI, Gemini, ElevenLabs hoặc DeepSeek</string>
     <string name="voice_settings_invoke">Khi được hệ thống mở</string>
     <string name="voice_settings_invoke_text">Bàn phím</string>
     <string name="voice_settings_invoke_voice">Giọng nói</string>

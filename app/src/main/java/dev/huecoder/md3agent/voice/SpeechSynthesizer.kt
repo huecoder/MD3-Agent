@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import dev.huecoder.md3agent.data.settings.VoiceProvider
 import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.llm.ProviderEndpoint
@@ -33,6 +34,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 sealed interface PreparedSpeech {
     data class Text(val text: String) : PreparedSpeech
@@ -52,7 +54,7 @@ interface SpeechSynthesizer {
 
 class SystemSpeechSynthesizer(context: Context, private val language: String) : SpeechSynthesizer {
     private val ready = CompletableDeferred<Boolean>()
-    private val pending = ConcurrentHashMap<String, Continuation<Unit>>()
+    private val pending = ConcurrentHashMap<String, PendingUtterance>()
     private val engine = TextToSpeech(context.applicationContext) { status -> ready.complete(status == TextToSpeech.SUCCESS) }
 
     init {
@@ -63,7 +65,12 @@ class SystemSpeechSynthesizer(context: Context, private val language: String) : 
                 override fun onDone(utteranceId: String) = finish(utteranceId)
 
                 @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String) = finish(utteranceId)
+                override fun onError(utteranceId: String) = fail(utteranceId, IOException(SYNTHESIS_FAILED))
+
+                override fun onError(utteranceId: String, errorCode: Int) {
+                    if (errorCode == TextToSpeech.ERROR_SYNTHESIS && retryWithNextVoice(utteranceId)) return
+                    fail(utteranceId, IOException("$SYNTHESIS_FAILED (error $errorCode)"))
+                }
 
                 override fun onStop(utteranceId: String, interrupted: Boolean) = finish(utteranceId)
             },
@@ -75,12 +82,16 @@ class SystemSpeechSynthesizer(context: Context, private val language: String) : 
     override suspend fun play(speech: PreparedSpeech) {
         if (speech !is PreparedSpeech.Text) return
         if (!ready.await()) throw IOException("System text-to-speech is unavailable")
-        if (language.isNotBlank()) engine.language = Locale.forLanguageTag(language)
+        val voice = selectVoice()
+        applyVoice(voice)
         val id = UUID.randomUUID().toString()
         suspendCancellableCoroutine { continuation ->
-            pending[id] = continuation
-            continuation.invokeOnCancellation { pending.remove(id); engine.stop() }
-            if (engine.speak(speech.text, TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.ERROR) finish(id)
+            pending[id] = PendingUtterance(continuation, speech.text, VoiceFallbacks(fallbackVoices(voice)))
+            continuation.invokeOnCancellation {
+                pending.remove(id)
+                engine.stop()
+            }
+            if (!speak(id, speech.text)) fail(id, IOException(CANNOT_START))
         }
     }
 
@@ -94,8 +105,77 @@ class SystemSpeechSynthesizer(context: Context, private val language: String) : 
         engine.shutdown()
     }
 
+    private fun applyVoice(voice: Voice) {
+        if (engine.setVoice(voice) == TextToSpeech.ERROR) {
+            throw IOException("System text-to-speech could not select voice ${voice.name}")
+        }
+        if (engine.setAudioAttributes(SPEECH_ATTRIBUTES) == TextToSpeech.ERROR) {
+            throw IOException("System text-to-speech could not configure audio output")
+        }
+    }
+
+    private fun speak(utteranceId: String, text: String): Boolean =
+        engine.speak(text, TextToSpeech.QUEUE_ADD, null, utteranceId) != TextToSpeech.ERROR
+
     private fun finish(utteranceId: String) {
-        pending.remove(utteranceId)?.resume(Unit)
+        pending.remove(utteranceId)?.continuation?.resume(Unit)
+    }
+
+    private fun fail(utteranceId: String, error: IOException) {
+        pending.remove(utteranceId)?.continuation?.resumeWithException(error)
+    }
+
+    private fun selectVoice(): Voice {
+        val requested = language.takeIf(String::isNotBlank)?.let(Locale::forLanguageTag) ?: Locale.getDefault()
+        val installed = engine.voices.orEmpty().filter(::isUsableVoice)
+        return installed.firstOrNull { it.locale == requested }
+            ?: installed.firstOrNull { it.locale.language == requested.language }
+            ?: installed.firstOrNull { it.locale == Locale.getDefault() }
+            ?: installed.firstOrNull()
+            ?: engine.defaultVoice
+            ?: throw IOException("System text-to-speech has no available voice")
+    }
+
+    private fun fallbackVoices(current: Voice): List<Voice> {
+        val candidates = listOfNotNull(engine.defaultVoice) + engine.voices.orEmpty()
+        return candidates.filter { isUsableVoice(it) && it.name != current.name }
+            .distinctBy { it.name }
+            .sortedBy { voice -> if (voice.locale.language == current.locale.language) 0 else 1 }
+    }
+
+    private fun isUsableVoice(voice: Voice): Boolean =
+        !voice.isNetworkConnectionRequired &&
+            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.getFeatures()
+
+    private fun retryWithNextVoice(utteranceId: String): Boolean {
+        val utterance = pending[utteranceId] ?: return false
+        while (true) {
+            val fallback = utterance.fallbacks.next() ?: return false
+            if (engine.setVoice(fallback) == TextToSpeech.ERROR) continue
+            return speak(utteranceId, utterance.text)
+        }
+    }
+
+    private class PendingUtterance(
+        val continuation: Continuation<Unit>,
+        val text: String,
+        val fallbacks: VoiceFallbacks,
+    )
+
+    private class VoiceFallbacks(voices: List<Voice>) {
+        private val queue = ArrayDeque(voices)
+
+        fun next(): Voice? = synchronized(queue) { queue.removeFirstOrNull() }
+    }
+
+    private companion object {
+        val SPEECH_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+
+        const val SYNTHESIS_FAILED = "System text-to-speech failed to synthesize speech"
+        const val CANNOT_START = "System text-to-speech could not start speaking"
     }
 }
 
@@ -111,6 +191,7 @@ class ProviderSpeechSynthesizer(
     override suspend fun prepare(text: String): PreparedSpeech = when (provider.format) {
         ApiFormat.GEMINI -> gemini(text)
         ApiFormat.ELEVENLABS -> elevenLabs(text)
+        ApiFormat.DEEPSEEK -> deepSeek(text)
         ApiFormat.OPENAI, ApiFormat.OPENAI_RESPONSES -> openAi(text)
         ApiFormat.ANTHROPIC -> throw ProviderException.InvalidConfiguration("Anthropic has no speech API")
     }
@@ -132,6 +213,21 @@ class ProviderSpeechSynthesizer(
             put("model_id", provider.speechModel)
         }.toString().toRequestBody(JSON)
         return fetchAudio(endpoint.authorizedRequest(url).post(body).build())
+    }
+
+    private suspend fun deepSeek(text: String): PreparedSpeech {
+        val body = buildJsonObject {
+            put("text", text)
+            put("voice_id", provider.speechVoice)
+            put("format", DEEPSEEK_FORMAT)
+        }.toString().toRequestBody(JSON)
+        val request = endpoint.authorizedRequest(DEEPSEEK_SPEECH_PATH).post(body).build()
+        return withTempFile(".$DEEPSEEK_FORMAT") { response ->
+            val audio = rejectTextBody(httpClients.current().fetchToFile(request, response)).readBytes()
+            val speech = withTempFile(WAV_SUFFIX) { target -> PreparedSpeech.Audio(PcmWav.write(PcmWav.pcmOf(audio), DEEPSEEK_SAMPLE_RATE, target)) }
+            response.delete()
+            speech
+        }
     }
 
     private suspend fun fetchAudio(request: Request): PreparedSpeech =
@@ -159,7 +255,7 @@ class ProviderSpeechSynthesizer(
         }
         val audio = GeminiGenerate.inlineData(GeminiGenerate.parts(response))
             ?: throw ProviderException.MalformedResponse("Gemini returned no audio")
-        withTempFile(".wav") { target ->
+        withTempFile(WAV_SUFFIX) { target ->
             PreparedSpeech.Audio(PcmWav.write(Base64.getDecoder().decode(audio.base64), PcmWav.sampleRateOf(audio.mimeType), target))
         }
     }
@@ -215,6 +311,10 @@ class ProviderSpeechSynthesizer(
     private companion object {
         const val SPEECH_PATH = "audio/speech"
         const val ELEVENLABS_SPEECH_PATH = "text-to-speech"
+        const val DEEPSEEK_SPEECH_PATH = "tools/tts"
+        const val DEEPSEEK_FORMAT = "wav"
+        const val DEEPSEEK_SAMPLE_RATE = 24_000
+        const val WAV_SUFFIX = ".wav"
         const val RESPONSE_FORMAT = "mp3"
         const val FILE_PREFIX = "speech"
         const val MIN_AUDIO_BYTES = 1024L

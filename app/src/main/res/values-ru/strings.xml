@@ -317,7 +317,7 @@
     <string name="settings_voice_speak_never">выключена</string>
     <string name="settings_voice_speak_after_voice">после голосового ввода</string>
     <string name="settings_voice_speak_always">всегда</string>
-    <string name="voice_settings_add_provider_summary">OpenAI-совместимый сервер, Gemini или ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI-совместимый сервер, Gemini, ElevenLabs или DeepSeek</string>
     <string name="voice_settings_invoke">При вызове из системы</string>
     <string name="voice_settings_invoke_text">Клавиатура</string>
     <string name="voice_settings_invoke_voice">Голос</string>

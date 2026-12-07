@@ -313,7 +313,7 @@
     <string name="settings_voice_speak_never">nie</string>
     <string name="settings_voice_speak_after_voice">nach Spracheingabe</string>
     <string name="settings_voice_speak_always">immer</string>
-    <string name="voice_settings_add_provider_summary">OpenAI-kompatibler Server, Gemini oder ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI-kompatibler Server, Gemini, ElevenLabs oder DeepSeek</string>
     <string name="voice_settings_invoke">Beim Öffnen durch das System</string>
     <string name="voice_settings_invoke_text">Tastatur</string>
     <string name="voice_settings_invoke_voice">Stimme</string>

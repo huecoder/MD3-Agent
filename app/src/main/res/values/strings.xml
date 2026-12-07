@@ -139,6 +139,7 @@
     <string name="api_format_anthropic" translatable="false">Anthropic</string>
     <string name="api_format_gemini" translatable="false">Gemini</string>
     <string name="api_format_elevenlabs" translatable="false">ElevenLabs</string>
+    <string name="api_format_deepseek" translatable="false">DeepSeek</string>
     <string name="provider_format">API format</string>
     <string name="provider_format_hint">OpenAI also covers compatible servers like OpenRouter, Ollama and LM Studio</string>
     <string name="provider_api_key">API key</string>
@@ -334,7 +335,7 @@
     <string name="settings_voice_speak_never">never</string>
     <string name="settings_voice_speak_after_voice">after voice input</string>
     <string name="settings_voice_speak_always">always</string>
-    <string name="voice_settings_add_provider_summary">OpenAI-compatible server, Gemini or ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">OpenAI-compatible server, Gemini, ElevenLabs or DeepSeek</string>
     <string name="voice_settings_invoke">When opened by the system</string>
     <string name="voice_settings_invoke_text">Keyboard</string>
     <string name="voice_settings_invoke_voice">Voice</string>

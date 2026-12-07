@@ -9,11 +9,16 @@ enum class ApiFormat(val defaultBaseUrl: String) {
     ANTHROPIC("https://api.anthropic.com/v1"),
     GEMINI("https://generativelanguage.googleapis.com/v1beta"),
     ELEVENLABS("https://api.elevenlabs.io/v1"),
+    DEEPSEEK("https://api.deepseek.com/v1"),
     ;
 
-    val hasChat: Boolean get() = this != ELEVENLABS
+    val hasChat: Boolean get() = this != ELEVENLABS && this != DEEPSEEK
 
     val hasVoice: Boolean get() = this != ANTHROPIC && this != OPENAI_RESPONSES
+
+    val hasVoiceModels: Boolean get() = this != DEEPSEEK
+
+    val listsVoices: Boolean get() = this == ELEVENLABS || this == GEMINI
 
     fun adoptBaseUrl(current: String): String = if (current.isBlank() || isDefaultBaseUrl(current)) defaultBaseUrl else current
 

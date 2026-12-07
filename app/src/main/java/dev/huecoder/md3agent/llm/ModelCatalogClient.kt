@@ -25,7 +25,7 @@ class ModelCatalogClient(
         val endpoint = ProviderEndpoint(authorized)
         val url = endpoint.url(MODELS_PATH).newBuilder().apply {
             when (provider.format) {
-                ApiFormat.OPENAI, ApiFormat.ELEVENLABS -> Unit
+                ApiFormat.OPENAI, ApiFormat.ELEVENLABS, ApiFormat.DEEPSEEK -> Unit
                 ApiFormat.OPENAI_RESPONSES -> if (authorized.chatGptAuth != null) addQueryParameter("client_version", CODEX_CLIENT_VERSION)
                 ApiFormat.ANTHROPIC -> addQueryParameter("limit", PAGE_SIZE)
                 ApiFormat.GEMINI -> addQueryParameter("pageSize", PAGE_SIZE)

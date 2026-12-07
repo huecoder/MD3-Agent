@@ -101,36 +101,40 @@ fun VoiceProviderEditorScreen(providerId: String?, purpose: VoicePurpose, onDone
                 }
             }
 
-            CardGroup {
-                if (purpose == VoicePurpose.RECOGNITION) {
-                    card { shape ->
-                        PickerCard(
-                            icon = MaterialSymbols.Rounded.Mic,
-                            title = stringResource(R.string.voice_provider_transcription_model),
-                            value = current.transcriptionModel,
-                            shape = shape,
-                            onClick = { openSheet(VoiceSheetTab.RECOGNITION) },
-                        )
-                    }
-                } else {
-                    card { shape ->
-                        PickerCard(
-                            icon = MaterialSymbols.Rounded.Graphic_eq,
-                            title = stringResource(R.string.voice_provider_speech_model),
-                            value = current.speechModel,
-                            shape = shape,
-                            onClick = { openSheet(VoiceSheetTab.SPEECH) },
-                        )
-                    }
-                    card { shape ->
-                        PickerCard(
-                            icon = MaterialSymbols.Rounded.Record_voice_over,
-                            title = stringResource(R.string.voice_provider_speech_voice),
-                            value = current.speechVoiceName.ifBlank { current.speechVoice },
-                            detail = current.speechVoice.takeIf { current.speechVoiceName.isNotBlank() },
-                            shape = shape,
-                            onClick = { openSheet(VoiceSheetTab.VOICE) },
-                        )
+            if (purpose == VoicePurpose.SPEECH || current.format.hasVoiceModels) {
+                CardGroup {
+                    if (purpose == VoicePurpose.RECOGNITION) {
+                        card { shape ->
+                            PickerCard(
+                                icon = MaterialSymbols.Rounded.Mic,
+                                title = stringResource(R.string.voice_provider_transcription_model),
+                                value = current.transcriptionModel,
+                                shape = shape,
+                                onClick = { openSheet(VoiceSheetTab.RECOGNITION) },
+                            )
+                        }
+                    } else {
+                        if (current.format.hasVoiceModels) {
+                            card { shape ->
+                                PickerCard(
+                                    icon = MaterialSymbols.Rounded.Graphic_eq,
+                                    title = stringResource(R.string.voice_provider_speech_model),
+                                    value = current.speechModel,
+                                    shape = shape,
+                                    onClick = { openSheet(VoiceSheetTab.SPEECH) },
+                                )
+                            }
+                        }
+                        card { shape ->
+                            PickerCard(
+                                icon = MaterialSymbols.Rounded.Record_voice_over,
+                                title = stringResource(R.string.voice_provider_speech_voice),
+                                value = current.speechVoiceName.ifBlank { current.speechVoice },
+                                detail = current.speechVoice.takeIf { current.speechVoiceName.isNotBlank() },
+                                shape = shape,
+                                onClick = { openSheet(VoiceSheetTab.VOICE) },
+                            )
+                        }
                     }
                 }
             }

@@ -311,7 +311,7 @@
     <string name="settings_voice_speak_never">tidak pernah</string>
     <string name="settings_voice_speak_after_voice">setelah input suara</string>
     <string name="settings_voice_speak_always">selalu</string>
-    <string name="voice_settings_add_provider_summary">Server kompatibel OpenAI, Gemini, atau ElevenLabs</string>
+    <string name="voice_settings_add_provider_summary">Server kompatibel OpenAI, Gemini, ElevenLabs, atau DeepSeek</string>
     <string name="voice_settings_invoke">Saat dibuka oleh sistem</string>
     <string name="voice_settings_invoke_text">Keyboard</string>
     <string name="voice_settings_invoke_voice">Suara</string>
