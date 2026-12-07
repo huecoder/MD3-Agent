@@ -45,7 +45,6 @@ internal fun CardGroupScope.typingCards(style: TypingStyle, onChange: (TypingSty
             SliderCard(
                 icon = MaterialSymbols.Rounded.Speed,
                 title = stringResource(R.string.typing_speed),
-                summary = stringResource(R.string.typing_speed_hint),
                 value = style.charsPerSecond.toFloat(),
                 range = TypingStyle.MIN_CHARS_PER_SECOND.toFloat()..TypingStyle.MAX_CHARS_PER_SECOND.toFloat(),
                 valueLabel = { stringResource(R.string.typing_speed_value, it.roundToInt()) },

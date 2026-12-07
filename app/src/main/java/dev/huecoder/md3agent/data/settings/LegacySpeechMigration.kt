@@ -13,7 +13,7 @@ internal object LegacySpeechMigration {
     fun toVoice(legacy: LegacySpeechSettings, providers: List<ProviderProfile>, activeProviderId: String?): VoiceSettings {
         val source = providers.firstOrNull { it.id == legacy.providerId }
             ?: providers.firstOrNull { it.id == activeProviderId }
-            ?: return VoiceSettings(language = legacy.language)
+            ?: return VoiceSettings(language = legacy.language, split = true)
         val voiceProvider = VoiceProvider(
             id = source.id,
             name = source.name,
@@ -22,6 +22,6 @@ internal object LegacySpeechMigration {
             extraHeaders = source.extraHeaders,
             transcriptionModel = legacy.model,
         )
-        return VoiceSettings(providers = listOf(voiceProvider), activeProviderId = voiceProvider.id, language = legacy.language)
+        return VoiceSettings(recognitionProviders = listOf(voiceProvider), activeProviderId = voiceProvider.id, language = legacy.language, split = true)
     }
 }

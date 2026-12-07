@@ -27,7 +27,6 @@ import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.ui.avatar.AgentLook
 import dev.huecoder.md3agent.ui.components.AgentAvatar
-import dev.huecoder.md3agent.ui.components.SectionHeader
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
 import dev.huecoder.md3agent.ui.components.ShapeBadge
 import dev.huecoder.md3agent.ui.components.appViewModel
@@ -58,7 +57,6 @@ fun AgentsScreen(onBack: () -> Unit, onEditAgent: (agentId: String?) -> Unit) {
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
                 )
             }
-            item { SectionHeader(stringResource(R.string.settings_agent)) }
             itemsIndexed(agents.agents, key = { _, agent -> agent.id }) { index, agent ->
                 val isActive = agent.id == agents.active.id
                 SegmentedListItem(
@@ -66,11 +64,6 @@ fun AgentsScreen(onBack: () -> Unit, onEditAgent: (agentId: String?) -> Unit) {
                     shapes = ListItemDefaults.segmentedShapes(index, count),
                     colors = groupedListColors(),
                     leadingContent = { AgentAvatar(isWorking = false, size = AVATAR_SIZE, look = AgentLook.of(agent)) },
-                    supportingContent = if (isActive) {
-                        { Text(stringResource(R.string.agents_for_new_chats), color = MaterialTheme.colorScheme.primary) }
-                    } else {
-                        null
-                    },
                     trailingContent = {
                         RadioButton(
                             selected = isActive,

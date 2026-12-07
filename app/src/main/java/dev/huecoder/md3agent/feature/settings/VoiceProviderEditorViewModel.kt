@@ -8,6 +8,7 @@ import dev.huecoder.md3agent.data.settings.HeaderEntry
 import dev.huecoder.md3agent.data.settings.ProviderProfile
 import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.data.settings.VoiceProvider
+import dev.huecoder.md3agent.data.settings.VoicePurpose
 import dev.huecoder.md3agent.llm.ModelCatalogClient
 import dev.huecoder.md3agent.llm.SpeechVoice
 import dev.huecoder.md3agent.llm.VoiceListClient
@@ -22,6 +23,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 data class VoiceProviderForm(
     val id: String,
     val isNew: Boolean,
+    val purpose: VoicePurpose = VoicePurpose.RECOGNITION,
     val name: String = "",
     val baseUrl: String = "",
     val apiKey: String = "",
@@ -50,7 +52,8 @@ data class VoiceProviderForm(
         get() = if (baseUrl.isBlank() || baseUrl.trim().toHttpUrlOrNull() != null) null else UiText.Resource(R.string.provider_base_url_invalid)
 
     val canSave: Boolean
-        get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null && transcriptionModel.isNotBlank()
+        get() = name.isNotBlank() && baseUrl.isNotBlank() && baseUrlError == null &&
+            (purpose == VoicePurpose.SPEECH || transcriptionModel.isNotBlank())
 
     fun copyEndpoint(source: ProviderProfile) = (if (source.format.hasVoice) withFormat(source.format) else this).copy(
         name = name.ifBlank { source.name },
@@ -75,6 +78,7 @@ data class VoiceProviderForm(
 
 class VoiceProviderEditorViewModel(
     private val providerId: String?,
+    private val purpose: VoicePurpose,
     private val settings: SettingsRepository,
     private val catalog: ModelCatalogClient,
     private val voiceList: VoiceListClient,
@@ -96,12 +100,14 @@ class VoiceProviderEditorViewModel(
     init {
         viewModelScope.launch {
             val current = settings.current()
-            _chatProviders.value = current.providers
-            val existing = current.voice.providers.firstOrNull { it.id == providerId }
+            val other = if (purpose == VoicePurpose.SPEECH) VoicePurpose.RECOGNITION else VoicePurpose.SPEECH
+            _chatProviders.value = current.providers + current.voice.providersFor(other).map { it.asEndpointProfile() }
+            val existing = current.voice.providersFor(purpose).firstOrNull { it.id == providerId }
             draft.load(existing?.let {
                 VoiceProviderForm(
                     id = it.id,
                     isNew = false,
+                    purpose = purpose,
                     name = it.name,
                     baseUrl = it.baseUrl,
                     apiKey = it.apiKey,
@@ -112,7 +118,7 @@ class VoiceProviderEditorViewModel(
                     speechVoiceName = it.speechVoiceName,
                     format = it.format,
                 )
-            } ?: VoiceProviderForm(id = settings.newProviderId(), isNew = true))
+            } ?: VoiceProviderForm(id = settings.newProviderId(), isNew = true, purpose = purpose))
         }
     }
 
@@ -122,7 +128,7 @@ class VoiceProviderEditorViewModel(
         val current = draft.current?.takeIf { it.baseUrl.isNotBlank() && it.baseUrlError == null } ?: return
         val endpoint = current.toProvider().asEndpointProfile()
         modelLoader.load(endpoint, force)
-        voiceLoader.load(endpoint, force)
+        if (current.purpose == VoicePurpose.SPEECH) voiceLoader.load(endpoint, force)
     }
 
     fun save(onSaved: () -> Unit) {
@@ -130,9 +136,9 @@ class VoiceProviderEditorViewModel(
         val provider = current.toProvider()
         viewModelScope.launch {
             settings.updateVoice { voice ->
-                val exists = voice.providers.any { it.id == provider.id }
-                val providers = if (exists) voice.providers.map { if (it.id == provider.id) provider else it } else voice.providers + provider
-                voice.copy(providers = providers)
+                val list = voice.providersFor(purpose)
+                val exists = list.any { it.id == provider.id }
+                voice.withProviders(purpose, if (exists) list.map { if (it.id == provider.id) provider else it } else list + provider)
             }
             draft.markSaved()
             onSaved()
@@ -143,11 +149,13 @@ class VoiceProviderEditorViewModel(
         val id = providerId ?: return onDeleted()
         viewModelScope.launch {
             settings.updateVoice { voice ->
-                voice.copy(
-                    providers = voice.providers.filterNot { it.id == id },
-                    activeProviderId = voice.activeProviderId.takeUnless { it == id },
-                    speechProviderId = voice.speechProviderId.takeUnless { it == id },
-                )
+                val remaining = voice.providersFor(purpose).filterNot { it.id == id }
+                val cleaned = if (purpose == VoicePurpose.SPEECH) {
+                    voice.copy(speechProviderId = voice.speechProviderId.takeUnless { it == id })
+                } else {
+                    voice.copy(activeProviderId = voice.activeProviderId.takeUnless { it == id })
+                }
+                cleaned.withProviders(purpose, remaining)
             }
             onDeleted()
         }

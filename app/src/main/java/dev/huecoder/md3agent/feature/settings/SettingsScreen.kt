@@ -175,7 +175,7 @@ private fun searchRows(pages: List<SettingsPage>, mode: ModeSettings): List<Sett
 }
 
 @Composable
-private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: ToolRegistry, isAssistant: Boolean, reminderCount: Int): String = when (page) {
+private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: ToolRegistry, isAssistant: Boolean, reminderCount: Int): String? = when (page) {
     SettingsPage.MODELS -> modelsSummary(settings)
     SettingsPage.MODE -> stringResource(settings.mode.preset?.titleRes ?: R.string.mode_custom)
     SettingsPage.AGENT -> stringResource(R.string.settings_agent_summary, settings.agents.active.name)
@@ -185,12 +185,12 @@ private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: Too
     SettingsPage.VOICE -> voiceSummary(settings)
     SettingsPage.TOOLS -> toolsSummary(settings, registry)
     SettingsPage.MCP -> mcpSummary(settings)
-    SettingsPage.SKILLS -> stringResource(R.string.settings_skills_summary)
+    SettingsPage.SKILLS -> null
     SettingsPage.USAGE -> stringResource(R.string.settings_usage_summary)
-    SettingsPage.PHONE_USE -> stringResource(R.string.settings_phone_use_summary)
+    SettingsPage.PHONE_USE -> null
     SettingsPage.ACCESS -> accessSummary(settings, isAssistant)
-    SettingsPage.ASSISTANT_INVOKE -> stringResource(R.string.settings_assistant_invoke_summary)
-    SettingsPage.NOTIFICATIONS -> stringResource(R.string.settings_notifications_summary)
+    SettingsPage.ASSISTANT_INVOKE -> null
+    SettingsPage.NOTIFICATIONS -> null
     SettingsPage.REMINDERS -> remindersSummary(reminderCount)
     SettingsPage.NETWORK -> networkSummary(settings)
     SettingsPage.ABOUT -> stringResource(R.string.settings_about_summary, BuildConfig.VERSION_NAME)
@@ -260,7 +260,7 @@ private fun networkSummary(settings: AppSettings): String =
 data class SettingsEntry(
     val icon: ImageVector,
     val title: String,
-    val summary: String,
+    val summary: String?,
     val onClick: () -> Unit,
 )
 
@@ -271,7 +271,7 @@ private fun LazyListScope.entryGroup(entries: List<SettingsEntry>) {
             shapes = ListItemDefaults.segmentedShapes(index, entries.size),
             colors = groupedListColors(),
             leadingContent = { ShapeBadge(entry.icon) },
-            supportingContent = { Text(entry.summary, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            supportingContent = entry.summary?.let { summary -> { Text(summary, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
             trailingContent = { Icon(MaterialSymbols.Rounded.Chevron_right, contentDescription = null) },
         ) { Text(entry.title, style = MaterialTheme.typography.titleMediumEmphasized) }
     }

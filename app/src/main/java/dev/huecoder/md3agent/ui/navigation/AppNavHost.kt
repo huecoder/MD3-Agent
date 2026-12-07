@@ -27,7 +27,11 @@ import androidx.navigation.toRoute
 import dev.huecoder.md3agent.feature.chat.ChatScreen
 import dev.huecoder.md3agent.feature.main.MainScreen
 import dev.huecoder.md3agent.feature.mode.ModeScreen
+import dev.huecoder.md3agent.data.settings.VoicePurpose
 import dev.huecoder.md3agent.feature.settings.AgentEditorScreen
+import dev.huecoder.md3agent.feature.settings.VoicePageScreen
+import dev.huecoder.md3agent.feature.settings.MemoryPageScreen
+import dev.huecoder.md3agent.feature.settings.AgentPageScreen
 import dev.huecoder.md3agent.feature.settings.AssistantInvokeSettingsScreen
 import dev.huecoder.md3agent.feature.settings.AgentsScreen
 import dev.huecoder.md3agent.data.files.LibraryLocation
@@ -41,6 +45,7 @@ import dev.huecoder.md3agent.feature.settings.ChatSettingsScreen
 import dev.huecoder.md3agent.feature.settings.ModelsScreen
 import dev.huecoder.md3agent.feature.settings.RemindersScreen
 import dev.huecoder.md3agent.feature.settings.DeviceAccessScreen
+import dev.huecoder.md3agent.feature.settings.PhoneUsePageScreen
 import dev.huecoder.md3agent.feature.settings.PhoneUseSettingsScreen
 import dev.huecoder.md3agent.feature.settings.MemorySettingsScreen
 import dev.huecoder.md3agent.feature.settings.SkillsScreen
@@ -58,6 +63,8 @@ import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import androidx.compose.ui.Modifier
 import dev.huecoder.md3agent.feature.home.ChatFilter
 import dev.huecoder.md3agent.feature.home.HomeScreen
+import dev.huecoder.md3agent.feature.chat.lightbox.LocalShowInChat
+import androidx.compose.runtime.CompositionLocalProvider
 
 @Composable
 fun AppNavHost(chatToOpen: String?, onChatOpened: () -> Unit, target: LaunchTarget?, onTargetHandled: () -> Unit) {
@@ -90,6 +97,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         homeRequest = requested
         onTargetHandled()
     }
+    CompositionLocalProvider(LocalShowInChat provides { origin -> navController.navigate(ChatRoute(origin.chatId, focusMessageId = origin.messageId)) }) {
     NavHost(
         navController = navController,
         startDestination = start,
@@ -171,7 +179,20 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
             AgentsScreen(onBack = navController::popBackStack, onEditAgent = { navController.navigate(AgentEditorRoute(it)) })
         }
         screen<AgentEditorRoute>(backMotion) { entry ->
-            AgentEditorScreen(agentId = entry.toRoute<AgentEditorRoute>().agentId, onDone = navController::popBackStack)
+            AgentEditorScreen(
+                agentId = entry.toRoute<AgentEditorRoute>().agentId,
+                onOpenPage = { navController.navigate(AgentPageRoute(it)) },
+                onDone = navController::popBackStack,
+            )
+        }
+        screen<AgentPageRoute>(backMotion) { entry ->
+            val editor = remember(entry) { navController.getBackStackEntry<AgentEditorRoute>() }
+            AgentPageScreen(
+                page = entry.toRoute<AgentPageRoute>().page,
+                owner = editor,
+                onBack = navController::popBackStack,
+                onDone = { navController.popBackStack<AgentEditorRoute>(inclusive = true) },
+            )
         }
         screen<ModeRoute>(backMotion) {
             ModeScreen(
@@ -195,7 +216,18 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 },
             )
         }
-        screen<MemorySettingsRoute>(backMotion) { MemorySettingsScreen(onBack = navController::popBackStack) }
+        screen<MemorySettingsRoute>(backMotion) {
+            MemorySettingsScreen(onBack = navController::popBackStack, onOpenPage = { navController.navigate(MemoryPageRoute(it)) })
+        }
+        screen<MemoryPageRoute>(backMotion) { entry ->
+            val memory = remember(entry) { navController.getBackStackEntry<MemorySettingsRoute>() }
+            MemoryPageScreen(
+                page = entry.toRoute<MemoryPageRoute>().page,
+                owner = memory,
+                onBack = navController::popBackStack,
+                onDone = { navController.popBackStack<MemorySettingsRoute>(inclusive = true) },
+            )
+        }
         screen<NetworkSettingsRoute>(backMotion) { NetworkSettingsScreen(onBack = navController::popBackStack) }
         screen<ToolSettingsRoute>(backMotion) { ToolSettingsScreen(onBack = navController::popBackStack) }
         screen<SkillsRoute>(backMotion) { SkillsScreen(onBack = navController::popBackStack) }
@@ -204,7 +236,18 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         screen<DeviceAccessRoute>(backMotion) { DeviceAccessScreen(onBack = navController::popBackStack) }
         screen<NotificationSettingsRoute>(backMotion) { NotificationSettingsScreen(onBack = navController::popBackStack) }
         screen<AssistantInvokeRoute>(backMotion) { AssistantInvokeSettingsScreen(onBack = navController::popBackStack) }
-        screen<PhoneUseRoute>(backMotion) { PhoneUseSettingsScreen(onBack = navController::popBackStack) }
+        screen<PhoneUseRoute>(backMotion) {
+            PhoneUseSettingsScreen(onBack = navController::popBackStack, onOpenPage = { navController.navigate(PhoneUsePageRoute(it)) })
+        }
+        screen<PhoneUsePageRoute>(backMotion) { entry ->
+            val phoneUse = remember(entry) { navController.getBackStackEntry<PhoneUseRoute>() }
+            PhoneUsePageScreen(
+                page = entry.toRoute<PhoneUsePageRoute>().page,
+                owner = phoneUse,
+                onBack = navController::popBackStack,
+                onDone = { navController.popBackStack<PhoneUseRoute>(inclusive = true) },
+            )
+        }
         screen<AppearanceRoute>(backMotion) { AppearanceScreen(onBack = navController::popBackStack) }
         screen<ChatSettingsRoute>(backMotion) { ChatSettingsScreen(onBack = navController::popBackStack) }
         screen<AboutRoute>(backMotion) {
@@ -230,9 +273,13 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
             )
         }
         screen<VoiceSettingsRoute>(backMotion) {
-            VoiceSettingsScreen(
+            VoiceSettingsScreen(onBack = navController::popBackStack, onOpenPage = { navController.navigate(VoicePageRoute(it)) })
+        }
+        screen<VoicePageRoute>(backMotion) { entry ->
+            VoicePageScreen(
+                page = entry.toRoute<VoicePageRoute>().page,
                 onBack = navController::popBackStack,
-                onEditProvider = { navController.navigate(VoiceProviderEditorRoute(it)) },
+                onEditProvider = { id, purpose -> navController.navigate(VoiceProviderEditorRoute(id, speech = purpose == VoicePurpose.SPEECH)) },
             )
         }
         screen<McpServersRoute>(backMotion) {
@@ -245,8 +292,10 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
             McpServerEditorScreen(serverId = entry.toRoute<McpServerEditorRoute>().serverId, onDone = navController::popBackStack)
         }
         screen<VoiceProviderEditorRoute>(backMotion) { entry ->
-            VoiceProviderEditorScreen(providerId = entry.toRoute<VoiceProviderEditorRoute>().providerId, onDone = navController::popBackStack)
+            val route = entry.toRoute<VoiceProviderEditorRoute>()
+            VoiceProviderEditorScreen(providerId = route.providerId, purpose = if (route.speech) VoicePurpose.SPEECH else VoicePurpose.RECOGNITION, onDone = navController::popBackStack)
         }
+    }
     }
 }
 

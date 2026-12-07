@@ -10,6 +10,7 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.rounded.Record_voice_over
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.ApiFormat
+import dev.huecoder.md3agent.data.settings.VoicePurpose
 import dev.huecoder.md3agent.feature.models.OptionPickerSheet
 import dev.huecoder.md3agent.feature.models.PickerOption
 import dev.huecoder.md3agent.feature.models.PickerPage
@@ -22,6 +23,7 @@ internal enum class VoiceSheetTab { RECOGNITION, SPEECH, VOICE }
 @Composable
 internal fun VoiceProviderSheet(
     initial: VoiceSheetTab,
+    purpose: VoicePurpose,
     form: VoiceProviderForm,
     models: Loaded<ModelInfo>,
     voices: Loaded<SpeechVoice>,
@@ -79,7 +81,9 @@ internal fun VoiceProviderSheet(
             onPick = { option -> onEdit { it.withVoice(option) } },
         ),
     )
-    OptionPickerSheet(tabs = tabs, initialTab = initial.ordinal, onDismiss = onDismiss)
+    val shown = if (purpose == VoicePurpose.RECOGNITION) tabs.take(1) else tabs.drop(1)
+    val initialTab = if (initial == VoiceSheetTab.VOICE) 1 else 0
+    OptionPickerSheet(tabs = shown, initialTab = initialTab, onDismiss = onDismiss)
 }
 
 internal fun VoiceProviderForm.withVoice(option: PickerOption) = copy(speechVoice = option.id, speechVoiceName = option.title.takeIf { it != option.id }.orEmpty())

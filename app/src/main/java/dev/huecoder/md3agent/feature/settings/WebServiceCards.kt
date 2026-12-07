@@ -35,7 +35,6 @@ internal fun CardGroupScope.searchServiceCards(search: SearchSettings, folds: Se
         SettingCard(
             icon = MaterialSymbols.Rounded.Travel_explore,
             title = stringResource(R.string.tools_section_search),
-            summary = stringResource(search.backend.hint),
             shape = shape,
             indentBelow = false,
             below = { ChoicePill(SEARCH_CHOICES, search.backend, { onChange(search.copy(backend = it)) }, Modifier.fillMaxWidth(), fillWidth = true, height = CHOICE_HEIGHT) },
@@ -153,7 +152,6 @@ internal fun CardGroupScope.weatherServiceCards(weather: WeatherSettings, onChan
         FormCard(
             icon = MaterialSymbols.Rounded.Partly_cloudy_day,
             title = stringResource(R.string.tools_weather_title),
-            summary = stringResource(R.string.tools_weather_hint),
             shape = shape,
         ) {
             FormField(
@@ -189,14 +187,6 @@ private val SearchBackend.label: Int
         SearchBackend.SEARXNG -> R.string.tools_search_backend_searxng
         SearchBackend.BRAVE_API -> R.string.tools_search_backend_brave
         SearchBackend.CUSTOM -> R.string.tools_search_backend_custom
-    }
-
-private val SearchBackend.hint: Int
-    get() = when (this) {
-        SearchBackend.HTML_SCRAPE -> R.string.tools_search_backend_html_hint
-        SearchBackend.SEARXNG -> R.string.tools_search_backend_searxng_hint
-        SearchBackend.BRAVE_API -> R.string.tools_search_backend_brave_hint
-        SearchBackend.CUSTOM -> R.string.tools_search_backend_custom_hint
     }
 
 private val FetchBackend.label: Int

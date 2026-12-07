@@ -61,7 +61,7 @@ data object PlaygroundRoute
 data object VoiceSettingsRoute
 
 @Serializable
-data class VoiceProviderEditorRoute(val providerId: String? = null)
+data class VoiceProviderEditorRoute(val providerId: String? = null, val speech: Boolean = false)
 
 @Serializable
 data object PhoneUseRoute
@@ -93,3 +93,15 @@ enum class CollectionKind { FOLDER, ARCHIVE, TRASH }
 
 @Serializable
 data class ChatCollectionRoute(val kind: CollectionKind, val folderId: String? = null)
+
+@Serializable
+data class AgentPageRoute(val page: String)
+
+@Serializable
+data class MemoryPageRoute(val page: String)
+
+@Serializable
+data class PhoneUsePageRoute(val page: String)
+
+@Serializable
+data class VoicePageRoute(val page: String)

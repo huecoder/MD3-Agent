@@ -198,7 +198,7 @@ class SettingsRepository(
     ): VoiceSettings {
         val encrypted = prefs[Keys.VOICE_ENCRYPTED]
         if (encrypted == null) {
-            val legacy = prefs[Keys.LEGACY_SPEECH] ?: return VoiceSettings()
+            val legacy = prefs[Keys.LEGACY_SPEECH] ?: return VoiceSettings(split = true)
             return LegacySpeechMigration.toVoice(
                 decodeOrDefault(legacy, LegacySpeechSettings.serializer(), LegacySpeechSettings()),
                 providers,
@@ -206,10 +206,13 @@ class SettingsRepository(
             )
         }
         return try {
-            voiceCache.of(encrypted) { decodeOrDefault(cipher.decrypt(it), VoiceSettings.serializer(), VoiceSettings()) }
+            voiceCache.of(encrypted) {
+                val decoded = decodeOrDefault(cipher.decrypt(it), VoiceSettings.serializer(), VoiceSettings(split = true))
+                if (decoded.split) decoded else decoded.migrated(decodeAgents(prefs).agents.mapNotNull { agent -> agent.voice.providerId }.toSet())
+            }
         } catch (e: GeneralSecurityException) {
             Log.e(TAG, "Voice settings could not be decrypted, using defaults", e)
-            VoiceSettings()
+            VoiceSettings(split = true)
         }
     }
 

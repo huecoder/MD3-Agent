@@ -35,7 +35,10 @@ fun AppearanceScreen(onBack: () -> Unit) {
     val swipes = swipeOptions()
     val context = LocalContext.current
     val activity = LocalActivity.current
-    val languages = remember { AppLanguage.entries.map { DropdownOption(it, it.nativeName) } }
+    val autoLabel = stringResource(R.string.appearance_language_auto)
+    val languages = remember(autoLabel) {
+        listOf(DropdownOption<AppLanguage?>(null, autoLabel)) + AppLanguage.entries.map { DropdownOption<AppLanguage?>(it, it.nativeName) }
+    }
 
     SettingsScaffold(stringResource(R.string.settings_appearance), onBack) { padding ->
         val current = settings ?: return@SettingsScaffold
@@ -47,8 +50,10 @@ fun AppearanceScreen(onBack: () -> Unit) {
                         icon = MaterialSymbols.Rounded.Translate,
                         title = stringResource(R.string.appearance_language),
                         options = languages,
-                        selected = AppLocale.current(context),
-                        onSelect = { language -> activity?.let { AppLocale.apply(it, language) } },
+                        selected = AppLocale.current(context).takeUnless { AppLocale.isAuto(context) },
+                        onSelect = { language ->
+                            activity?.let { if (language == null) AppLocale.useSystem(it) else AppLocale.choose(it, language) }
+                        },
                         shape = shape,
                     )
                 }

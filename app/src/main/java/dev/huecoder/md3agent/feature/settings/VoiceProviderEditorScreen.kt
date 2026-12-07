@@ -21,14 +21,15 @@ import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.rounded.Record_voice_over
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.ApiFormat
+import dev.huecoder.md3agent.data.settings.VoicePurpose
+import dev.huecoder.md3agent.ui.components.DeleteConfirmDialog
 import dev.huecoder.md3agent.ui.components.SaveAction
-import dev.huecoder.md3agent.ui.components.SectionHeader
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
 import dev.huecoder.md3agent.ui.components.appViewModel
 
 @Composable
-fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
-    val viewModel = appViewModel(key = "voice-provider-$providerId") { VoiceProviderEditorViewModel(providerId, it.settings, it.modelCatalogClient, it.voiceList) }
+fun VoiceProviderEditorScreen(providerId: String?, purpose: VoicePurpose, onDone: () -> Unit) {
+    val viewModel = appViewModel(key = "voice-provider-$purpose-$providerId") { VoiceProviderEditorViewModel(providerId, purpose, it.settings, it.modelCatalogClient, it.voiceList) }
     val form by viewModel.form.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
     val chatProviders by viewModel.chatProviders.collectAsStateWithLifecycle()
@@ -36,18 +37,35 @@ fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
     val voices by viewModel.voices.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<VoiceSheetTab?>(null) }
     var headersOpen by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     val openSheet = { tab: VoiceSheetTab ->
         viewModel.loadCatalog()
         sheet = tab
     }
 
+    if (confirmingDelete) {
+        DeleteConfirmDialog(
+            title = stringResource(R.string.provider_delete_confirm),
+            confirmLabel = stringResource(R.string.provider_delete),
+            onConfirm = { viewModel.delete(onDone) },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
+
     SettingsScaffold(
-        title = stringResource(if (form?.isNew == false) R.string.voice_provider_title else R.string.voice_provider_title_new),
+        title = stringResource(
+            when {
+                purpose == VoicePurpose.SPEECH && form?.isNew == false -> R.string.voice_settings_speech_provider
+                purpose == VoicePurpose.SPEECH -> R.string.voice_speech_provider_title_new
+                form?.isNew == false -> R.string.voice_settings_transcription_provider
+                else -> R.string.voice_recognition_provider_title_new
+            },
+        ),
         onBack = onDone,
         save = SaveAction(isDirty, form?.canSave == true) { viewModel.save(onDone) },
         actions = {
             if (form?.isNew == false) {
-                IconButton(onClick = { viewModel.delete(onDone) }, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onClick = { confirmingDelete = true }, shapes = IconButtonDefaults.shapes()) {
                     Icon(MaterialSymbols.Rounded.Delete, contentDescription = stringResource(R.string.provider_delete))
                 }
             }
@@ -63,7 +81,7 @@ fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                     FormatCard(
                         formats = ApiFormat.VOICE,
                         selected = current.format,
-                        hint = stringResource(R.string.voice_provider_format_hint),
+                        hint = null,
                         onSelect = { format -> viewModel.edit { it.withFormat(format) } },
                         shape = shape,
                     )
@@ -83,9 +101,8 @@ fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                 }
             }
 
-            Column {
-                SectionHeader(stringResource(R.string.voice_provider_section_models), topPadding = 0.dp)
-                CardGroup {
+            CardGroup {
+                if (purpose == VoicePurpose.RECOGNITION) {
                     card { shape ->
                         PickerCard(
                             icon = MaterialSymbols.Rounded.Mic,
@@ -95,6 +112,7 @@ fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
                             onClick = { openSheet(VoiceSheetTab.RECOGNITION) },
                         )
                     }
+                } else {
                     card { shape ->
                         PickerCard(
                             icon = MaterialSymbols.Rounded.Graphic_eq,
@@ -123,6 +141,7 @@ fun VoiceProviderEditorScreen(providerId: String?, onDone: () -> Unit) {
         sheet?.let { tab ->
             VoiceProviderSheet(
                 initial = tab,
+                purpose = purpose,
                 form = current,
                 models = models,
                 voices = voices,
