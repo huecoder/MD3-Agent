@@ -93,6 +93,10 @@ class AttachmentStore(private val context: Context, private val root: File = con
         }
     }
 
+    suspend fun restore(original: Attachment, input: InputStream): Attachment = withContext(Dispatchers.IO) {
+        storeRaw(original.name, original.mimeType, original.forModel) { target -> copyCapped(input, target) }.copy(caption = original.caption)
+    }
+
     fun file(attachment: Attachment): File = File(directory, attachment.id)
 
     fun viewable(attachment: Attachment) = ViewableFile(file(attachment), attachment.name, attachment.mimeType)

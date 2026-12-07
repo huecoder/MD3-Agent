@@ -823,6 +823,13 @@
         <item quantity="one">Chat moved to trash</item>
         <item quantity="other">%1$d chats moved to trash</item>
     </plurals>
+    <string name="home_export">Export chats to a file</string>
+    <string name="home_import">Import chats from a file</string>
+    <string name="home_transfer_failed">Couldn\'t read or write the chat file</string>
+    <plurals name="home_notice_imported">
+        <item quantity="one">Chat imported</item>
+        <item quantity="other">%1$d chats imported</item>
+    </plurals>
     <plurals name="home_notice_archived">
         <item quantity="one">Chat archived</item>
         <item quantity="other">%1$d chats archived</item>

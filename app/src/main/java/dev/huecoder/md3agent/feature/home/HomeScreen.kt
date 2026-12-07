@@ -1,6 +1,8 @@
 package dev.huecoder.md3agent.feature.home
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,8 +26,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import com.composables.icons.materialsymbols.rounded.Download
 import com.composables.icons.materialsymbols.rounded.Edit
+import com.composables.icons.materialsymbols.rounded.Share
+import java.io.File
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,6 +48,7 @@ import dev.huecoder.md3agent.feature.models.ModelPickerSheet
 import dev.huecoder.md3agent.ui.avatar.AgentLook
 import dev.huecoder.md3agent.ui.components.BackButton
 import dev.huecoder.md3agent.ui.components.appViewModel
+import dev.huecoder.md3agent.ui.files.shareFiles
 
 @Composable
 fun HomeScreen(
@@ -59,6 +66,10 @@ fun HomeScreen(
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val context = LocalContext.current
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.import { context.contentResolver.openInputStream(uri) }
+    }
 
     BackHandler(enabled = state.isSelecting, onBack = viewModel::clearSelection)
     LaunchedEffect(viewModel) {
@@ -67,8 +78,11 @@ fun HomeScreen(
             val message = when (notice) {
                 is HomeNotice.Trashed -> resources.getQuantityString(R.plurals.home_notice_trashed, count, count)
                 is HomeNotice.Archived -> resources.getQuantityString(R.plurals.home_notice_archived, count, count)
+                is HomeNotice.Imported -> resources.getQuantityString(R.plurals.home_notice_imported, count, count)
+                HomeNotice.TransferFailed -> resources.getString(R.string.home_transfer_failed)
             }
-            val result = snackbar.showSnackbar(message, actionLabel = resources.getString(R.string.home_undo), duration = SnackbarDuration.Short)
+            val undo = resources.getString(R.string.home_undo).takeUnless { notice == HomeNotice.TransferFailed }
+            val result = snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) viewModel.undo(notice)
         }
     }
@@ -100,6 +114,11 @@ fun HomeScreen(
                         state.selection.singleOrNull()?.takeIf { state.filter != ChatFilter.Trash }?.let { only ->
                             BarAction(MaterialSymbols.Rounded.Edit, R.string.home_rename) { dialog = HomeDialog.RenameChat(only) }
                         }
+                        if (state.filter != ChatFilter.Trash) {
+                            BarAction(MaterialSymbols.Rounded.Share, R.string.home_export) {
+                                viewModel.export(state.selection, File(context.cacheDir, "exports"), context::shareArchive)
+                            }
+                        }
                         selectionActions(state.filter).forEach { action ->
                             BarAction(action.icon, action.label) { dialog = viewModel.perform(action, state.selection) }
                         }
@@ -107,8 +126,9 @@ fun HomeScreen(
                         TextButton(onClick = { dialog = HomeDialog.EmptyTrash }, enabled = state.visibleIds.isNotEmpty(), modifier = Modifier.padding(end = 8.dp)) {
                             Text(stringResource(R.string.home_empty_trash))
                         }
-                    } else if (state.hasProvider && collection == null) {
-                        DefaultAgentButton(
+                    } else if (collection == null) {
+                        BarAction(MaterialSymbols.Rounded.Download, R.string.home_import) { importPicker.launch(arrayOf("*/*")) }
+                        if (state.hasProvider) DefaultAgentButton(
                             look = AgentLook.of(state.agents.active),
                             onClick = { pickingModel = true },
                             modifier = Modifier.padding(end = 8.dp),
@@ -173,6 +193,8 @@ fun HomeScreen(
         )
     }
 }
+
+private fun android.content.Context.shareArchive(file: dev.huecoder.md3agent.data.files.ViewableFile) = shareFiles(listOf(file))
 
 private fun selectionActions(filter: ChatFilter): List<RowAction> = when (filter) {
     ChatFilter.Trash -> listOf(RowAction.RESTORE, RowAction.DELETE_FOREVER)
