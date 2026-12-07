@@ -100,7 +100,7 @@ data class FetchSettings(
 }
 
 @Serializable
-enum class ShellMode { SANDBOX, TERMUX, SHIZUKU, ROOT }
+enum class ShellMode { SANDBOX, LINUX, TERMUX, SHIZUKU, ROOT }
 
 @Serializable
 enum class FileScope { APP, SHARED_STORAGE, ROOT }

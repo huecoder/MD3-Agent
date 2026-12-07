@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class DevicePermission { ASSISTANT, MICROPHONE, NOTIFICATIONS, BACKGROUND_WORK, ALL_FILES, PHONE_CONTROL, TERMUX, SHIZUKU, ROOT }
+enum class DevicePermission { ASSISTANT, MICROPHONE, NOTIFICATIONS, BACKGROUND_WORK, ALL_FILES, PHONE_CONTROL, TERMUX, SHIZUKU, ROOT, LINUX }
 
 class DeviceAccessViewModel(
     private val context: Context,
@@ -38,6 +38,8 @@ class DeviceAccessViewModel(
 ) : ViewModel() {
     private val _permissions = MutableStateFlow<Map<DevicePermission, AccessStatus>>(emptyMap())
     private val _checkingRoot = MutableStateFlow(false)
+    private val _installingLinux = MutableStateFlow(false)
+    private val _linuxError = MutableStateFlow<String?>(null)
 
     val shellMode: StateFlow<ShellMode?> = settings.settings.map { it.tools.access.shell }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -48,6 +50,26 @@ class DeviceAccessViewModel(
     val permissions: StateFlow<Map<DevicePermission, AccessStatus>> = _permissions.asStateFlow()
 
     val checkingRoot: StateFlow<Boolean> = _checkingRoot.asStateFlow()
+
+    val installingLinux: StateFlow<Boolean> = _installingLinux.asStateFlow()
+
+    val linuxError: StateFlow<String?> = _linuxError.asStateFlow()
+
+    fun installLinux() {
+        if (_installingLinux.value) return
+        _installingLinux.value = true
+        _linuxError.value = null
+        viewModelScope.launch {
+            try {
+                access.linux.install()
+            } catch (e: Exception) {
+                _linuxError.value = e.message ?: e.javaClass.simpleName
+            } finally {
+                _installingLinux.value = false
+                refresh()
+            }
+        }
+    }
 
     fun refresh() {
         val local = mapOf(
@@ -61,6 +83,7 @@ class DeviceAccessViewModel(
         _permissions.update { it + local }
         viewModelScope.launch {
             val shells = mapOf(
+                DevicePermission.LINUX to access.status(ShellMode.LINUX, probeRoot = false),
                 DevicePermission.TERMUX to access.status(ShellMode.TERMUX, probeRoot = false),
                 DevicePermission.SHIZUKU to access.status(ShellMode.SHIZUKU, probeRoot = false),
             )
@@ -122,6 +145,7 @@ class DeviceAccessViewModel(
 
 fun ShellMode.requiredPermission(): DevicePermission? = when (this) {
     ShellMode.SANDBOX -> null
+    ShellMode.LINUX -> DevicePermission.LINUX
     ShellMode.TERMUX -> DevicePermission.TERMUX
     ShellMode.SHIZUKU -> DevicePermission.SHIZUKU
     ShellMode.ROOT -> DevicePermission.ROOT

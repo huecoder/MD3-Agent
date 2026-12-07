@@ -85,7 +85,9 @@ fun DeviceAccessScreen(onBack: () -> Unit) {
     val fileScope by viewModel.fileScope.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val checkingRoot by viewModel.checkingRoot.collectAsStateWithLifecycle()
-    val actionFor = rememberPermissionActions(refresh = viewModel::refresh, requestShizuku = viewModel::requestShizukuPermission, checkRoot = viewModel::checkRoot)
+    val installingLinux by viewModel.installingLinux.collectAsStateWithLifecycle()
+    val linuxError by viewModel.linuxError.collectAsStateWithLifecycle()
+    val actionFor = rememberPermissionActions(refresh = viewModel::refresh, requestShizuku = viewModel::requestShizukuPermission, checkRoot = viewModel::checkRoot, installLinux = viewModel::installLinux)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
     val folds = rememberSectionFolds(*AccessSection.entries.map { it.name }.toTypedArray())
@@ -94,7 +96,7 @@ fun DeviceAccessScreen(onBack: () -> Unit) {
         val shell = shellMode ?: return@SettingsScaffold
         val files = fileScope ?: return@SettingsScaffold
         DeviceAccessContent(
-            state = AccessState(shell, files, permissions, checkingRoot),
+            state = AccessState(shell, files, permissions, checkingRoot, installingLinux, linuxError),
             folds = folds,
             actionFor = actionFor,
             onSelectShell = viewModel::selectShell,
@@ -109,6 +111,7 @@ internal fun rememberPermissionActions(
     refresh: () -> Unit,
     requestShizuku: () -> Unit = {},
     checkRoot: () -> Unit = {},
+    installLinux: () -> Unit = {},
 ): (DevicePermission, AccessStatus) -> PermissionAction? {
     val context = LocalContext.current
     var microphoneDenied by rememberSaveable { mutableStateOf(false) }
@@ -148,6 +151,7 @@ internal fun rememberPermissionActions(
                 AccessStatus.NEEDS_PERMISSION -> PermissionAction(R.string.access_action_grant, requestShizuku)
                 else -> null
             }
+            DevicePermission.LINUX -> PermissionAction(R.string.access_action_install, installLinux).takeIf { status != AccessStatus.READY }
             DevicePermission.ROOT -> PermissionAction(R.string.access_action_check, checkRoot)
         }
     }
@@ -158,6 +162,8 @@ internal data class AccessState(
     val files: FileScope,
     val statuses: Map<DevicePermission, AccessStatus>,
     val checkingRoot: Boolean,
+    val installingLinux: Boolean = false,
+    val linuxError: String? = null,
 ) {
     fun statusOf(permission: DevicePermission?): AccessStatus = permission?.let { statuses[it] } ?: AccessStatus.READY
 }
@@ -236,10 +242,20 @@ internal fun DeviceAccessContent(
                         selected = state.shell == mode,
                         status = status.takeIf { needed != null },
                         action = needed?.let { actionFor(it, status) },
-                        isBusy = needed == DevicePermission.ROOT && state.checkingRoot,
+                        isBusy = (needed == DevicePermission.ROOT && state.checkingRoot) || (needed == DevicePermission.LINUX && state.installingLinux),
                         shape = ListItemDefaults.segmentedShapes(index, ShellMode.entries.size).shape,
                         onSelect = { onSelectShell(mode) },
                         modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+            state.linuxError?.let { error ->
+                item(key = "linux-error") {
+                    Text(
+                        stringResource(R.string.access_linux_failed, error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp).animateItem(),
                     )
                 }
             }
@@ -431,6 +447,7 @@ private val AccessStatus.label: Int
 private val ShellMode.presentation: Presentation
     get() = when (this) {
         ShellMode.SANDBOX -> Presentation(R.string.access_mode_sandbox, R.string.access_mode_sandbox_summary, MaterialSymbols.Rounded.Smartphone)
+        ShellMode.LINUX -> Presentation(R.string.access_mode_linux, R.string.access_mode_linux_summary, MaterialSymbols.Rounded.Terminal)
         ShellMode.TERMUX -> Presentation(R.string.access_mode_termux, R.string.access_mode_termux_summary, MaterialSymbols.Rounded.Terminal)
         ShellMode.SHIZUKU -> Presentation(R.string.access_mode_shizuku, R.string.access_mode_shizuku_summary, MaterialSymbols.Rounded.Adb)
         ShellMode.ROOT -> Presentation(R.string.access_mode_root, R.string.access_shell_root_summary, MaterialSymbols.Rounded.Shield_lock)

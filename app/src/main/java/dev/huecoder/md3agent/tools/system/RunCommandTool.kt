@@ -39,6 +39,9 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
     override fun promptNote(settings: ToolSettings): String = when (settings.access.shell) {
         ShellMode.SANDBOX -> "$NAME runs /system/bin/sh (toybox) inside this app's own sandbox, without root. " +
             "The working directory is the app workspace ${access.workspace.path}; other apps' data and most of shared storage are not reachable."
+        ShellMode.LINUX -> "$NAME runs /bin/sh in an Alpine Linux userland (proot, fake root, aarch64, musl) inside this app. " +
+            "The working directory /workspace is the app workspace. Install packages with apk add (for example apk add git python3 nodejs curl ffmpeg), they persist between calls. " +
+            "No systemd, no docker; syscall-heavy tools run a few times slower than native."
         ShellMode.TERMUX -> "$NAME runs bash inside Termux as the Termux user, starting in its home directory. " +
             "Termux packages are available and more can be installed with pkg install -y. No root."
         ShellMode.SHIZUKU -> "$NAME runs sh through Shizuku with adb shell privileges: pm, am, cmd, settings, dumpsys, input and similar tools work, but there is no root."

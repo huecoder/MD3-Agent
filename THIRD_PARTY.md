@@ -26,6 +26,10 @@ Vendor glyphs in `app/src/main/res/drawable/ic_vendor_*.xml` are monochrome trac
 - [dyn4j](https://github.com/dyn4j/dyn4j) (BSD-3-Clause, Copyright (c) William Bittle): 2D physics for the avatar knockout and the about screen playground
 - [jlatexmath-android](https://github.com/noties/jlatexmath-android) (GPL-2.0, JLaTeXMath): LaTeX formula rendering in replies
 
+# Native binaries
+
+- [PRoot](https://github.com/proot-me/proot) (GPL-2.0-or-later, Copyright (C) 2015 STMicroelectronics), [talloc](https://talloc.samba.org) (LGPL-3.0-or-later) and [libandroid-shmem](https://github.com/termux/libandroid-shmem) (BSD-3-Clause), prebuilt for aarch64 Android as packaged by [Termux](https://github.com/termux/termux-packages): `libproot.so`, `libproot-loader.so`, `libtalloc.so` and `libandroid-shmem.so` in `app/src/main/jniLibs/arm64-v8a/`, started by the Linux shell in `app/src/main/java/dev/huecoder/md3agent/system/shell/LinuxShell.kt` as separate processes
+
 # Agent design
 
 - [opencode](https://github.com/anomalyco/opencode) (MIT, Copyright (c) 2025 opencode): ideas behind the hidden working-style prompt layer chosen by model family, the `todo_write` and `edit_file` tools, cutting long tool output into a saved file, and the answer to unknown tool names; the texts are written anew, license text in `licenses/opencode-MIT.txt`
