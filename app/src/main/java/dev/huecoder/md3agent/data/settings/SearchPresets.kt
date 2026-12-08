@@ -16,5 +16,16 @@ object SearchPresets {
         ),
     )
 
-    val all = listOf(EXA)
+    val KEENABLE = SearchPreset(
+        name = "Keenable",
+        template = CustomSearch(
+            url = "https://api.keenable.ai/v1/search/public",
+            method = SearchMethod.POST,
+            headers = listOf(HeaderEntry("X-Keenable-Title", "MD3 Agent")),
+            body = """{"query": "${CustomSearch.QUERY_PLACEHOLDER}", "max_results": ${CustomSearch.COUNT_PLACEHOLDER}}""",
+            snippetFields = "snippet,description",
+        ),
+    )
+
+    val all = listOf(EXA, KEENABLE)
 }

@@ -128,4 +128,34 @@ class CustomSearchApiTest {
 
         assertEquals("Bearer k", request.header("Authorization"))
     }
+
+    @Test
+    fun `the keenable preset needs no key and sends its title header and result limit`() {
+        val keenable = SearchPresets.KEENABLE.template
+        assertTrue(keenable.isComplete)
+
+        val request = CustomSearchApi.request(keenable, "say \"hi\"", 4)
+
+        assertEquals("POST", request.method)
+        assertEquals("https://api.keenable.ai/v1/search/public", request.url.toString())
+        assertEquals("MD3 Agent", request.header("X-Keenable-Title"))
+        val body = Json.parseToJsonElement(Buffer().also { request.body!!.writeTo(it) }.readUtf8()).jsonObject
+        assertEquals("say \"hi\"", body.getValue("query").jsonPrimitive.content)
+        assertEquals(4, body.getValue("max_results").jsonPrimitive.content.toInt())
+    }
+
+    @Test
+    fun `keenable results are read from the snippet and fall back to the description`() {
+        val response = Json.parseToJsonElement(
+            """{"query": "q", "results": [
+                {"title": "One", "url": "https://one.example", "description": "", "snippet": "first snippet"},
+                {"title": "Two", "url": "https://two.example", "description": "only a description", "snippet": ""}
+            ]}""",
+        )
+
+        assertEquals(
+            listOf(SearchHit("One", "https://one.example", "first snippet"), SearchHit("Two", "https://two.example", "only a description")),
+            CustomSearchApi.hits(response, SearchPresets.KEENABLE.template),
+        )
+    }
 }
