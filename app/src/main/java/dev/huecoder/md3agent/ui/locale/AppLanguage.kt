@@ -18,6 +18,7 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
     GERMAN("de", "Deutsch"),
     TURKISH("tr", "Türkçe"),
     VIETNAMESE("vi", "Tiếng Việt"),
+    KOREAN("ko", "한국어"),
     ;
 
     val locale: Locale get() = Locale.forLanguageTag(tag)
