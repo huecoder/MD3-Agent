@@ -20,13 +20,15 @@ class AppLanguageTest {
         assertEquals(AppLanguage.INDONESIAN, AppLanguage.of(Locale.forLanguageTag("id-ID")))
         assertEquals(AppLanguage.TURKISH, AppLanguage.of(Locale.forLanguageTag("tr-TR")))
         assertEquals(AppLanguage.VIETNAMESE, AppLanguage.of(Locale.forLanguageTag("vi-VN")))
+        assertEquals(AppLanguage.KOREAN, AppLanguage.of(Locale.forLanguageTag("ko-KR")))
     }
 
     @Test
     fun `stepping wraps around the list`() {
         assertEquals(AppLanguage.INDONESIAN, AppLanguage.RUSSIAN.next(1))
         assertEquals(AppLanguage.PORTUGUESE, AppLanguage.RUSSIAN.next(-1))
-        assertEquals(AppLanguage.VIETNAMESE, AppLanguage.ENGLISH.next(-1))
-        assertEquals(AppLanguage.ENGLISH, AppLanguage.VIETNAMESE.next(1))
+        assertEquals(AppLanguage.KOREAN, AppLanguage.ENGLISH.next(-1))
+        assertEquals(AppLanguage.KOREAN, AppLanguage.VIETNAMESE.next(1))
+        assertEquals(AppLanguage.ENGLISH, AppLanguage.KOREAN.next(1))
     }
 }

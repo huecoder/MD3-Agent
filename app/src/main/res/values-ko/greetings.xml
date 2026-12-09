@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="greetings_any">
+        <item>무엇을 도와드릴까요?</item>
+        <item>무슨 생각 중이세요?</item>
+        <item>무엇을 함께 해 볼까요?</item>
+        <item>무엇이든 물어보세요</item>
+        <item>어디서부터 시작할까요?</item>
+        <item>무엇이 필요하세요?</item>
+        <item>준비되면 말씀해 주세요</item>
+        <item>우리 뭐 할까요?</item>
+        <item>궁금한 게 있나요?</item>
+        <item>할 일 하나 같이 끝내 봐요</item>
+    </string-array>
+    <string-array name="greetings_morning">
+        <item>좋은 아침이에요! 무엇을 도와드릴까요?</item>
+        <item>잘 주무셨어요? 오늘은 뭘 할까요?</item>
+        <item>새 아침이네요. 떠오른 생각이 있나요?</item>
+        <item>질문은 커피 한 잔 마시고 해 볼까요?</item>
+        <item>좋은 아침이에요! 어디서부터 시작할까요?</item>
+        <item>일어날 시간이에요! 무슨 일 있나요?</item>
+        <item>새날이 밝았어요. 뭘 해 볼까요?</item>
+        <item>좋은 아침이에요! 준비되면 말씀해 주세요</item>
+        <item>좋은 아침이에요! 오늘 계획이 있나요?</item>
+        <item>일찍 시작하시네요! 뭐가 필요하세요?</item>
+    </string-array>
+    <string-array name="greetings_day">
+        <item>좋은 오후예요! 무엇을 도와드릴까요?</item>
+        <item>오늘 하루는 어떻게 보내고 계세요?</item>
+        <item>오후에는 무슨 일이 있나요?</item>
+        <item>벌써 한낮이네요. 별일 없으세요?</item>
+        <item>좋은 오후예요! 어떤 일부터 해 볼까요?</item>
+        <item>바쁜 하루인가요? 제가 도울게요</item>
+        <item>점심시간에 궁금해진 게 있나요?</item>
+        <item>반가워요! 무슨 일 있으세요?</item>
+        <item>오후 시간을 알차게 써 봐요</item>
+        <item>제가 대신 해 드릴 일이 있나요?</item>
+    </string-array>
+    <string-array name="greetings_evening">
+        <item>좋은 저녁이에요! 무엇을 도와드릴까요?</item>
+        <item>저녁이네요. 무슨 생각 중이세요?</item>
+        <item>오늘 하루는 어땠어요?</item>
+        <item>하루를 마무리하세요, 아니면 이제 시작하세요?</item>
+        <item>좋은 저녁이에요! 뭘 해 볼까요?</item>
+        <item>저녁 계획이 있나요? 같이 얘기해요</item>
+        <item>아직 일하고 계세요? 뭐가 필요하세요?</item>
+        <item>이제 쉴까요, 아니면 뭔가 만들어 볼까요?</item>
+        <item>벌써 저녁이네요! 별일 없으세요?</item>
+        <item>오늘 저녁엔 뭘 함께 풀어 볼까요?</item>
+    </string-array>
+    <string-array name="greetings_night">
+        <item>아직 안 주무세요? 무슨 생각 중이세요?</item>
+        <item>이 밤에 떠오른 생각이 있나요?</item>
+        <item>잠이 안 오세요? 같이 얘기해요</item>
+        <item>밤샘 모드네요. 무엇을 도와드릴까요?</item>
+        <item>밤은 아직 길어요. 무슨 일 있나요?</item>
+        <item>늦게까지 일하고 계세요?</item>
+        <item>조용한 밤이네요. 무슨 생각 중이세요?</item>
+        <item>밤이 깊었네요. 이제 뭘 할까요?</item>
+        <item>한밤중에 떠오른 아이디어도 들려주세요</item>
+        <item>잠이 확 깨셨나요? 뭘 해 볼까요?</item>
+    </string-array>
+</resources>
