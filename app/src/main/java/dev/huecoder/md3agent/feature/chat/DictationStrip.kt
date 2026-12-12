@@ -36,6 +36,7 @@ import dev.huecoder.md3agent.ui.text.asString
 import dev.huecoder.md3agent.voice.DictationState
 import dev.huecoder.md3agent.voice.DictationViewModel
 import java.util.Locale
+import kotlin.math.sqrt
 
 @Composable
 fun DictationStrip(state: DictationState, onDismissError: () -> Unit, modifier: Modifier = Modifier) {
@@ -84,7 +85,8 @@ private fun Waveform(levels: List<Float>, modifier: Modifier = Modifier) {
         val barWidth = slot * BAR_FILL
         val offset = DictationViewModel.WAVEFORM_BARS - levels.size
         levels.forEachIndexed { index, level ->
-            val barHeight = size.height * (MIN_BAR + (1 - MIN_BAR) * level.coerceIn(0f, 1f))
+            val displayLevel = sqrt((level.coerceIn(0f, 1f) * WAVEFORM_GAIN).coerceIn(0f, 1f))
+            val barHeight = size.height * (MIN_BAR + (1 - MIN_BAR) * displayLevel)
             drawRoundRect(
                 color = color,
                 topLeft = Offset((offset + index) * slot + (slot - barWidth) / 2, (size.height - barHeight) / 2),
@@ -100,9 +102,10 @@ private fun elapsedLabel(ms: Long): String {
     return String.format(Locale.ROOT, "%d:%02d", seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
 }
 
-private val WaveformHeight = 28.dp
+private val WaveformHeight = 42.dp
 private const val BAR_FILL = 0.55f
 private const val MIN_BAR = 0.12f
+private const val WAVEFORM_GAIN = 10f
 private const val DOT_DIM_ALPHA = 0.25f
 private const val DOT_PULSE_MS = 700
 private const val MS_PER_SECOND = 1_000
