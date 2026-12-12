@@ -15,7 +15,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 
 internal object CustomSearchApi {
-    private val placeholder = Regex("""\{(query|count|key)}""")
+    private val placeholder = Regex("""\{(query|count|key)\}""")
     private val jsonBody = "application/json; charset=utf-8".toMediaType()
 
     fun request(custom: CustomSearch, query: String, count: Int): Request {
