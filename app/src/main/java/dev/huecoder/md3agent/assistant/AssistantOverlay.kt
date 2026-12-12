@@ -204,7 +204,9 @@ fun AssistantOverlay(
 
     val composerDp = with(density) { composerHeight.toDp() }
     val navigationDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
-    val compactHeight = if (compact) composerDp + navigationDp + if (look.showOrb) ORB_ZONE else BARE_ZONE else null
+    val compactHeight = if (compact) {
+        composerDp + CARD_VERTICAL_MARGIN + COMPACT_BOTTOM_MARGIN + navigationDp + if (look.showOrb) ORB_ZONE else BARE_ZONE
+    } else null
     CompositionLocalProvider(LocalLightbox provides lightbox) {
         Box(Modifier.fillMaxSize()) {
             AssistantSheet(
@@ -248,8 +250,8 @@ fun AssistantOverlay(
                 }
                 val composerModifier = Modifier
                     .wrapContentHeight(Alignment.Top, unbounded = true)
-                    .onSizeChanged { composerHeight = it.height }
                     .composerMargins(chrome)
+                    .onSizeChanged { composerHeight = it.height }
                 val asked = prompt
                 if (asked != null) {
                     PromptPanel(asked, onAnswer = { viewModel.answerPrompt(asked, it) }, modifier = composerModifier)
