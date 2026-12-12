@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -139,6 +140,7 @@ fun AssistantSheet(
             Column(
                 Modifier
                     .align(Alignment.BottomCenter)
+                    .widthIn(max = SHEET_MAX_WIDTH)
                     .fillMaxWidth()
                     .layout { measurable, constraints ->
                         val available = constraints.maxHeight.toFloat()
@@ -239,3 +241,4 @@ private val HANDLE_HEIGHT = 4.dp
 private val HANDLE_PADDING = 10.dp
 private val FLING_THRESHOLD = 125.dp
 private val KEYBOARD_FILL_RAMP = 48.dp
+private val SHEET_MAX_WIDTH = 500.dp
