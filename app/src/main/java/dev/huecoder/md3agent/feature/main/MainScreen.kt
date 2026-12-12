@@ -1,6 +1,8 @@
 package dev.huecoder.md3agent.feature.main
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -61,7 +63,8 @@ fun MainScreen(
     onOpenCollection: (ChatFilter) -> Unit,
     settingsDestinations: SettingsDestinations,
 ) {
-    val container = (LocalContext.current.applicationContext as App).container
+    val context = LocalContext.current
+    val container = (context.applicationContext as App).container
     val hasProvider by remember(container) { container.settings.settings.map { it.providers.isNotEmpty() } }
         .collectAsStateWithLifecycle(initialValue = true)
     val pager = rememberPagerState { MainTab.entries.size }
@@ -71,6 +74,9 @@ fun MainScreen(
     val open = { target: MainTab -> scope.launch { pager.animateScrollToPage(target.ordinal) } }
     val home = appViewModel { HomeViewModel(it.chats, it.settings, it.conversations) }
     val homeState by home.state.collectAsStateWithLifecycle()
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) home.import { context.contentResolver.openInputStream(uri) }
+    }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var creatingFolder by remember { mutableStateOf(false) }
     val reselects = remember { MutableSharedFlow<MainTab>(extraBufferCapacity = 1) }
@@ -117,6 +123,10 @@ fun MainScreen(
                         scope.launch { drawerState.close() }
                         creatingFolder = true
                     },
+                    onImport = {
+                        scope.launch { drawerState.close() }
+                        importPicker.launch(arrayOf("*/*"))
+                    },
                     onArchive = { openFromDrawer(ChatFilter.Archive) },
                     onTrash = { openFromDrawer(ChatFilter.Trash) },
                 )
@@ -130,6 +140,7 @@ fun MainScreen(
                             onOpenMessage = onOpenMessage,
                             onOpenSettings = { open(MainTab.SETTINGS) },
                             onOpenDrawer = { scope.launch { drawerState.open() } },
+                            providedViewModel = home,
                         )
                         MainTab.FILES -> FilesScreen(onOpenFolder = onOpenFolder, onOpenMedia = onOpenMedia)
                         MainTab.SETTINGS -> SettingsScreen(destinations = settingsDestinations)

@@ -21,6 +21,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Archive
 import com.composables.icons.materialsymbols.rounded.Create_new_folder
 import com.composables.icons.materialsymbols.rounded.Delete
+import com.composables.icons.materialsymbols.rounded.Download
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.chat.look
 import dev.huecoder.md3agent.data.db.FolderEntity
@@ -37,6 +38,7 @@ fun ChatsDrawer(
     folders: List<FolderEntity>,
     onFolder: (FolderEntity) -> Unit,
     onNewFolder: () -> Unit,
+    onImport: () -> Unit,
     onArchive: () -> Unit,
     onTrash: () -> Unit,
 ) {
@@ -65,6 +67,12 @@ fun ChatsDrawer(
         }
         HorizontalDivider(Modifier.padding(horizontal = 28.dp))
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)) {
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.home_import)) },
+                icon = { Icon(MaterialSymbols.Rounded.Download, contentDescription = null) },
+                selected = false,
+                onClick = onImport,
+            )
             NavigationDrawerItem(
                 label = { Text(stringResource(R.string.home_archive)) },
                 icon = { Icon(MaterialSymbols.Rounded.Archive, contentDescription = null) },
