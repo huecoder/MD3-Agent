@@ -40,7 +40,8 @@ internal fun AssistantIntro(chrome: () -> Float, restsAtBottom: Boolean, modifie
         modifier = modifier,
     ) { measurables, constraints ->
         val loose = Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight)
-        val avatar = measurables[0].measure(loose)
+        val avatarSize = minOf(constraints.maxWidth, constraints.maxHeight)
+        val avatar = measurables[0].measure(Constraints(maxWidth = avatarSize, maxHeight = avatarSize))
         val greeting = measurables[1].measure(loose)
         val greetingGap = GREETING_GAP.roundToPx()
         val restingGap = RESTING_GAP.roundToPx()
