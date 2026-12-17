@@ -34,6 +34,11 @@
     <string name="network_doh_https_required">É necessário um endereço https</string>
     <string name="network_doh_resolved">As requisições irão para %1$s</string>
     <string name="network_doh_bootstrap_note">O próprio servidor DoH usa o DNS do sistema.</string>
+    <string name="network_proxy_title">Proxy SOCKS5</string>
+    <string name="network_proxy_summary">Envia todas as requisições do app por um proxy SOCKS5. O proxy resolve o DNS, então o DoH não é usado.</string>
+    <string name="network_proxy_address">Endereço do proxy</string>
+    <string name="network_proxy_invalid">Use o formato host:porta</string>
+    <string name="settings_network_summary_proxy">SOCKS5: %1$s</string>
     <string name="agents_hint">Novos chats começam com o agente selecionado. Cada agente tem seu próprio prompt, visual e ferramentas.</string>
     <string name="agents_add">Novo agente</string>
     <string name="agents_new_name">Agente %1$d</string>

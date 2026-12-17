@@ -35,6 +35,11 @@
     <string name="network_doh_https_required">需要 https 地址</string>
     <string name="network_doh_resolved">请求将发送到 %1$s</string>
     <string name="network_doh_bootstrap_note">DoH 服务器本身使用系统 DNS。</string>
+    <string name="network_proxy_title">SOCKS5 代理</string>
+    <string name="network_proxy_summary">所有应用请求都通过 SOCKS5 代理发送。DNS 由代理解析,因此不会使用 DoH。</string>
+    <string name="network_proxy_address">代理地址</string>
+    <string name="network_proxy_invalid">请使用 主机:端口 格式</string>
+    <string name="settings_network_summary_proxy">SOCKS5: %1$s</string>
     <string name="agents_hint">新聊天会以选中的代理开始. 每个代理保留自己的提示词, 外观和工具.</string>
     <string name="agents_add">新建代理</string>
     <string name="agents_new_name">代理 %1$d</string>

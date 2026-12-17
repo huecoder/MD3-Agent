@@ -13,7 +13,7 @@ import okhttp3.dnsoverhttps.DnsOverHttps
 import java.util.concurrent.TimeUnit
 
 class HttpClientProvider(networkSettings: Flow<NetworkSettings>, scope: CoroutineScope) {
-    private val baseClient: OkHttpClient = OkHttpClient.Builder()
+    private val systemClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -21,11 +21,12 @@ class HttpClientProvider(networkSettings: Flow<NetworkSettings>, scope: Coroutin
 
     val client: StateFlow<OkHttpClient> = networkSettings
         .map(::buildClient)
-        .stateIn(scope, SharingStarted.Eagerly, baseClient)
+        .stateIn(scope, SharingStarted.Eagerly, systemClient)
 
     fun current(): OkHttpClient = client.value
 
     private fun buildClient(settings: NetworkSettings): OkHttpClient {
+        val baseClient = proxied(settings)
         if (!settings.dohEnabled) return baseClient
         val dohUrl = DohUrl.parse(settings.dohUrl)
         if (dohUrl == null) {
@@ -38,6 +39,16 @@ class HttpClientProvider(networkSettings: Flow<NetworkSettings>, scope: Coroutin
             .includeIPv6(true)
             .build()
         return baseClient.newBuilder().dns(dns).build()
+    }
+
+    private fun proxied(settings: NetworkSettings): OkHttpClient {
+        if (!settings.proxyEnabled) return systemClient
+        val proxy = SocksAddress.parse(settings.proxyAddress)
+        if (proxy == null) {
+            Log.w(TAG, "SOCKS proxy is enabled but '${settings.proxyAddress}' is not host:port, connecting directly")
+            return systemClient
+        }
+        return systemClient.newBuilder().proxy(proxy).build()
     }
 
     private companion object {

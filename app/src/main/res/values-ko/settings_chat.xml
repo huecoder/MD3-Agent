@@ -34,6 +34,11 @@
     <string name="network_doh_https_required">https로 시작하는 주소를 입력해 주세요</string>
     <string name="network_doh_resolved">요청을 보낼 주소: %1$s</string>
     <string name="network_doh_bootstrap_note">DoH 서버 자체의 주소는 시스템 DNS로 조회해요.</string>
+    <string name="network_proxy_title">SOCKS5 프록시</string>
+    <string name="network_proxy_summary">앱의 모든 요청을 SOCKS5 프록시로 보내요. DNS는 프록시가 처리하므로 DoH는 쓰이지 않아요.</string>
+    <string name="network_proxy_address">프록시 주소</string>
+    <string name="network_proxy_invalid">host:port 형식으로 입력하세요</string>
+    <string name="settings_network_summary_proxy">SOCKS5: %1$s</string>
     <string name="agents_hint">새 채팅은 선택한 에이전트로 시작해요. 에이전트마다 프롬프트, 외형, 도구를 따로 설정할 수 있어요.</string>
     <string name="agents_add">새 에이전트</string>
     <string name="agents_new_name">에이전트 %1$d</string>

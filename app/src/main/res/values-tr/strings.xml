@@ -34,6 +34,11 @@
     <string name="network_doh_https_required">https adresi gerekli</string>
     <string name="network_doh_resolved">İstekler şuraya gidecek: %1$s</string>
     <string name="network_doh_bootstrap_note">DoH sunucusunun kendisi sistem DNS’ini kullanır.</string>
+    <string name="network_proxy_title">SOCKS5 proxy</string>
+    <string name="network_proxy_summary">Uygulamanın tüm isteklerini bir SOCKS5 proxy üzerinden gönderir. DNS’i proxy çözer, bu yüzden DoH kullanılmaz.</string>
+    <string name="network_proxy_address">Proxy adresi</string>
+    <string name="network_proxy_invalid">host:port biçimini kullan</string>
+    <string name="settings_network_summary_proxy">SOCKS5: %1$s</string>
     <string name="agents_hint">Yeni sohbetler seçili ajanla başlar. Her ajanın kendi prompt’u, görünümü ve araçları vardır.</string>
     <string name="agents_add">Yeni ajan</string>
     <string name="agents_new_name">Ajan %1$d</string>

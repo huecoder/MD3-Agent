@@ -34,6 +34,11 @@
     <string name="network_doh_https_required">Alamat https diperlukan</string>
     <string name="network_doh_resolved">Permintaan akan dikirim ke %1$s</string>
     <string name="network_doh_bootstrap_note">Server DoH sendiri memakai DNS sistem.</string>
+    <string name="network_proxy_title">Proxy SOCKS5</string>
+    <string name="network_proxy_summary">Mengirim semua permintaan aplikasi lewat proxy SOCKS5. Proxy yang menyelesaikan DNS, jadi DoH tidak dipakai.</string>
+    <string name="network_proxy_address">Alamat proxy</string>
+    <string name="network_proxy_invalid">Gunakan format host:port</string>
+    <string name="settings_network_summary_proxy">SOCKS5: %1$s</string>
     <string name="agents_hint">Obrolan baru dimulai dengan agen yang dipilih. Setiap agen punya prompt, tampilan, dan alatnya sendiri.</string>
     <string name="agents_add">Agen baru</string>
     <string name="agents_new_name">Agen %1$d</string>

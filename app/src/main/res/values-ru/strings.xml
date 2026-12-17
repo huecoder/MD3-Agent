@@ -34,6 +34,11 @@
     <string name="network_doh_https_required">Нужен https-адрес</string>
     <string name="network_doh_resolved">Запросы пойдут на %1$s</string>
     <string name="network_doh_bootstrap_note">Сам DoH-сервер определяется через системный DNS.</string>
+    <string name="network_proxy_title">SOCKS5-прокси</string>
+    <string name="network_proxy_summary">Все запросы приложения идут через SOCKS5-прокси. DNS определяет прокси, поэтому DoH не используется.</string>
+    <string name="network_proxy_address">Адрес прокси</string>
+    <string name="network_proxy_invalid">Нужен формат хост:порт</string>
+    <string name="settings_network_summary_proxy">SOCKS5: %1$s</string>
     <string name="agents_hint">Новые чаты начинаются с выбранным агентом. У каждого агента свой промпт, внешний вид и инструменты.</string>
     <string name="agents_add">Новый агент</string>
     <string name="agents_new_name">Агент %1$d</string>

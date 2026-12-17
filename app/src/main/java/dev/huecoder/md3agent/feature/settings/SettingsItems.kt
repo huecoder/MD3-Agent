@@ -85,6 +85,8 @@ val SETTINGS_ITEMS: List<SettingsItem> = listOf(
 
     SettingsItem(SettingsPage.NETWORK, R.string.network_doh_title),
     SettingsItem(SettingsPage.NETWORK, R.string.network_doh_server, R.string.network_doh_title),
+    SettingsItem(SettingsPage.NETWORK, R.string.network_proxy_title),
+    SettingsItem(SettingsPage.NETWORK, R.string.network_proxy_address, R.string.network_proxy_title),
 
     SettingsItem(SettingsPage.BACKUP, R.string.backup_export),
     SettingsItem(SettingsPage.BACKUP, R.string.backup_import),

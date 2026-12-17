@@ -21,6 +21,8 @@ data class HeaderEntry(val name: String, val value: String)
 data class NetworkSettings(
     val dohEnabled: Boolean = false,
     val dohUrl: String = "",
+    val proxyEnabled: Boolean = false,
+    val proxyAddress: String = "",
 )
 
 data class ModelSelection(val providerId: String, val modelId: String, val reasoningEffort: ReasoningEffort? = null)

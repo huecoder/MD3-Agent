@@ -16,10 +16,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Dns
+import com.composables.icons.materialsymbols.rounded.Vpn_key
 import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.NetworkSettings
 import dev.huecoder.md3agent.net.DohUrl
+import dev.huecoder.md3agent.net.SocksAddress
 import dev.huecoder.md3agent.ui.components.FormField
 import dev.huecoder.md3agent.ui.components.SaveAction
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
@@ -35,8 +37,8 @@ fun NetworkSettingsScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) { container.settings.current().network.let { saved = it; network = it } }
 
     val save = network?.let { current ->
-        val draft = current.copy(dohUrl = current.dohUrl.trim())
-        SaveAction(isDirty = draft != saved, canSave = !current.dohEnabled || DohUrl.parse(current.dohUrl) != null) {
+        val draft = current.copy(dohUrl = current.dohUrl.trim(), proxyAddress = current.proxyAddress.trim())
+        SaveAction(isDirty = draft != saved, canSave = (!current.dohEnabled || DohUrl.parse(current.dohUrl) != null) && (!current.proxyEnabled || SocksAddress.parse(current.proxyAddress) != null)) {
             scope.launch {
                 container.settings.updateNetwork(draft)
                 saved = draft
@@ -49,6 +51,7 @@ fun NetworkSettingsScreen(onBack: () -> Unit) {
         val current = network ?: return@SettingsScaffold
         val resolvedUrl = DohUrl.parse(current.dohUrl)
         val urlError = current.dohEnabled && current.dohUrl.isNotBlank() && resolvedUrl == null
+        val proxyError = current.proxyEnabled && current.proxyAddress.isNotBlank() && SocksAddress.parse(current.proxyAddress) == null
         Column(Modifier.settingsPage(padding)) {
             CardGroup {
                 card { shape ->
@@ -81,6 +84,32 @@ fun NetworkSettingsScreen(onBack: () -> Unit) {
                 }
             }
             SectionCaption(stringResource(R.string.network_doh_bootstrap_note), Modifier.padding(top = CAPTION_TOP))
+            CardGroup(Modifier.padding(top = CAPTION_TOP)) {
+                card { shape ->
+                    SwitchCard(
+                        icon = MaterialSymbols.Rounded.Vpn_key,
+                        title = stringResource(R.string.network_proxy_title),
+                        summary = stringResource(R.string.network_proxy_summary),
+                        checked = current.proxyEnabled,
+                        onCheckedChange = { network = current.copy(proxyEnabled = it) },
+                        shape = shape,
+                    )
+                }
+                card { shape ->
+                    FieldsCard(shape) {
+                        FormField(
+                            value = current.proxyAddress,
+                            onValueChange = { network = current.copy(proxyAddress = it) },
+                            label = stringResource(R.string.network_proxy_address),
+                            placeholder = stringResource(R.string.network_proxy_placeholder),
+                            enabled = current.proxyEnabled,
+                            isError = proxyError,
+                            supportingText = if (proxyError) stringResource(R.string.network_proxy_invalid) else null,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -34,6 +34,11 @@
     <string name="network_doh_https_required">Cần địa chỉ https</string>
     <string name="network_doh_resolved">Yêu cầu sẽ được gửi tới %1$s</string>
     <string name="network_doh_bootstrap_note">Chính máy chủ DoH dùng DNS hệ thống.</string>
+    <string name="network_proxy_title">Proxy SOCKS5</string>
+    <string name="network_proxy_summary">Gửi mọi yêu cầu của ứng dụng qua proxy SOCKS5. Proxy phân giải DNS nên DoH không được dùng.</string>
+    <string name="network_proxy_address">Địa chỉ proxy</string>
+    <string name="network_proxy_invalid">Dùng định dạng host:port</string>
+    <string name="settings_network_summary_proxy">SOCKS5: %1$s</string>
     <string name="agents_hint">Cuộc trò chuyện mới bắt đầu với agent đã chọn. Mỗi agent có prompt, giao diện và công cụ riêng.</string>
     <string name="agents_add">Agent mới</string>
     <string name="agents_new_name">Agent %1$d</string>

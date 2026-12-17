@@ -254,7 +254,9 @@ private fun remindersSummary(count: Int): String =
 
 @Composable
 private fun networkSummary(settings: AppSettings): String =
-    if (settings.network.dohEnabled && settings.network.dohUrl.isNotBlank()) {
+    if (settings.network.proxyEnabled && settings.network.proxyAddress.isNotBlank()) {
+        stringResource(R.string.settings_network_summary_proxy, settings.network.proxyAddress)
+    } else if (settings.network.dohEnabled && settings.network.dohUrl.isNotBlank()) {
         stringResource(R.string.settings_network_summary_doh, settings.network.dohUrl)
     } else {
         stringResource(R.string.settings_network_summary_system)
