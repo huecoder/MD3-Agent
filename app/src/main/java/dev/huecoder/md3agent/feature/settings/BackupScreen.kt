@@ -13,6 +13,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,11 +42,14 @@ import dev.huecoder.md3agent.data.backup.Change
 import dev.huecoder.md3agent.data.backup.ExportOptions
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun BackupScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val backup = (context.applicationContext as App).container.backup
+    val container = (context.applicationContext as App).container
+    val backup = container.backup
     val exporter = rememberExporter()
     var chats by rememberSaveable { mutableStateOf(true) }
     var settings by rememberSaveable { mutableStateOf(true) }
@@ -57,6 +61,20 @@ fun BackupScreen(onBack: () -> Unit) {
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) exporter.run({ plan = backup.inspect(uris) }, null)
+    }
+
+    val chatImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            exporter.run(
+                {
+                    withContext(Dispatchers.IO) {
+                        val input = context.contentResolver.openInputStream(uri) ?: error("Could not open the file")
+                        input.use { container.chats.importFrom(it) }
+                    }
+                },
+                context.getString(R.string.backup_imported),
+            )
+        }
     }
 
     plan?.let { current ->
@@ -101,6 +119,11 @@ fun BackupScreen(onBack: () -> Unit) {
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.backup_import)) }
             }
+            OutlinedButton(
+                onClick = { chatImporter.launch(arrayOf("*/*")) },
+                enabled = !exporter.busy,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) { Text(stringResource(R.string.home_import)) }
         }
     }
 }
