@@ -49,6 +49,8 @@ data class VoiceProvider(
     }
 }
 
+const val LOCAL_RECOGNITION_ID = "on-device"
+
 @Serializable
 enum class SpeechOutput { SYSTEM, PROVIDER }
 
@@ -73,8 +75,11 @@ data class VoiceSettings(
     val invokeInput: InvokeInput = InvokeInput.TEXT,
     val split: Boolean = false,
 ) {
+    val usesLocalRecognition: Boolean
+        get() = activeProviderId == LOCAL_RECOGNITION_ID || (activeProviderId == null && recognitionProviders.isEmpty())
+
     val transcriptionProvider: VoiceProvider?
-        get() = recognitionProviders.firstOrNull { it.id == activeProviderId } ?: recognitionProviders.firstOrNull()
+        get() = if (usesLocalRecognition) null else recognitionProviders.firstOrNull { it.id == activeProviderId } ?: recognitionProviders.firstOrNull()
 
     val speechProvider: VoiceProvider?
         get() = speechProviders.firstOrNull { it.id == speechProviderId } ?: speechProviders.firstOrNull()

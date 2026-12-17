@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_title">Auf dem Gerät</string>
+    <string name="voice_local_summary_empty">Zuerst eine Sprache laden</string>
+    <string name="voice_local_summary_ready">Funktioniert offline</string>
+    <string name="local_speech_title">Erkennung auf dem Gerät</string>
+    <string name="local_speech_downloaded">Geladen</string>
+    <string name="local_speech_download">Laden</string>
+    <string name="local_speech_update">Aktualisieren</string>
+    <string name="local_speech_cancel">Download abbrechen</string>
+    <string name="local_speech_delete">Löschen</string>
+    <string name="local_speech_delete_title">Diese Sprache löschen?</string>
+    <string name="local_speech_delete_message">%1$s wird von diesem Telefon entfernt.</string>
+    <string name="local_speech_percent">%1$d%%</string>
+    <string name="local_speech_failed">Download fehlgeschlagen</string>
+    <string name="local_speech_incompatible">App aktualisieren, um es zu nutzen</string>
+    <string name="local_speech_list_failed">Liste konnte nicht geladen werden</string>
+    <string name="local_speech_retry">Erneut versuchen</string>
+    <string name="dictation_listening">Ich höre zu…</string>
+    <string name="dictation_error_no_local_model">Zuerst eine Sprache laden: Einstellungen → Stimme → Spracherkennung → Auf dem Gerät.</string>
+    <string name="dictation_error_local_failed">Erkennung auf dem Gerät fehlgeschlagen: %1$s</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_title">Di perangkat</string>
+    <string name="voice_local_summary_empty">Unduh bahasa dulu</string>
+    <string name="voice_local_summary_ready">Bekerja tanpa internet</string>
+    <string name="local_speech_title">Pengenalan di perangkat</string>
+    <string name="local_speech_downloaded">Terunduh</string>
+    <string name="local_speech_download">Unduh</string>
+    <string name="local_speech_update">Perbarui</string>
+    <string name="local_speech_cancel">Batalkan unduhan</string>
+    <string name="local_speech_delete">Hapus</string>
+    <string name="local_speech_delete_title">Hapus bahasa ini?</string>
+    <string name="local_speech_delete_message">%1$s akan dihapus dari ponsel ini.</string>
+    <string name="local_speech_percent">%1$d%%</string>
+    <string name="local_speech_failed">Unduhan gagal</string>
+    <string name="local_speech_incompatible">Perbarui aplikasi untuk memakainya</string>
+    <string name="local_speech_list_failed">Daftar tidak dapat dimuat</string>
+    <string name="local_speech_retry">Coba lagi</string>
+    <string name="dictation_listening">Mendengarkan…</string>
+    <string name="dictation_error_no_local_model">Unduh bahasa dulu: Pengaturan → Suara → Pengenalan ucapan → Di perangkat.</string>
+    <string name="dictation_error_local_failed">Pengenalan di perangkat gagal: %1$s</string>
+</resources>

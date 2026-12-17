@@ -7,3 +7,6 @@ build/
 .kotlin/
 dist/
 __pycache__/
+/native/asr/target/
+/native/cli/target/
+.cxx/

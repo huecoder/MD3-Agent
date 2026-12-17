@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_title">На устройстве</string>
+    <string name="voice_local_summary_empty">Сначала скачайте язык</string>
+    <string name="voice_local_summary_ready">Работает без интернета</string>
+    <string name="local_speech_title">Распознавание на устройстве</string>
+    <string name="local_speech_downloaded">Скачано</string>
+    <string name="local_speech_download">Скачать</string>
+    <string name="local_speech_update">Обновить</string>
+    <string name="local_speech_cancel">Отменить загрузку</string>
+    <string name="local_speech_delete">Удалить</string>
+    <string name="local_speech_delete_title">Удалить язык?</string>
+    <string name="local_speech_delete_message">%1$s будет удалён с этого телефона.</string>
+    <string name="local_speech_percent">%1$d%%</string>
+    <string name="local_speech_failed">Не удалось скачать</string>
+    <string name="local_speech_incompatible">Обновите приложение, чтобы использовать</string>
+    <string name="local_speech_list_failed">Не удалось загрузить список</string>
+    <string name="local_speech_retry">Повторить</string>
+    <string name="dictation_listening">Слушаю…</string>
+    <string name="dictation_error_no_local_model">Сначала скачайте язык: Настройки → Голос → Распознавание речи → На устройстве.</string>
+    <string name="dictation_error_local_failed">Ошибка распознавания на устройстве: %1$s</string>
+</resources>

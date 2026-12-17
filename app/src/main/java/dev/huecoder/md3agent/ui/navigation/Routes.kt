@@ -108,3 +108,6 @@ data class PhoneUsePageRoute(val page: String)
 
 @Serializable
 data class VoicePageRoute(val page: String)
+
+@Serializable
+data object LocalSpeechRoute

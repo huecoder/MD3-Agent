@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_title">本机</string>
+    <string name="voice_local_summary_empty">请先下载语言</string>
+    <string name="voice_local_summary_ready">无需联网</string>
+    <string name="local_speech_title">本机识别</string>
+    <string name="local_speech_downloaded">已下载</string>
+    <string name="local_speech_download">下载</string>
+    <string name="local_speech_update">更新</string>
+    <string name="local_speech_cancel">取消下载</string>
+    <string name="local_speech_delete">删除</string>
+    <string name="local_speech_delete_title">删除此语言？</string>
+    <string name="local_speech_delete_message">%1$s 将从此手机中移除。</string>
+    <string name="local_speech_percent">%1$d%%</string>
+    <string name="local_speech_failed">下载失败</string>
+    <string name="local_speech_incompatible">请更新应用后使用</string>
+    <string name="local_speech_list_failed">无法加载列表</string>
+    <string name="local_speech_retry">重试</string>
+    <string name="dictation_listening">正在聆听…</string>
+    <string name="dictation_error_no_local_model">请先下载语言：设置 → 语音 → 语音识别 → 本机。</string>
+    <string name="dictation_error_local_failed">本机识别失败：%1$s</string>
+</resources>

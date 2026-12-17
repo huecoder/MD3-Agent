@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_title">Trên thiết bị</string>
+    <string name="voice_local_summary_empty">Hãy tải một ngôn ngữ trước</string>
+    <string name="voice_local_summary_ready">Hoạt động ngoại tuyến</string>
+    <string name="local_speech_title">Nhận dạng trên thiết bị</string>
+    <string name="local_speech_downloaded">Đã tải</string>
+    <string name="local_speech_download">Tải xuống</string>
+    <string name="local_speech_update">Cập nhật</string>
+    <string name="local_speech_cancel">Hủy tải xuống</string>
+    <string name="local_speech_delete">Xóa</string>
+    <string name="local_speech_delete_title">Xóa ngôn ngữ này?</string>
+    <string name="local_speech_delete_message">%1$s sẽ bị xóa khỏi điện thoại này.</string>
+    <string name="local_speech_percent">%1$d%%</string>
+    <string name="local_speech_failed">Tải xuống thất bại</string>
+    <string name="local_speech_incompatible">Cập nhật ứng dụng để dùng</string>
+    <string name="local_speech_list_failed">Không tải được danh sách</string>
+    <string name="local_speech_retry">Thử lại</string>
+    <string name="dictation_listening">Đang nghe…</string>
+    <string name="dictation_error_no_local_model">Hãy tải một ngôn ngữ trước: Cài đặt → Giọng nói → Nhận dạng giọng nói → Trên thiết bị.</string>
+    <string name="dictation_error_local_failed">Nhận dạng trên thiết bị thất bại: %1$s</string>
+</resources>

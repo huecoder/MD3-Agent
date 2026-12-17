@@ -47,10 +47,12 @@ import com.composables.icons.materialsymbols.rounded.Chevron_right
 import com.composables.icons.materialsymbols.rounded.Graphic_eq
 import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.rounded.Record_voice_over
+import com.composables.icons.materialsymbols.rounded.Smartphone
 import com.composables.icons.materialsymbols.rounded.Translate
 import com.composables.icons.materialsymbols.rounded.Volume_up
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.InvokeInput
+import dev.huecoder.md3agent.data.settings.LOCAL_RECOGNITION_ID
 import dev.huecoder.md3agent.data.settings.SpeakReplies
 import dev.huecoder.md3agent.data.settings.SpeechOutput
 import dev.huecoder.md3agent.data.settings.VoicePurpose
@@ -80,7 +82,12 @@ fun VoiceSettingsScreen(onBack: () -> Unit, onOpenPage: (String) -> Unit) {
 }
 
 @Composable
-fun VoicePageScreen(page: String, onBack: () -> Unit, onEditProvider: (providerId: String?, purpose: VoicePurpose) -> Unit) {
+fun VoicePageScreen(
+    page: String,
+    onBack: () -> Unit,
+    onEditProvider: (providerId: String?, purpose: VoicePurpose) -> Unit,
+    onOpenLocalSpeech: () -> Unit,
+) {
     val viewModel = appViewModel { SettingsViewModel(it.settings) }
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val voicePage = remember(page) { VoicePage.valueOf(page) }
@@ -88,7 +95,7 @@ fun VoicePageScreen(page: String, onBack: () -> Unit, onEditProvider: (providerI
     SettingsScaffold(stringResource(voicePage.title), onBack) { padding ->
         val voice = settings?.voice ?: return@SettingsScaffold
         when (voicePage) {
-            VoicePage.RECOGNITION -> RecognitionPage(voice, onEditProvider, viewModel::updateVoice, padding)
+            VoicePage.RECOGNITION -> RecognitionPage(voice, onEditProvider, onOpenLocalSpeech, viewModel::updateVoice, padding)
             VoicePage.SPEECH -> SpeechPage(voice, onEditProvider, viewModel::updateVoice, padding)
         }
     }
@@ -102,7 +109,8 @@ private fun VoiceHome(voice: VoiceSettings, padding: PaddingValues, onOpen: (Voi
     ) {
         VoicePage.entries.forEachIndexed { index, entry ->
             val summary = when (entry) {
-                VoicePage.RECOGNITION -> voice.transcriptionProvider?.name ?: stringResource(R.string.settings_voice_no_provider)
+                VoicePage.RECOGNITION -> voice.transcriptionProvider?.name
+                    ?: stringResource(if (voice.usesLocalRecognition) R.string.voice_local_title else R.string.settings_voice_no_provider)
                 VoicePage.SPEECH -> when {
                     voice.speechOutput == SpeechOutput.SYSTEM -> stringResource(R.string.voice_output_system)
                     else -> voice.speechProvider?.name ?: stringResource(R.string.voice_output_system)
@@ -124,10 +132,14 @@ private fun VoiceHome(voice: VoiceSettings, padding: PaddingValues, onOpen: (Voi
 private fun RecognitionPage(
     voice: VoiceSettings,
     onEditProvider: (String?, VoicePurpose) -> Unit,
+    onOpenLocalSpeech: () -> Unit,
     onUpdate: ((VoiceSettings) -> VoiceSettings) -> Unit,
     padding: PaddingValues,
 ) {
+    val localModels = appViewModel { LocalSpeechViewModel(it.localSpeech) }
+    val localState by localModels.state.collectAsStateWithLifecycle()
     var editingLanguage by rememberSaveable { mutableStateOf(false) }
+    val localSummary = stringResource(if (localState.rows.any { it.installed }) R.string.voice_local_summary_ready else R.string.voice_local_summary_empty)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = settingsPagePadding(padding),
@@ -140,6 +152,12 @@ private fun RecognitionPage(
             addTitle = R.string.voice_add_recognition_provider,
             onSelect = { id -> onUpdate { it.copy(activeProviderId = id) } },
             onEdit = onEditProvider,
+            local = LocalEntry(
+                summary = localSummary,
+                selected = voice.usesLocalRecognition,
+                onSelect = { onUpdate { it.copy(activeProviderId = LOCAL_RECOGNITION_ID) } },
+                onOpen = onOpenLocalSpeech,
+            ),
         )
         item { Spacer(Modifier.height(SECTION_GAP)) }
         item {
@@ -244,12 +262,29 @@ private fun LazyListScope.providerItems(
     @StringRes addTitle: Int,
     onSelect: (String) -> Unit,
     onEdit: (String?, VoicePurpose) -> Unit,
+    local: LocalEntry? = null,
 ) {
-    val count = providers.size + 1
+    val offset = if (local != null) 1 else 0
+    val count = providers.size + 1 + offset
+    if (local != null) {
+        item(key = "local-$purpose") {
+            SegmentedListItem(
+                onClick = local.onOpen,
+                shapes = ListItemDefaults.segmentedShapes(0, count),
+                colors = groupedListColors(),
+                leadingContent = { ShapeBadge(MaterialSymbols.Rounded.Smartphone) },
+                supportingContent = { Text(local.summary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                trailingContent = {
+                    val title = stringResource(R.string.voice_local_title)
+                    RadioButton(selected = local.selected, onClick = local.onSelect, modifier = Modifier.semantics { contentDescription = title })
+                },
+            ) { Text(stringResource(R.string.voice_local_title), style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
     itemsIndexed(providers, key = { _, provider -> "$purpose-${provider.id}" }) { index, provider ->
         SegmentedListItem(
             onClick = { onEdit(provider.id, purpose) },
-            shapes = ListItemDefaults.segmentedShapes(index, count),
+            shapes = ListItemDefaults.segmentedShapes(index + offset, count),
             colors = groupedListColors(),
             leadingContent = { ShapeBadge(MaterialSymbols.Rounded.Graphic_eq) },
             supportingContent = { Text(provider.baseUrl, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -274,6 +309,8 @@ private fun LazyListScope.providerItems(
         )
     }
 }
+
+private class LocalEntry(val summary: String, val selected: Boolean, val onSelect: () -> Unit, val onOpen: () -> Unit)
 
 private val SECTION_GAP = 16.dp
 

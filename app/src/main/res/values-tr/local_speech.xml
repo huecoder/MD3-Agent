@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_title">Cihazda</string>
+    <string name="voice_local_summary_empty">Önce bir dil indirin</string>
+    <string name="voice_local_summary_ready">Çevrimdışı çalışır</string>
+    <string name="local_speech_title">Cihazda tanıma</string>
+    <string name="local_speech_downloaded">İndirildi</string>
+    <string name="local_speech_download">İndir</string>
+    <string name="local_speech_update">Güncelle</string>
+    <string name="local_speech_cancel">İndirmeyi iptal et</string>
+    <string name="local_speech_delete">Sil</string>
+    <string name="local_speech_delete_title">Bu dil silinsin mi?</string>
+    <string name="local_speech_delete_message">%1$s bu telefondan kaldırılacak.</string>
+    <string name="local_speech_percent">%1$d%%</string>
+    <string name="local_speech_failed">İndirme başarısız</string>
+    <string name="local_speech_incompatible">Kullanmak için uygulamayı güncelleyin</string>
+    <string name="local_speech_list_failed">Liste yüklenemedi</string>
+    <string name="local_speech_retry">Tekrar dene</string>
+    <string name="dictation_listening">Dinliyorum…</string>
+    <string name="dictation_error_no_local_model">Önce bir dil indirin: Ayarlar → Ses → Konuşma tanıma → Cihazda.</string>
+    <string name="dictation_error_local_failed">Cihazda tanıma başarısız: %1$s</string>
+</resources>

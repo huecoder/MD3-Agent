@@ -29,6 +29,7 @@ import dev.huecoder.md3agent.feature.main.MainScreen
 import dev.huecoder.md3agent.feature.mode.ModeScreen
 import dev.huecoder.md3agent.data.settings.VoicePurpose
 import dev.huecoder.md3agent.feature.settings.AgentEditorScreen
+import dev.huecoder.md3agent.feature.settings.LocalSpeechScreen
 import dev.huecoder.md3agent.feature.settings.VoicePageScreen
 import dev.huecoder.md3agent.feature.settings.MemoryPageScreen
 import dev.huecoder.md3agent.feature.settings.AgentPageScreen
@@ -285,6 +286,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 page = entry.toRoute<VoicePageRoute>().page,
                 onBack = navController::popBackStack,
                 onEditProvider = { id, purpose -> navController.navigate(VoiceProviderEditorRoute(id, speech = purpose == VoicePurpose.SPEECH)) },
+                onOpenLocalSpeech = { navController.navigate(LocalSpeechRoute) },
             )
         }
         screen<McpServersRoute>(backMotion) {
@@ -295,6 +297,9 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         }
         screen<McpServerEditorRoute>(backMotion) { entry ->
             McpServerEditorScreen(serverId = entry.toRoute<McpServerEditorRoute>().serverId, onDone = navController::popBackStack)
+        }
+        screen<LocalSpeechRoute>(backMotion) {
+            LocalSpeechScreen(onBack = navController::popBackStack)
         }
         screen<VoiceProviderEditorRoute>(backMotion) { entry ->
             val route = entry.toRoute<VoiceProviderEditorRoute>()

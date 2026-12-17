@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_local_title">On device</string>
+    <string name="voice_local_summary_empty">Download a language first</string>
+    <string name="voice_local_summary_ready">Works offline</string>
+    <string name="local_speech_title">On-device recognition</string>
+    <string name="local_speech_downloaded">Downloaded</string>
+    <string name="local_speech_download">Download</string>
+    <string name="local_speech_update">Update</string>
+    <string name="local_speech_cancel">Cancel download</string>
+    <string name="local_speech_delete">Delete</string>
+    <string name="local_speech_delete_title">Delete this language?</string>
+    <string name="local_speech_delete_message">%1$s will be removed from this phone.</string>
+    <string name="local_speech_percent">%1$d%%</string>
+    <string name="local_speech_failed">Download failed</string>
+    <string name="local_speech_incompatible">Update the app to use it</string>
+    <string name="local_speech_list_failed">Couldn\'t load the list</string>
+    <string name="local_speech_retry">Retry</string>
+    <string name="dictation_listening">Listening…</string>
+    <string name="dictation_error_no_local_model">Download a language first: Settings → Voice → Speech recognition → On device.</string>
+    <string name="dictation_error_local_failed">On-device recognition failed: %1$s</string>
+</resources>

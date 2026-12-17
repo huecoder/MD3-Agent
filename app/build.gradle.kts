@@ -13,6 +13,21 @@ val signingProperties = Properties().apply {
     if (file.exists()) file.inputStream().use(::load)
 }
 
+val asrDir = rootProject.file("native/asr")
+val asrStaticLib = File(asrDir, "target/aarch64-linux-android/release/libmd3asr.a")
+
+val cargoBuildAsr by tasks.registering(Exec::class) {
+    val cargo = File(System.getProperty("user.home"), ".cargo/bin/cargo").takeIf { it.exists() }?.path ?: "cargo"
+    workingDir = asrDir
+    commandLine(cargo, "build", "--release", "--locked", "--target", "aarch64-linux-android")
+    inputs.files(fileTree(File(asrDir, "src")), File(asrDir, "Cargo.toml"), File(asrDir, "Cargo.lock"))
+    outputs.file(asrStaticLib)
+}
+
+tasks.configureEach {
+    if (name.startsWith("configureCMake") || name.startsWith("buildCMake")) dependsOn(cargoBuildAsr)
+}
+
 android {
     namespace = "dev.huecoder.md3agent"
     compileSdk = 37
@@ -25,6 +40,17 @@ android {
         versionName = "0.9.9"
 
         ndk { abiFilters += "arm64-v8a" }
+
+        externalNativeBuild {
+            cmake { arguments += "-DASR_STATIC_LIB=${asrStaticLib.absolutePath}" }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     signingConfigs {

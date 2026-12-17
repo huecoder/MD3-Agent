@@ -31,6 +31,9 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      - name: Add the Rust Android target
+        run: rustup target add aarch64-linux-android
+
       - name: Read the app version
         run: |
           version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)

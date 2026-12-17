@@ -105,7 +105,7 @@ fun AssistantOverlay(
     val speakingId by viewModel.speakingId.collectAsStateWithLifecycle()
     val prompt by viewModel.pendingPrompt.collectAsStateWithLifecycle()
     var input by remember(activation) { mutableStateOf("") }
-    val dictationModel = appViewModel(key = "overlay-dictation-$activation") { DictationViewModel(it.newVoiceRecorder(), it.transcriptions, it.settings) }
+    val dictationModel = appViewModel(key = "overlay-dictation-$activation") { DictationViewModel(it.newVoiceRecorder(), it.transcriptions, it.settings, it.localSpeech) }
     val dictation = rememberDictationControls(
         model = dictationModel,
         onTranscript = {
@@ -114,6 +114,7 @@ fun AssistantOverlay(
         },
         onPermissionMissing = { dictationModel.fail(UiText.Resource(R.string.overlay_microphone_denied)) },
     )
+    DisposableEffect(dictationModel) { onDispose { dictationModel.cancel() } }
     val focusRequester = remember { FocusRequester() }
     val sheet = rememberAssistantSheetState(activation)
     val sendEntrance = remember(activation) { SendEntrance() }
