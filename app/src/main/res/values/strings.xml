@@ -413,6 +413,8 @@
     <string name="tools_fetch_backend_custom">Custom</string>
     <string name="tools_fetch_backend_direct_hint">The phone downloads the page itself and strips the HTML. No middleman, but pages built by scripts come back empty.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai renders the page and returns clean markdown. Works without a key, a free key raises the rate limit.</string>
+    <string name="tools_fetch_backend_firecrawl" translatable="false">Firecrawl</string>
+    <string name="tools_fetch_backend_firecrawl_hint">Firecrawl scrape API returns the page as clean markdown. Change the address to use your own server.</string>
     <string name="tools_fetch_backend_custom_hint">Any reader API that takes the page address in its URL. {url} is replaced with the page address, without it the address goes to the end.</string>
     <string name="tools_fetch_api_key">API key (optional)</string>
     <string name="tools_fetch_custom_url">Reader URL</string>

@@ -158,4 +158,21 @@ class CustomSearchApiTest {
             CustomSearchApi.hits(response, SearchPresets.KEENABLE.template),
         )
     }
+
+    @Test
+    fun `the firecrawl preset sends a bearer key and reads results from data web`() {
+        val firecrawl = SearchPresets.FIRECRAWL.template.copy(apiKey = "fc-1")
+
+        val request = CustomSearchApi.request(firecrawl, "kotlin", 3)
+
+        assertEquals("https://api.firecrawl.dev/v2/search", request.url.toString())
+        assertEquals("Bearer fc-1", request.header("Authorization"))
+        val body = Json.parseToJsonElement(Buffer().also { request.body!!.writeTo(it) }.readUtf8()).jsonObject
+        assertEquals("kotlin", body.getValue("query").jsonPrimitive.content)
+        assertEquals(3, body.getValue("limit").jsonPrimitive.content.toInt())
+        val response = Json.parseToJsonElement(
+            """{"success": true, "data": {"web": [{"title": "One", "url": "https://one.example", "description": "about one"}]}}""",
+        )
+        assertEquals(listOf(SearchHit("One", "https://one.example", "about one")), CustomSearchApi.hits(response, firecrawl))
+    }
 }

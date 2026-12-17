@@ -403,6 +403,7 @@
     <string name="tools_fetch_backend_custom">自定义</string>
     <string name="tools_fetch_backend_direct_hint">手机自行下载页面并剥离 HTML. 没有中间方, 但由脚本构建的页面会返回空内容.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai 渲染页面并返回干净的 markdown. 无需密钥即可工作, 免费密钥可提高速率限制.</string>
+    <string name="tools_fetch_backend_firecrawl_hint">Firecrawl 抓取 API 会把页面转为干净的 Markdown. 更改地址即可使用自己的服务器.</string>
     <string name="tools_fetch_backend_custom_hint">任何在 URL 中接收页面地址的阅读器 API. {url} 会替换为页面地址, 没有它时地址会追加到末尾.</string>
     <string name="tools_fetch_api_key">API 密钥 (可选)</string>
     <string name="tools_fetch_custom_url">阅读器 URL</string>

@@ -137,6 +137,7 @@
     <string name="tools_fetch_backend_custom">사용자 지정</string>
     <string name="tools_fetch_backend_direct_hint">휴대전화가 페이지를 직접 내려받아 HTML 태그를 제거해요. 중간 서버를 거치지 않지만 스크립트로 내용을 표시하는 페이지는 비어 있을 수 있어요.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai가 페이지를 렌더링해 읽기 쉬운 마크다운으로 반환해요. 키 없이도 사용할 수 있고, 무료 키를 쓰면 요청 한도가 늘어나요.</string>
+    <string name="tools_fetch_backend_firecrawl_hint">Firecrawl 스크랩 API가 페이지를 깔끔한 마크다운으로 돌려줍니다. 주소를 바꾸면 직접 운영하는 서버를 쓸 수 있습니다.</string>
     <string name="tools_fetch_backend_custom_hint">URL로 페이지 주소를 받는 리더 API를 사용할 수 있어요. {url} 자리에 페이지 주소를 넣고, 이 표시가 없으면 URL 끝에 주소를 붙여요.</string>
     <string name="tools_fetch_api_key">API 키(선택 사항)</string>
     <string name="tools_fetch_custom_url">리더 URL</string>

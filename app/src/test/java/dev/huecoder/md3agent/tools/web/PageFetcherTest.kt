@@ -12,6 +12,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -31,6 +32,20 @@ class PageFetcherTest {
     fun tearDown() = server.close()
 
     private fun respond(body: String) = server.enqueue(MockResponse.Builder().body(body).build())
+
+    @Test
+    fun `firecrawl gets a post with the page address and returns the markdown with its title`() = runTest {
+        respond("""{"success": true, "data": {"markdown": "# Post\n\nHello", "metadata": {"title": "The post"}}}""")
+        val settings = FetchSettings(FetchBackend.FIRECRAWL, firecrawlUrl = server.url("/v2/scrape").toString(), firecrawlApiKey = " fc ")
+
+        val result = fetcher.fetch(page, settings)
+
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("Bearer fc", request.headers["Authorization"])
+        assertTrue(request.body!!.utf8().contains("\"url\":\"https://example.com/post?id=1\""))
+        assertEquals(FetchedPage("The post", "# Post\n\nHello"), result)
+    }
 
     @Test
     fun `custom reader gets the page address in place of the placeholder with the key as bearer`() = runTest {

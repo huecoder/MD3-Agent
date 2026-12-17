@@ -84,17 +84,20 @@ data class CustomSearch(
 }
 
 @Serializable
-enum class FetchBackend { DIRECT, JINA_READER, CUSTOM }
+enum class FetchBackend { DIRECT, JINA_READER, FIRECRAWL, CUSTOM }
 
 @Serializable
 data class FetchSettings(
     val backend: FetchBackend = FetchBackend.JINA_READER,
     val jinaApiKey: String = "",
+    val firecrawlUrl: String = FIRECRAWL_URL,
+    val firecrawlApiKey: String = "",
     val customUrl: String = "",
     val customApiKey: String = "",
 ) {
     companion object {
         const val URL_PLACEHOLDER = "{url}"
+        const val FIRECRAWL_URL = "https://api.firecrawl.dev/v2/scrape"
         const val JINA_READER_URL = "https://r.jina.ai/$URL_PLACEHOLDER"
     }
 }

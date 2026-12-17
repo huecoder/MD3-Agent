@@ -27,5 +27,17 @@ object SearchPresets {
         ),
     )
 
-    val all = listOf(EXA, KEENABLE)
+    val FIRECRAWL = SearchPreset(
+        name = "Firecrawl",
+        template = CustomSearch(
+            url = "https://api.firecrawl.dev/v2/search",
+            method = SearchMethod.POST,
+            headers = listOf(HeaderEntry("Authorization", "Bearer ${CustomSearch.KEY_PLACEHOLDER}")),
+            body = """{"query": "${CustomSearch.QUERY_PLACEHOLDER}", "limit": ${CustomSearch.COUNT_PLACEHOLDER}}""",
+            resultsPath = "data.web",
+            snippetFields = "description",
+        ),
+    )
+
+    val all = listOf(EXA, KEENABLE, FIRECRAWL)
 }

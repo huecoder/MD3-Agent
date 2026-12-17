@@ -131,6 +131,18 @@ internal fun CardGroupScope.fetchServiceCards(fetch: FetchSettings, onChange: (F
         FetchBackend.JINA_READER -> card("fetch-fields") { shape ->
             FieldsCard(shape) { SecretField(fetch.jinaApiKey, { onChange(fetch.copy(jinaApiKey = it)) }, stringResource(R.string.tools_fetch_api_key)) }
         }
+        FetchBackend.FIRECRAWL -> card("fetch-fields") { shape ->
+            FieldsCard(shape) {
+                FormField(
+                    value = fetch.firecrawlUrl,
+                    onValueChange = { onChange(fetch.copy(firecrawlUrl = it)) },
+                    label = stringResource(R.string.tools_fetch_custom_url),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SecretField(fetch.firecrawlApiKey, { onChange(fetch.copy(firecrawlApiKey = it)) }, stringResource(R.string.tools_fetch_api_key))
+            }
+        }
         FetchBackend.CUSTOM -> card("fetch-fields") { shape ->
             FieldsCard(shape) {
                 FormField(
@@ -193,6 +205,7 @@ private val FetchBackend.label: Int
     get() = when (this) {
         FetchBackend.DIRECT -> R.string.tools_fetch_backend_direct
         FetchBackend.JINA_READER -> R.string.tools_fetch_backend_jina
+        FetchBackend.FIRECRAWL -> R.string.tools_fetch_backend_firecrawl
         FetchBackend.CUSTOM -> R.string.tools_fetch_backend_custom
     }
 
@@ -200,5 +213,6 @@ private val FetchBackend.hint: Int
     get() = when (this) {
         FetchBackend.DIRECT -> R.string.tools_fetch_backend_direct_hint
         FetchBackend.JINA_READER -> R.string.tools_fetch_backend_jina_hint
+        FetchBackend.FIRECRAWL -> R.string.tools_fetch_backend_firecrawl_hint
         FetchBackend.CUSTOM -> R.string.tools_fetch_backend_custom_hint
     }

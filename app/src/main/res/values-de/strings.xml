@@ -390,6 +390,7 @@
     <string name="tools_fetch_backend_custom">Eigene</string>
     <string name="tools_fetch_backend_direct_hint">Das Handy lädt die Seite selbst herunter und entfernt das HTML. Kein Mittelsmann, aber per Skript aufgebaute Seiten kommen leer zurück.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai rendert die Seite und liefert sauberes Markdown. Funktioniert ohne Schlüssel, ein kostenloser Schlüssel erhöht das Ratenlimit.</string>
+    <string name="tools_fetch_backend_firecrawl_hint">Die Firecrawl-Scrape-API liefert die Seite als sauberes Markdown. Mit eigener Adresse nutzt du deinen Server.</string>
     <string name="tools_fetch_backend_custom_hint">Jede Reader-API, die die Seitenadresse in ihrer URL entgegennimmt. {url} wird durch die Seitenadresse ersetzt, fehlt es, wird die Adresse hinten angehängt.</string>
     <string name="tools_fetch_api_key">API-Schlüssel (optional)</string>
     <string name="tools_fetch_custom_url">Reader-URL</string>

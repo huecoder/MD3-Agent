@@ -390,6 +390,7 @@
     <string name="tools_fetch_backend_custom">Özel</string>
     <string name="tools_fetch_backend_direct_hint">Telefon sayfayı kendisi indirir ve HTML’i ayıklar. Aracı yok, ama betikle oluşturulan sayfalar boş döner.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai sayfayı işler ve temiz markdown döndürür. Anahtarsız çalışır, ücretsiz anahtar hız sınırını yükseltir.</string>
+    <string name="tools_fetch_backend_firecrawl_hint">Firecrawl scrape API sayfayı temiz markdown olarak döndürür. Kendi sunucunu kullanmak için adresi değiştir.</string>
     <string name="tools_fetch_backend_custom_hint">Sayfa adresini URL’sinde alan herhangi bir okuyucu API’si. {url} sayfa adresiyle değiştirilir, yoksa adres sona eklenir.</string>
     <string name="tools_fetch_api_key">API anahtarı (isteğe bağlı)</string>
     <string name="tools_fetch_custom_url">Okuyucu URL’si</string>

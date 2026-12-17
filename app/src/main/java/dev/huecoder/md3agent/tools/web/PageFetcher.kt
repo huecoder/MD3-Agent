@@ -5,7 +5,17 @@ import dev.huecoder.md3agent.data.settings.FetchSettings
 import dev.huecoder.md3agent.net.HttpClientProvider
 import dev.huecoder.md3agent.net.fetchText
 import dev.huecoder.md3agent.tools.ToolArgumentException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 
@@ -15,7 +25,26 @@ class PageFetcher(private val httpClients: HttpClientProvider) {
     suspend fun fetch(url: HttpUrl, settings: FetchSettings): FetchedPage = when (settings.backend) {
         FetchBackend.DIRECT -> direct(url)
         FetchBackend.JINA_READER -> throughReader(FetchSettings.JINA_READER_URL, settings.jinaApiKey, url)
+        FetchBackend.FIRECRAWL -> firecrawl(url, settings)
         FetchBackend.CUSTOM -> throughReader(settings.customUrl, settings.customApiKey, url)
+    }
+
+    private suspend fun firecrawl(url: HttpUrl, settings: FetchSettings): FetchedPage {
+        val address = settings.firecrawlUrl.trim().toHttpUrlOrNull()
+            ?: throw ToolArgumentException("Firecrawl address is not a valid URL: \"${settings.firecrawlUrl.trim()}\"")
+        val payload = buildJsonObject {
+            put("url", url.toString())
+            put("formats", buildJsonArray { add("markdown") })
+            put("onlyMainContent", true)
+        }
+        val request = Request.Builder().url(address)
+            .apply { settings.firecrawlApiKey.trim().takeIf { it.isNotEmpty() }?.let { header("Authorization", "Bearer $it") } }
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        val data = Json.parseToJsonElement(httpClients.current().fetchText(request)).jsonObject["data"]?.jsonObject
+        val markdown = data?.get("markdown")?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        if (markdown.isEmpty()) throw ToolArgumentException("Firecrawl returned no page text, check the address and key in tool settings")
+        return FetchedPage(data?.get("metadata")?.jsonObject?.get("title")?.jsonPrimitive?.contentOrNull, markdown)
     }
 
     private suspend fun direct(url: HttpUrl): FetchedPage {

@@ -388,6 +388,7 @@
     <string name="tools_fetch_backend_custom">Tùy chỉnh</string>
     <string name="tools_fetch_backend_direct_hint">Điện thoại tự tải trang và lọc bỏ HTML. Không qua trung gian, nhưng các trang tạo bằng script sẽ trả về trống.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai hiển thị trang và trả về markdown sạch. Dùng được không cần khóa, khóa miễn phí giúp tăng giới hạn tốc độ.</string>
+    <string name="tools_fetch_backend_firecrawl_hint">API scrape của Firecrawl trả trang về dạng markdown sạch. Đổi địa chỉ để dùng máy chủ riêng của bạn.</string>
     <string name="tools_fetch_backend_custom_hint">Bất kỳ API đọc trang nào nhận địa chỉ trang trong URL. {url} được thay bằng địa chỉ trang, nếu không có thì địa chỉ được thêm vào cuối.</string>
     <string name="tools_fetch_api_key">Khóa API (không bắt buộc)</string>
     <string name="tools_fetch_custom_url">URL trình đọc</string>

@@ -396,6 +396,7 @@
     <string name="tools_fetch_backend_custom">Свой</string>
     <string name="tools_fetch_backend_direct_hint">Телефон сам качает страницу и вырезает HTML. Без посредников, но страницы, которые собираются скриптами, придут пустыми.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai рендерит страницу и отдаёт чистый markdown. Работает без ключа, бесплатный ключ поднимает лимит запросов.</string>
+    <string name="tools_fetch_backend_firecrawl_hint">Firecrawl отдаёт страницу чистым markdown. Адрес можно заменить на свой сервер.</string>
     <string name="tools_fetch_backend_custom_hint">Любой API-ридер, который берёт адрес страницы в URL. {url} заменяется на адрес страницы, без него адрес дописывается в конец.</string>
     <string name="tools_fetch_api_key">API-ключ (необязательно)</string>
     <string name="tools_fetch_custom_url">Адрес ридера</string>

@@ -392,6 +392,7 @@
     <string name="tools_fetch_backend_custom">Personalizado</string>
     <string name="tools_fetch_backend_direct_hint">O celular baixa a página e remove o HTML. Sem intermediários, mas páginas montadas por scripts voltam vazias.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai renderiza a página e devolve markdown limpo. Funciona sem chave; uma chave gratuita aumenta o limite de uso.</string>
+    <string name="tools_fetch_backend_firecrawl_hint">A API de scrape do Firecrawl devolve a página como markdown limpo. Troque o endereço para usar seu próprio servidor.</string>
     <string name="tools_fetch_backend_custom_hint">Qualquer API leitora que receba o endereço da página na URL. {url} é substituído pelo endereço da página; sem ele, o endereço vai no final.</string>
     <string name="tools_fetch_api_key">Chave de API (opcional)</string>
     <string name="tools_fetch_custom_url">URL do leitor</string>

@@ -137,7 +137,11 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-private fun FetchSettings.isComplete(): Boolean = backend != FetchBackend.CUSTOM || customUrl.isNotBlank()
+private fun FetchSettings.isComplete(): Boolean = when (backend) {
+    FetchBackend.CUSTOM -> customUrl.isNotBlank()
+    FetchBackend.FIRECRAWL -> firecrawlUrl.isNotBlank()
+    else -> true
+}
 
 private fun SearchSettings.isComplete(): Boolean = when (backend) {
     SearchBackend.HTML_SCRAPE -> true
@@ -149,7 +153,7 @@ private fun SearchSettings.isComplete(): Boolean = when (backend) {
 private fun ToolSettings.trimmed() = copy(
     search = search.copy(searxngUrl = search.searxngUrl.trim(), apiKey = search.apiKey.trim(), custom = search.custom.trimmed()),
     weather = weather.copy(forecastUrl = weather.forecastUrl.trim(), geocodingUrl = weather.geocodingUrl.trim()),
-    fetch = fetch.copy(jinaApiKey = fetch.jinaApiKey.trim(), customUrl = fetch.customUrl.trim(), customApiKey = fetch.customApiKey.trim()),
+    fetch = fetch.copy(jinaApiKey = fetch.jinaApiKey.trim(), firecrawlUrl = fetch.firecrawlUrl.trim(), firecrawlApiKey = fetch.firecrawlApiKey.trim(), customUrl = fetch.customUrl.trim(), customApiKey = fetch.customApiKey.trim()),
 )
 
 private fun CustomSearch.trimmed() = copy(

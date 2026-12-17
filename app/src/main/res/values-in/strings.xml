@@ -388,6 +388,7 @@
     <string name="tools_fetch_backend_custom">Kustom</string>
     <string name="tools_fetch_backend_direct_hint">Ponsel mengunduh halaman sendiri dan membuang HTML-nya. Tanpa perantara, tapi halaman yang dibuat lewat skrip akan kosong.</string>
     <string name="tools_fetch_backend_jina_hint">r.jina.ai merender halaman dan mengembalikan markdown yang bersih. Bisa dipakai tanpa kunci, kunci gratis menaikkan batas laju.</string>
+    <string name="tools_fetch_backend_firecrawl_hint">API scrape Firecrawl mengembalikan halaman sebagai markdown bersih. Ubah alamat untuk memakai server Anda sendiri.</string>
     <string name="tools_fetch_backend_custom_hint">API pembaca apa pun yang menerima alamat halaman di URL-nya. {url} diganti dengan alamat halaman, jika tidak ada maka alamat ditambahkan di akhir.</string>
     <string name="tools_fetch_api_key">Kunci API (opsional)</string>
     <string name="tools_fetch_custom_url">URL pembaca</string>
