@@ -237,7 +237,7 @@ def scroll(direction, target=None, *, text=None, id=None, role=None, exact=False
     return _act("scroll", say, direction=direction, **_aim(target, text, id, role, exact, index))
 
 
-def scroll_to(target=None, *, text=None, id=None, role=None, exact=False, index=None, direction=None, max_swipes=None, say=None):
+def scroll_to(target=None, direction=None, *, text=None, id=None, role=None, exact=False, index=None, max_swipes=None, say=None):
     aim = _required_aim("scroll_to", target, text, id, role, exact, index)
     if "target" not in aim:
         raise ValueError("scroll_to looks for text, an id or a role, not for an element number")
