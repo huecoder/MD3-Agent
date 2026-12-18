@@ -200,7 +200,13 @@ fun ChatInput(
     }
     val field = @Composable { fieldModifier: Modifier ->
         if (isDictating && dictation != null) {
-            DictationStrip(dictationState, onDismissError = dictation.onDismissError, modifier = fieldModifier)
+            DictationStrip(
+                state = dictationState,
+                levels = dictation.levels,
+                elapsedMs = dictation.elapsedMs,
+                onDismissError = dictation.onDismissError,
+                modifier = fieldModifier,
+            )
         } else {
             Box(fieldModifier) {
                 MessageField(

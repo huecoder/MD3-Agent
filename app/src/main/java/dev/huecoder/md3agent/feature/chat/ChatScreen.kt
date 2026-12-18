@@ -339,11 +339,11 @@ fun ChatScreen(
                                 )
                             }
                             if (isEmpty || handoff.isActive) {
-                                EmptyConversation(
-                                    Modifier.align(Alignment.Center).padding(top = headerClearance),
+                                ListeningConversation(
+                                    dictation = dictation,
+                                    modifier = Modifier.align(Alignment.Center).padding(top = headerClearance),
                                     interactive = isEmpty,
                                     typing = typingAttention,
-                                    listeningLevel = dictation.listeningLevel(),
                                     knockout = knockout,
                                     handoff = handoff,
                                 )
@@ -648,8 +648,33 @@ private class VersionJump(val targetId: String, val offset: Int)
 private fun LazyListState.versionJump(from: String, target: String): VersionJump? =
     layoutInfo.visibleItemsInfo.firstOrNull { it.key == from }?.let { VersionJump(target, it.offset) }
 
-private fun DictationControls.listeningLevel(): Float? =
-    (state as? DictationState.Recording)?.let { it.levels.lastOrNull() ?: 0f }
+/**
+ * Reads the live loudness here, in its own recomposition scope, so the 80ms level updates
+ * only recompose the empty-state avatar instead of the whole chat screen.
+ */
+@Composable
+private fun ListeningConversation(
+    dictation: DictationControls,
+    modifier: Modifier = Modifier,
+    interactive: Boolean,
+    typing: TypingAttention? = null,
+    knockout: KnockoutStage? = null,
+    handoff: AvatarHandoff? = null,
+) {
+    val listeningLevel = if (dictation.state is DictationState.Recording) {
+        dictation.levels.value.lastOrNull() ?: 0f
+    } else {
+        null
+    }
+    EmptyConversation(
+        modifier = modifier,
+        interactive = interactive,
+        typing = typing,
+        listeningLevel = listeningLevel,
+        knockout = knockout,
+        handoff = handoff,
+    )
+}
 
 private const val FOCUS_FLASH_MS = 1_600
 private val FOCUS_CORNER = 20.dp
