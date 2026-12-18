@@ -94,6 +94,7 @@ class ConversationRunner(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val jobs = ConcurrentHashMap<String, Job>()
+    private val unlockedRuns = ConcurrentHashMap<String, Job>()
     private val titler = ChatTitler(chats, completions, catalog)
     private val _drafts = MutableStateFlow<Map<String, StreamingDraft>>(emptyMap())
     private val queueLock = Any()
@@ -289,6 +290,7 @@ class ConversationRunner(
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
         val toolSettings = agent.tools(current.tools)
         val self = currentCoroutineContext()[Job]
+        if (self != null && gate.privateContextAllowed()) unlockedRuns[chatId] = self
         try {
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
             var failures = 0
@@ -307,6 +309,7 @@ class ConversationRunner(
                         val finishing = answered || endsTurn
                         val queued = takeQueue(chatId, release = self.takeIf { finishing })
                         if (queued.isNotEmpty()) {
+                            if (self != null && !gate.privateContextAllowed()) unlockedRuns.remove(chatId, self)
                             appendQueued(chatId, queued)
                         } else if (finishing) {
                             if (answered) labelLater(chatId, model, current)
@@ -316,6 +319,7 @@ class ConversationRunner(
                 }
             }
         } finally {
+            if (self != null) unlockedRuns.remove(chatId, self)
             _drafts.update { drafts -> if (jobs[chatId].let { it == null || it === self }) drafts - chatId else drafts }
             deliverQueuedLater(chatId, takeQueue(chatId))
         }
@@ -355,7 +359,7 @@ class ConversationRunner(
         val toolSpecs = toolSpecsFor(info, toolSettings)
         val message = resumed?.let { chats.reopen(it, model.modelId) } ?: chats.startAssistantMessage(chatId, model.modelId)
         val written = resumed?.content.orEmpty()
-        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family)
+        val turns = buildTurns(agent, toolSettings, chats.history(chatId).filterNot { it.id == message.id }, continuing = written, family = info.family, unlocked = unlockedRuns.containsKey(chatId))
         val prompt = promptFingerprint(turns, toolSpecs)
         val accumulator = ToolCallAccumulator()
         var draft = StreamingDraft(message.id, content = written, reasoning = "", toolCalls = emptyList(), runningCallIds = emptySet(), awaitingCallId = null, usage = null)
@@ -401,7 +405,7 @@ class ConversationRunner(
         for (call in round.toolCalls) {
             val outcome = if (isApproved(chatId, round, call, toolSettings)) {
                 publish(chatId, round.copy(runningCallIds = setOf(call.id)))
-                if (gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, background, call.id.takeUnless { incognito })) else ToolOutcome.error(LOCKED_REFUSAL)
+                if (unlockedRuns.containsKey(chatId) || gate.admit(call.name)) tools.run(call, toolSettings, ToolContext(chatId, background, call.id.takeUnless { incognito })) else ToolOutcome.error(LOCKED_REFUSAL)
             } else {
                 ToolOutcome.denied()
             }
@@ -416,7 +420,7 @@ class ConversationRunner(
         return approvals.request(chatId, call)
     }
 
-    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, fullHistory: List<MessageEntity>, continuing: String, family: ModelFamily?): List<ChatTurn> {
+    private suspend fun buildTurns(agent: AgentProfile, toolSettings: ToolSettings, fullHistory: List<MessageEntity>, continuing: String, family: ModelFamily?, unlocked: Boolean = false): List<ChatTurn> {
         val history = Compaction.effective(fullHistory)
         val contents = mutableMapOf<String, AttachmentContent>()
         history.flatMap { Attachment.decode(it.attachmentsJson) }.forEach { attachment ->
@@ -425,7 +429,7 @@ class ConversationRunner(
         return TurnAssembler.assemble(systemPrompt.render(
                 agent,
                 tools.promptNotes(toolSettings),
-                if (gate.privateContextAllowed()) memories.instant() else emptyList(),
+                if (unlocked || gate.privateContextAllowed()) memories.instant() else emptyList(),
                 activeSkills(toolSettings),
                 layer = PromptLayer.text(family),
             ), history, contents, continuing)
