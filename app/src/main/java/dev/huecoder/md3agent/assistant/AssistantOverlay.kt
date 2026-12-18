@@ -98,6 +98,7 @@ fun AssistantOverlay(
         ChatViewModel(
             null, null, app.chats, app.conversations, app.attachments, app.approvals, app.prompts, app.settings, app.modelCatalog,
             app.applicationScope, app::newSpeechSynthesizer, screenNote = { app.screenContext.openedOverNote(app::appLabel) },
+            draftPersistence = false,
         )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()

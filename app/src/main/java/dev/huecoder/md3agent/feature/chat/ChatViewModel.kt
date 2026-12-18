@@ -130,13 +130,15 @@ class ChatViewModel(
     private val incognito: Boolean = false,
     private val history: FileHistory? = null,
     private val rollback: ChangeRollback? = null,
+    private val draftPersistence: Boolean = true,
 ) : ViewModel() {
     private val chatId = MutableStateFlow(initialChatId)
     private val pendingFocus = MutableStateFlow(focusMessageId)
     private val _errors = MutableStateFlow<UiText?>(null)
     private val _speechError = MutableStateFlow<String?>(null)
     private val pending = MutableStateFlow(PendingAttachments(items = restoredAttachments(initialChatId)))
-    private var draftText = chats.draft(initialChatId).text
+    private var draftText = if (draftPersistence) chats.draft(initialChatId).text else ""
+    private var draftHandedOff = false
     private val pendingSelection = MutableStateFlow<ModelSelection?>(null)
     private val earlierPages = MutableStateFlow(0)
     private val offerDismissed = MutableStateFlow(false)
@@ -343,13 +345,16 @@ class ChatViewModel(
 
     fun saveDraft(text: String) {
         draftText = text
-        persistDraft()
+        draftHandedOff = true
+        chats.saveDraft(chatId.value, draftText, pending.value.items)
     }
 
-    private fun persistDraft() = chats.saveDraft(chatId.value, draftText, pending.value.items)
+    private fun persistDraft() {
+        if (draftPersistence) chats.saveDraft(chatId.value, draftText, pending.value.items)
+    }
 
     private fun restoredAttachments(id: String?): List<Attachment> =
-        chats.draft(id).attachments.filter { attachments.file(it).exists() }
+        if (draftPersistence) chats.draft(id).attachments.filter { attachments.file(it).exists() } else emptyList()
 
     fun rename(title: String) {
         val id = chatId.value ?: return
@@ -533,6 +538,12 @@ class ChatViewModel(
     override fun onCleared() {
         speaker.stop()
         if (incognito) discardIncognito()
+        else if (!draftPersistence && !draftHandedOff) discardPendingAttachments()
+    }
+
+    private fun discardPendingAttachments() {
+        val unsent = pending.value.items
+        if (unsent.isNotEmpty()) appScope.launch { attachments.delete(unsent) }
     }
 
     private fun discardIncognito() {

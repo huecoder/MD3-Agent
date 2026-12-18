@@ -89,6 +89,7 @@ class AssistantSession(context: Context) :
 
     override fun onHide() {
         contentHost?.removeAllViews()
+        viewModelStore.clear()
         window.window?.clearFlags(UNTOUCHABLE_FLAGS)
         backHandler = null
         container.assistant.onHidden()
