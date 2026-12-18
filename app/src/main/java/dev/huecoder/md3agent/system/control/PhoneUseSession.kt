@@ -56,6 +56,38 @@ class PhoneUseSession {
     val touchesPassing: Boolean get() = gestureAreas.value.isNotEmpty()
     val isOverlayHidden = hiding.map { it > 0 }
 
+    private val userNotes = ArrayDeque<String>()
+    private var notesChat: String? = null
+
+    @Volatile
+    private var agentUntilMs = 0L
+
+    val isAgentBusy: Boolean get() = System.currentTimeMillis() < agentUntilMs
+
+    fun agentBusy(busy: Boolean) {
+        agentUntilMs = if (busy) Long.MAX_VALUE else System.currentTimeMillis() + AGENT_TAIL_MS
+    }
+
+    fun noteUser(note: String) {
+        val chat = activeChat.value ?: return
+        synchronized(userNotes) {
+            if (notesChat != chat) {
+                userNotes.clear()
+                notesChat = chat
+            }
+            if (userNotes.lastOrNull() == note) return
+            userNotes.addLast(note)
+            while (userNotes.size > MAX_USER_NOTES) userNotes.removeFirst()
+        }
+    }
+
+    fun takeUserNotes(chat: String?): List<String> = synchronized(userNotes) {
+        val taken = if (chat != null && notesChat == chat) userNotes.toList() else emptyList()
+        userNotes.clear()
+        notesChat = null
+        taken
+    }
+
     @Volatile
     var opensChatWhenDone = false
         private set
@@ -175,5 +207,7 @@ class PhoneUseSession {
         const val ARRIVAL_TIMEOUT_MS = 900L
         const val PRESS_TIMEOUT_MS = 400L
         const val HIDE_SETTLE_MS = 140L
+        const val AGENT_TAIL_MS = 600L
+        const val MAX_USER_NOTES = 12
     }
 }

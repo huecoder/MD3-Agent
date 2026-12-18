@@ -1,13 +1,16 @@
 package dev.huecoder.md3agent.system.control
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Point
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import androidx.annotation.StringRes
@@ -26,45 +29,149 @@ internal class PhoneExecutor(
     private val repeats = RepeatGuard()
 
     suspend fun run(service: AccessibilityService, request: PhoneRequest): PhoneReport {
+        session.agentBusy(true)
+        try {
+            return withQuietKeyboard(service) { runSteps(service, request) }
+        } finally {
+            session.agentBusy(false)
+        }
+    }
+
+    private suspend fun <T> withQuietKeyboard(service: AccessibilityService, block: suspend () -> T): T {
+        if (reader.ownInputFocused(service)) return block()
+        val controller = service.softKeyboardController
+        val previous = controller.showMode
+        val wasOpen = reader.keyboardTop(service) != null
+        if (!controller.setShowMode(AccessibilityService.SHOW_MODE_HIDDEN)) return block()
+        if (wasOpen) delay(KEYBOARD_HIDE_MS)
+        try {
+            return block()
+        } finally {
+            controller.setShowMode(previous)
+        }
+    }
+
+    private suspend fun runSteps(service: AccessibilityService, request: PhoneRequest): PhoneReport {
         val reports = mutableListOf<StepReport>()
+        val chat = session.chatId.value
+        val seen = reader.shown.takeIf { chat != null && reader.shownChat == chat }
         val beforeScreen = if (request.observe == Observe.NONE) null else reader.snapshot(service)
         val before = beforeScreen?.probe ?: reader.probe(service)
+        val stale = staleness(seen, beforeScreen)
+        val notice = notice(session.takeUserNotes(chat), stale)
+        val first = request.steps.first()
+        val abort = when {
+            stale?.appChanged == true && first.action.dependsOnLook() -> STALE_ABORT
+            stale?.layoutMoved == true && first.action.usesCoordinates() -> MOVED_ABORT
+            else -> null
+        }
+        if (abort != null && beforeScreen != null) {
+            reader.markShown(beforeScreen, chat)
+            val failure = StepReport(first.action.title(), ActionResult.Failed(abort))
+            return PhoneReport(listOf(failure), true, withState(service, beforeScreen.describe()), null, request.observe, beforeScreen.isSparse, notice)
+        }
         for ((index, step) in request.steps.withIndex()) {
             val result = runStep(service, step)
             reports += StepReport(step.action.title(), result)
             if (result is ActionResult.Failed && request.stopOnError) break
             if (index < request.steps.lastIndex && step.action.mayChangeScreen()) settle(service, SETTLE_BETWEEN_MS)
         }
-        if (request.steps.any { it.action.mayChangeScreen() }) settle(service, SETTLE_MAX_MS)
+        if (request.steps.any { it.action.mayChangeScreen() }) settle(service, SETTLE_MAX_MS, before.fingerprint)
         val snapshot = if (request.observe == Observe.NONE) null else reader.snapshot(service)
+        snapshot?.let { reader.markShown(it, chat) }
         val after = snapshot?.probe ?: reader.probe(service)
         val changed = after.fingerprint != before.fingerprint
         val hint = LOOP_HINT.takeIf { repeats.record(request.steps.joinToString("|") { it.action.title() }, changed) }
         val observed = snapshot?.let { observation(service, request, it, beforeScreen, changed) }
-        return PhoneReport(reports, changed, observed, hint, request.observe, snapshot?.isSparse == true)
+        return PhoneReport(reports, changed, observed, hint, request.observe, snapshot?.isSparse == true, notice)
     }
 
     suspend fun read(service: AccessibilityService, detailed: Boolean, find: ElementSelector?): ScreenReading {
         val leftOwnApp = reader.isOwnAppInFront(service)
         if (leftOwnApp) leaveOwnApp(service)
-        val snapshot = reader.snapshot(service)
-        val description = withState(service, snapshot.describe(detailed, find))
-        return ScreenReading(snapshot, if (leftOwnApp) "$HOME_FIRST_NOTE\n$description" else description)
+        var snapshot = reader.snapshotFresh(service)
+        var attempt = 0
+        while (snapshot.needsRetry && attempt < RECOVERY_ATTEMPTS) {
+            attempt++
+            delay(RECOVERY_WAIT_MS)
+            snapshot = reader.snapshotFresh(service)
+        }
+        reader.markShown(snapshot, session.chatId.value)
+        val description = withState(service, snapshot.describe(detailed, find) + unreadableNote(service, snapshot) + offScreenNote(service, snapshot, find))
+        val notes = notice(session.takeUserNotes(session.chatId.value), null)
+        return ScreenReading(snapshot, listOfNotNull(HOME_FIRST_NOTE.takeIf { leftOwnApp }, notes, description).joinToString("\n"))
+    }
+
+    suspend fun page(service: AccessibilityService): String {
+        val leftOwnApp = reader.isOwnAppInFront(service)
+        if (leftOwnApp) leaveOwnApp(service)
+        val snapshot = reader.snapshotFresh(service)
+        val text = ScreenTree.pageText(reader.frontRoot(service))
+        val shown = if (text.length > MAX_PAGE_CHARS) text.take(MAX_PAGE_CHARS) + "\n$PAGE_CUT_NOTE" else text
+        val body = shown.ifEmpty { NO_PAGE_TEXT }
+        return listOfNotNull(HOME_FIRST_NOTE.takeIf { leftOwnApp }, "App: ${snapshot.appName}\n$PAGE_HEADER\n$body").joinToString("\n")
     }
 
     private fun observation(service: AccessibilityService, request: PhoneRequest, snapshot: ScreenSnapshot, before: ScreenSnapshot?, changed: Boolean): String {
-        if (request.observe == Observe.SCREEN) return withState(service, snapshot.describe())
+        val moved = movedNote(before, snapshot) + (PageChanges.note(before, snapshot)?.let { "$it\n" }.orEmpty())
+        if (request.observe == Observe.SCREEN) return withState(service, moved + snapshot.describe())
         val changes = ScreenChanges.between(before?.elements.orEmpty(), snapshot.elements)
         val navigated = before?.packageName != snapshot.packageName ||
             request.steps.any { it.action.opensScreen() } ||
             changes.replacesScreen(before?.elements?.size ?: 0, snapshot.elements.size)
-        if (navigated) return withState(service, snapshot.describe())
-        val summary = "App: ${snapshot.packageName ?: "unknown"}\n" + when {
+        if (navigated) return withState(service, moved + snapshot.describe())
+        val summary = moved + "App: ${snapshot.appName}\n" + when {
             !changes.isEmpty -> changes.describe()
             changed -> NOTHING_NEW
             else -> NOTHING_CHANGED
         }
         return withState(service, summary)
+    }
+
+    private fun offScreenNote(service: AccessibilityService, snapshot: ScreenSnapshot, find: ElementSelector?): String {
+        val text = find?.text ?: return ""
+        if (ElementPicker.pick(find, snapshot.elements) !is Pick.Missing) return ""
+        val hidden = ScreenTree.findAnywhere(reader.frontRoot(service), text).count { !it.isVisibleToUser }
+        return if (hidden > 0) "\n$hidden more match \"$text\" above or below the screen: scroll_to this text to bring one into view." else ""
+    }
+
+    private fun unreadableNote(service: AccessibilityService, snapshot: ScreenSnapshot): String = when {
+        snapshot.elements.isEmpty() -> "\nWindows: ${reader.windowsSummary(service)}"
+        snapshot.webEmpty -> "\n$WEB_EMPTY_NOTE"
+        else -> ""
+    }
+
+    private class Staleness(val appChanged: Boolean, val layoutMoved: Boolean, val text: String)
+
+    private fun staleness(seen: ScreenSnapshot?, now: ScreenSnapshot?): Staleness? {
+        if (seen == null || now == null) return null
+        val from = seen.packageName
+        val to = now.packageName
+        if (from != null && to != null && from != to) {
+            return Staleness(true, true, "The front app changed since you last looked: it was ${seen.appName}, now ${now.appName}.")
+        }
+        val layoutMoved = (seen.keyboardTop != null) != (now.keyboardTop != null)
+        val page = PageChanges.note(seen, now)
+        if (seen.probe.fingerprint == now.probe.fingerprint && !layoutMoved) return null
+        val changes = ScreenChanges.between(seen.elements, now.elements)
+        if (changes.isEmpty && !layoutMoved && page == null) return null
+        val keyboard = if (layoutMoved) (if (now.keyboardTop != null) KEYBOARD_OPENED else KEYBOARD_CLOSED) else null
+        val lines = changes.takeUnless { it.isEmpty }?.let { "The screen changed since you last looked, not by this call:\n${it.describe(STALE_LINES, numbered = false)}" }
+        return Staleness(false, layoutMoved, listOfNotNull(page, keyboard, lines).joinToString("\n"))
+    }
+
+    private fun notice(notes: List<String>, stale: Staleness?): String? {
+        val parts = listOfNotNull(
+            notes.takeIf { it.isNotEmpty() }?.let { "The user did this since you last looked: ${it.joinToString("; ")}." },
+            stale?.text,
+        )
+        return parts.takeIf { it.isNotEmpty() }?.joinToString("\n")
+    }
+
+    private fun movedNote(before: ScreenSnapshot?, after: ScreenSnapshot): String {
+        val from = before?.packageName ?: return ""
+        if (after.packageName == null || from == after.packageName) return ""
+        return "Moved from ${before.appName} to ${after.appName}.\n"
     }
 
     private fun withState(service: AccessibilityService, text: String): String = reader.state(service)?.let { "$text\n$it" } ?: text
@@ -95,6 +202,7 @@ internal class PhoneExecutor(
             is PhoneAction.Drag -> drag(service, action, say)
             is PhoneAction.Press -> press(service, action.key, say)
             is PhoneAction.OpenApp -> openApp(service, action.name, say)
+            is PhoneAction.OpenLink -> openLink(service, action.url, say)
             is PhoneAction.Wait -> pause(action.millis, say)
             is PhoneAction.WaitFor -> waitFor(service, action, say)
         }
@@ -109,12 +217,12 @@ internal class PhoneExecutor(
 
     private fun locate(service: AccessibilityService, target: Target): Located = when (target) {
         is Target.Numbered -> {
-            val snapshot = reader.last
+            val snapshot = reader.shown
             val element = snapshot?.elements?.getOrNull(target.number - 1)
             when {
                 snapshot == null -> Located.Problem("Read the screen first with phone_screen")
                 element == null -> Located.Problem("No element [${target.number}] on the last screen, read it again")
-                else -> ready(service, snapshot, element)
+                else -> shownElement(service, snapshot, element)
             }
         }
         is Target.Selected -> {
@@ -125,6 +233,15 @@ internal class PhoneExecutor(
                 is Pick.Missing -> Located.Problem(missing(target.selector, pick.matches, snapshot))
             }
         }
+    }
+
+    private fun shownElement(service: AccessibilityService, snapshot: ScreenSnapshot, element: ScreenElement): Located {
+        val node = snapshot.nodes[element.number]
+        if (node == null || (node.refresh() && (element.label.isEmpty() || ScreenTree.labelOf(node) == element.label))) return ready(service, snapshot, element)
+        val fresh = reader.snapshot(service)
+        val moved = ElementPicker.relocate(element, fresh.elements)
+            ?: return Located.Problem("Element [${element.number}] ${label(element)} is gone, the screen changed since you read it. Read the screen again.")
+        return ready(service, fresh, moved)
     }
 
     private fun ready(service: AccessibilityService, snapshot: ScreenSnapshot, element: ScreenElement): Located.Ready {
@@ -227,21 +344,42 @@ internal class PhoneExecutor(
             input = reader.frontRoot(service)?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
             if (!isSameField(input, field)) {
                 session.click(field.box.centerX, field.box.centerY, caption) { pressElement(service, field, Press.TAP) }
-                delay(FOCUS_SETTLE_MS)
-                input = reader.frontRoot(service)?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: field.node
+                input = awaitEditableFocus(service) ?: field.node
             }
         }
         val editable = input ?: return ActionResult.Failed("No input field is focused, tap one first or pass its element number or target")
         if (!editable.isEditable) return ActionResult.Failed("That element is not a text field")
         val bounds = Rect().also(editable::getBoundsInScreen)
         if (field == null) session.aim(bounds.centerX(), bounds.centerY(), caption)
-        val arguments = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, action.text) }
-        if (!editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
-            delay(GESTURE_RETRY_MS)
-            if (!editable.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) return ActionResult.Failed("The field refused the text")
+        val reads = setText(editable, action.text) ?: return ActionResult.Failed("The field refused the text")
+        val typed = if (editable.isPassword || reads == action.text) "Typed the text" else "Typed the text, but the field now reads \"${reads.take(TYPED_ECHO_CHARS)}\""
+        if (!action.submit) return ActionResult.Done(typed)
+        return ActionResult.Done("$typed and " + submit(service, editable, ScreenBox.of(bounds), caption))
+    }
+
+    private suspend fun awaitEditableFocus(service: AccessibilityService): AccessibilityNodeInfo? {
+        var waited = 0L
+        while (true) {
+            delay(FOCUS_SETTLE_MS)
+            waited += FOCUS_SETTLE_MS
+            val focused = reader.frontRoot(service)?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            if (focused?.isEditable == true || waited >= FOCUS_WAIT_MS) return focused
         }
-        if (!action.submit) return ActionResult.Done("Typed the text")
-        return ActionResult.Done("Typed the text and " + submit(service, editable, ScreenBox.of(bounds), caption))
+    }
+
+    private suspend fun setText(field: AccessibilityNodeInfo, text: String): String? {
+        val arguments = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+        var accepted = false
+        repeat(SET_TEXT_ATTEMPTS) {
+            if (field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) accepted = true
+            delay(SET_TEXT_SETTLE_MS)
+            if (accepted) {
+                field.refresh()
+                val now = field.text?.toString().orEmpty()
+                if (field.isPassword || now == text) return now
+            }
+        }
+        return if (accepted) field.text?.toString().orEmpty() else null
     }
 
     private fun isSameField(focused: AccessibilityNodeInfo?, field: Located.Ready): Boolean {
@@ -284,6 +422,16 @@ internal class PhoneExecutor(
         val screen = reader.screenSize(service)
         val box = container?.box ?: ScreenBox(0, 0, screen.x, screen.y)
         session.aim(box.centerX, box.centerY, caption)
+        val web = container?.node?.let(ScreenTree::insideWeb) == true
+        if (web) {
+            val plan = SwipePlanner.inside(box, action.direction.opposite, durationMs = SCROLL_STEP_MS)
+            val done = session.dragging(plan.from.x, plan.from.y, plan.to.x, plan.to.y, plan.durationMs, caption) {
+                gestures.swipeAndHold(service, plan.from, plan.to, plan.durationMs) || swipeWithFallbacks(service, plan)
+            }
+            if (!done) return ActionResult.Failed("The system cancelled the gesture")
+            settle(service, SETTLE_SCROLL_MS)
+            return ActionResult.Done(scrolled(action.direction))
+        }
         if (container?.node?.let { scrollNode(it, action.direction) } == true) return ActionResult.Done(scrolled(action.direction))
         val plan = SwipePlanner.inside(box, action.direction.opposite)
         return session.dragging(plan.from.x, plan.from.y, plan.to.x, plan.to.y, plan.durationMs, caption) {
@@ -426,7 +574,10 @@ internal class PhoneExecutor(
     }
 
     private suspend fun openApp(service: AccessibilityService, name: String, say: String?): ActionResult {
-        val app = InstalledApps.find(service.packageManager, name) ?: return ActionResult.Failed("No installed app matches \"$name\"")
+        val apps = InstalledApps.list(service.packageManager)
+        val app = InstalledApps.best(apps, name)
+            ?: return ActionResult.Failed("No installed app matches \"$name\". Installed apps: ${InstalledApps.names(apps)}")
+        val match = matchNote(apps, name, app)
         if (reader.frontRoot(service)?.packageName == app.packageName) {
             return ActionResult.Done("${app.label} is already in front, nothing to open")
         }
@@ -440,11 +591,69 @@ internal class PhoneExecutor(
         val loaded = arrived.met && awaitLoaded(service)
         return ActionResult.Done(
             when {
-                loaded -> "Opened ${app.label}"
-                arrived.met -> "Opened ${app.label}, but it is still loading, read the screen again or wait_for what you need"
-                else -> "Started ${app.label}, it may still be loading"
+                loaded -> "Opened ${app.label}$match"
+                arrived.met -> "Opened ${app.label}$match, but it is still loading, read the screen again or wait_for what you need"
+                else -> "Started ${app.label}$match, it may still be loading"
             },
         )
+    }
+
+    private fun matchNote(apps: List<LaunchableApp>, name: String, app: LaunchableApp): String {
+        if (InstalledApps.isExact(app, name)) return ""
+        val others = InstalledApps.alternatives(apps, name, app)
+        val also = if (others.isEmpty()) "" else ", other matches: ${others.joinToString { it.label }}"
+        return " (closest match for \"$name\"$also)"
+    }
+
+    private class LinkOpen(val intent: Intent, val subject: String)
+
+    private suspend fun openLink(service: AccessibilityService, url: String, say: String?): ActionResult {
+        val target = LinkTargets.parse(url)
+            ?: return ActionResult.Failed("\"${url.take(CAPTION_LABEL_CHARS)}\" is not a link open_link understands. ${LinkTargets.HELP}")
+        val opening = when (target) {
+            is LinkTarget.Address -> {
+                val action = when (target.mode) {
+                    LinkTarget.Mode.VIEW -> Intent.ACTION_VIEW
+                    LinkTarget.Mode.DIAL -> Intent.ACTION_DIAL
+                    LinkTarget.Mode.SEND -> Intent.ACTION_SENDTO
+                }
+                LinkOpen(Intent(action, Uri.parse(target.uri)), target.uri.take(CAPTION_LABEL_CHARS))
+            }
+            is LinkTarget.SettingsPage -> LinkOpen(Intent(target.action), "settings ${target.name}")
+            is LinkTarget.AppInfo -> {
+                val apps = InstalledApps.list(service.packageManager)
+                val app = InstalledApps.best(apps, target.app)
+                    ?: return ActionResult.Failed("No installed app matches \"${target.app}\". Installed apps: ${InstalledApps.names(apps)}")
+                LinkOpen(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)), "${app.label} info")
+            }
+        }
+        opening.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        session.say(caption(say, R.string.phone_use_open, opening.subject))
+        val baseline = reader.probe(service).fingerprint
+        val started = runCatching { service.startActivity(opening.intent) }
+        started.exceptionOrNull()?.let { error ->
+            val reason = if (error is ActivityNotFoundException) "nothing on this phone can open it" else error.message.orEmpty()
+            return ActionResult.Failed("Could not open ${opening.subject}: $reason")
+        }
+        val moved = awaitMoved(service, baseline)
+        val loaded = moved && awaitLoaded(service)
+        return ActionResult.Done(
+            when {
+                loaded -> "Opened ${opening.subject}"
+                moved -> "Opened ${opening.subject}, but it is still loading, read the screen again or wait_for what you need"
+                else -> "Started ${opening.subject}, the screen has not changed yet, it may still be loading"
+            },
+        )
+    }
+
+    private suspend fun awaitMoved(service: AccessibilityService, from: Long): Boolean {
+        var waited = 0L
+        while (waited < OPEN_APP_WAIT_MS) {
+            delay(SETTLE_POLL_MS)
+            waited += SETTLE_POLL_MS
+            if (reader.probe(service).fingerprint != from) return true
+        }
+        return false
     }
 
     private suspend fun awaitLoaded(service: AccessibilityService): Boolean {
@@ -503,7 +712,7 @@ internal class PhoneExecutor(
 
     private fun waiter(service: AccessibilityService) = Waiter(probe = { reader.probe(service) }, clock = SystemClock::elapsedRealtime)
 
-    private suspend fun settle(service: AccessibilityService, maxMs: Long) {
+    private suspend fun settle(service: AccessibilityService, maxMs: Long, unchangedFrom: Long? = null) {
         delay(SETTLE_FIRST_MS)
         var waited = SETTLE_FIRST_MS
         var previous = reader.probe(service).fingerprint
@@ -511,8 +720,9 @@ internal class PhoneExecutor(
             delay(SETTLE_POLL_MS)
             waited += SETTLE_POLL_MS
             val current = reader.probe(service).fingerprint
-            if (current == previous) return
+            val quiet = current == previous
             previous = current
+            if (quiet && (unchangedFrom == null || current != unchangedFrom || waited >= SETTLE_UNCHANGED_MS)) return
         }
     }
 
@@ -564,17 +774,35 @@ internal class PhoneExecutor(
     companion object {
         private const val HOME_FIRST_NOTE = "(The assistant's own app was in front, so I went to the home screen first.)"
         private const val NOTHING_CHANGED = "Nothing changed on the screen."
+        private const val STALE_ABORT = "Nothing was done: the front app changed since you last looked, so the element numbers and coordinates you used no longer apply. The current screen is below."
+        private const val STALE_LINES = 6
+        private const val RECOVERY_ATTEMPTS = 3
+        private const val KEYBOARD_HIDE_MS = 300L
+        private const val SET_TEXT_ATTEMPTS = 2
+        private const val SET_TEXT_SETTLE_MS = 80L
+        private const val TYPED_ECHO_CHARS = 60
+        private const val MOVED_ABORT = "Nothing was done: the keyboard opened or closed since you last looked, so the coordinates you used moved. The current screen is below."
+        private const val KEYBOARD_OPENED = "The keyboard opened since you last looked, so everything moved."
+        private const val KEYBOARD_CLOSED = "The keyboard closed since you last looked, so everything moved."
+        private const val RECOVERY_WAIT_MS = 350L
+        private const val WEB_EMPTY_NOTE = "The web page inside the browser is not exposed to phone control yet, browsers build it lazily. Read the screen again in a moment, or look with phone_screenshot and use tap_at."
         private const val NOTHING_NEW = "Nothing appeared, vanished or changed state, only the layout moved."
         private const val LOOP_HINT = "Hint: the same action has changed nothing three times in a row. Try another element or approach, scroll, or look at the pixels with phone_screenshot."
         private const val CAPTION_LABEL_CHARS = 40
         private const val GESTURE_ATTEMPTS = 2
         private const val GESTURE_RETRY_MS = 150L
         private const val FOCUS_SETTLE_MS = 200L
-        private const val SETTLE_FIRST_MS = 120L
-        private const val SETTLE_POLL_MS = 100L
+private const val FOCUS_WAIT_MS = 1_600L
+        private const val SETTLE_FIRST_MS = 80L
+        private const val SETTLE_POLL_MS = 70L
+        private const val SETTLE_UNCHANGED_MS = 450L
         private const val SETTLE_MAX_MS = 700L
         private const val SETTLE_BETWEEN_MS = 500L
         private const val SETTLE_SCROLL_MS = 450L
+        private const val MAX_PAGE_CHARS = 40_000
+        private const val PAGE_HEADER = "Text of the whole page, including what is above and below the screen, top to bottom, table rows as cells split by | (no element numbers, read the screen to act):"
+        private const val PAGE_CUT_NOTE = "(cut here, the page goes on: scroll_to a text near this point and read the screen to see more)"
+        private const val NO_PAGE_TEXT = "(no text found, read the screen or take a screenshot)"
         private const val LEAVE_APP_WAIT_MS = 1_500L
         private const val OPEN_APP_WAIT_MS = 3_000L
         private const val LOAD_MAX_MS = 6_000L
@@ -589,13 +817,13 @@ internal class PhoneExecutor(
 }
 
 internal fun PhoneAction.opensScreen(): Boolean = when (this) {
-    is PhoneAction.OpenApp -> true
+    is PhoneAction.OpenApp, is PhoneAction.OpenLink -> true
     is PhoneAction.Press -> key == GlobalKey.HOME || key == GlobalKey.RECENTS || key == GlobalKey.BACK
     else -> false
 }
 
 internal fun PhoneAction.touchesScreen(): Boolean = when (this) {
-    is PhoneAction.Press, is PhoneAction.OpenApp, is PhoneAction.Wait, is PhoneAction.WaitFor -> false
+    is PhoneAction.Press, is PhoneAction.OpenApp, is PhoneAction.OpenLink, is PhoneAction.Wait, is PhoneAction.WaitFor -> false
     else -> true
 }
 
@@ -603,6 +831,14 @@ internal fun PhoneAction.mayChangeScreen(): Boolean = when (this) {
     is PhoneAction.Wait, is PhoneAction.WaitFor -> false
     else -> true
 }
+
+internal fun PhoneAction.usesCoordinates(): Boolean = when (this) {
+    is PhoneAction.TapAt, is PhoneAction.Drag -> true
+    is PhoneAction.Swipe -> spec.from != null
+    else -> false
+}
+
+internal fun PhoneAction.dependsOnLook(): Boolean = usesNumbers() || usesCoordinates()
 
 internal fun PhoneAction.usesNumbers(): Boolean = when (this) {
     is PhoneAction.Tap -> target is Target.Numbered

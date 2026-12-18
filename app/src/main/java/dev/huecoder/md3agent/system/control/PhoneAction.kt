@@ -74,6 +74,7 @@ sealed interface PhoneAction {
     data class Drag(val path: List<ScreenPoint>, val durationMs: Long?) : PhoneAction
     data class Press(val key: GlobalKey) : PhoneAction
     data class OpenApp(val name: String) : PhoneAction
+    data class OpenLink(val url: String) : PhoneAction
     data class Wait(val millis: Long) : PhoneAction
     data class WaitFor(val condition: WaitCondition, val timeoutMs: Long) : PhoneAction
 }
@@ -120,10 +121,12 @@ data class PhoneReport(
     val hint: String?,
     val observe: Observe = Observe.SCREEN,
     val sparseScreen: Boolean = false,
+    val notice: String? = null,
 ) {
     val failed: Boolean get() = steps.any { it.failed }
 
     fun render(): String = buildString {
+        notice?.let { appendLine(it).appendLine() }
         if (steps.size == 1) {
             append(steps.single().text)
         } else {
@@ -147,6 +150,7 @@ fun PhoneAction.title(): String = when (this) {
     is PhoneAction.Drag -> "drag ${path.size} points"
     is PhoneAction.Press -> "press ${key.key}"
     is PhoneAction.OpenApp -> "open_app $name"
+    is PhoneAction.OpenLink -> "open_link ${url.take(TITLE_TEXT_CHARS)}"
     is PhoneAction.Wait -> "wait $millis ms"
     is PhoneAction.WaitFor -> "wait_for ${condition::class.simpleName}"
 }

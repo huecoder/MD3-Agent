@@ -29,14 +29,15 @@ abstract class PhoneTool(protected val control: PhoneControl) : Tool {
     }
 }
 
-class PhoneScreenTool(control: PhoneControl) : PhoneTool(control) {
+class PhoneScreenTool(control: PhoneControl, private val attachments: AttachmentStore) : PhoneTool(control) {
     override val spec = ToolSpec(
         name = NAME,
         description = "Reads what is on the phone screen right now as a numbered list of elements with their role, text, state and center coordinates, " +
             "and marks each list with the directions it can still scroll, like 'scroll down/up'; pass such a word as the direction of a scroll. Pass find to list only the elements that match, with their ids and bounds. " +
-            "Call it before ${PhoneActionTool.NAME} so element numbers are fresh.",
+            "Call it when you need element numbers, text or the state of the screen; open_app and open_link already return the screen they land on.",
         parameters = objectSchema(required = emptyList()) {
             booleanProperty("detailed", "Also list each element's exact bounds, view class and resource id, like a trimmed UI hierarchy dump")
+            booleanProperty(WHOLE_PAGE, "Return the plain text of the whole page instead, including what is above and below the screen, with no element numbers. Use it to read a long web page, article or table in one call instead of scrolling through it. In app lists it adds only the few rows the app keeps loaded")
             selectorProperty(FIND, "List only elements that match {text, id, role}, optional exact and index, instead of the whole screen")
             sayProperty(required = false)
             returnProperty()
@@ -46,9 +47,22 @@ class PhoneScreenTool(control: PhoneControl) : PhoneTool(control) {
     override fun promptNote(settings: ToolSettings) = listOf(
         "You can operate the phone. Work in a loop: look with $NAME, act with ${PhoneActionTool.NAME}, read what it returns, repeat until the goal is reached. " +
             "An action returns only what changed (new, changed and gone elements, '+N changed' when more changed than is listed), or the whole screen after open_app, home, back or any move to another screen: do not call $NAME again to check the result. " +
-            "Call $NAME only when you see '+N changed', 'numbers moved' or need the elements you cannot see in the result. Pass observe=screenshot to get a picture with the result, it also arrives by itself when the app exposes almost no elements (games, maps, canvases).",
+            "Call $NAME only when you see '+N changed', 'numbers moved' or need the elements you cannot see in the result. Pass observe=screenshot to get a picture with the result, it also arrives by itself when the app exposes almost no elements (games, maps, canvases), and with ${NAME} when the screen reads as empty or a browser page is not exposed yet: then act on the picture with tap_at, scroll or swipe, or read again in a moment.",
+        "Every call costs seconds, so make as few as you can. Do not read the screen before open_app or open_link, their result already holds the new screen. " +
+            "Put the steps you are sure of into one ${PhoneActionTool.NAME} with 'steps', for example tap the search field, then type with submit, in a single call. " +
+            "To reach a web page, an app deep link, a phone number, a place on the map or a system settings page use open_link (settings:wifi, settings:app:<app name>) instead of tapping through menus.",
+        "Apps differ, so read what the screen says before you act in an app you have not used yet. The header names the app in front, and 'Moved from A to B' means the action left the app you were in: go back if that was not the plan. " +
+            "If open_app does not find an app, the error lists the installed apps, use the exact name from it. " +
+            "An element number means the screen you were last shown: if the screen moved on, the tool finds the element again by its text or tells you it is gone, then read the screen again.",
+        "The phone panel with the log floats over the lower part of the screen: taps and swipes pass through it and screenshots hide it, so what lies under it is still reachable. " +
+            "Typing never needs the keyboard: ${PhoneActionTool.NAME} type sets the text directly and keeps the keyboard closed while you work, so do not tap a field just to focus it first. " +
+            "The result says what the field now reads, and if that differs from what you typed the page changed it. " +
+            "'The page changed: address bar ... or page title ...' means you are on another page even when the list of elements looks alike. A line 'behind the keyboard' marks elements the open keyboard hides.",
+        "A result can open with 'The user did this since you last looked: ...' or 'The screen changed since you last looked ...': the user touched the phone, or the app moved on by itself. " +
+            "Take it into account and do not redo what the user already did. If it says the user pressed Stop or the front app changed, look at the screen again before you continue.",
         "Every phone call carries a 'say' phrase that the user sees next to the cursor: one short sentence, first person, in the user's language, about what you do right now, like \"Opening Settings\" or \"Scrolling to find Wi-Fi\". Plain text, no markdown, at most ${PhoneSay.MAX_CHARS} characters.",
         "Element numbers go stale as soon as the screen changes, so take them from the screen the last action returned, or address elements by 'target' (text, id or role). " +
+            "To read a long page, article or table, call $NAME with whole_page=true once instead of scrolling through it. " +
             "Use scroll_to with a target to reach something off screen instead of scrolling blindly, wait_for with an explicit timeout_ms after anything that loads instead of guessing a pause, and 'steps' to batch a sequence you are sure about.",
         "Directions: scroll and scroll_to take where you want to look, 'down' shows what is further down the page or list and 'up' goes back toward the top. swipe takes where the finger moves, so swipe 'up' shows what is below and swipe 'down' shows what is above: scroll down and swipe up do the same thing. " +
             "Use scroll or scroll_to for lists and pages, and swipe only for gestures like pulling a shade or paging a carousel. A list marked 'scroll down/up' has more content in both of those directions. After a scroll read the new screen: if it looks the same you reached the end, so do not repeat it.",
@@ -61,14 +75,19 @@ class PhoneScreenTool(control: PhoneControl) : PhoneTool(control) {
     ).joinToString("\n")
 
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
+        if (arguments.optionalBoolean(WHOLE_PAGE) == true) {
+            return control.readPage(arguments.sayOrNull())?.let { ToolOutcome(it) } ?: ToolOutcome.error(PhoneControl.NOT_CONNECTED)
+        }
         val find = PhoneRequestParser.selector(arguments, FIND)
         val reading = control.read(arguments.sayOrNull(), arguments.optionalBoolean("detailed") ?: false, find)
-        return if (reading == null) ToolOutcome.error(PhoneControl.NOT_CONNECTED) else ToolOutcome(reading.text)
+            ?: return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
+        return if (reading.snapshot.needsRetry && find == null) control.withPicture(reading.text, attachments) else ToolOutcome(reading.text)
     }
 
     companion object {
         const val NAME = "phone_screen"
         private const val FIND = "find"
+        private const val WHOLE_PAGE = "whole_page"
     }
 }
 
@@ -124,7 +143,8 @@ class PhoneActionTool(control: PhoneControl, private val attachments: Attachment
             "After open_app, home, back or any action that moves to another screen it returns the whole screen like ${PhoneScreenTool.NAME}, so you do not need to read it again. " +
             "Actions: ${PhoneRequestParser.ACTIONS}. Pass one with 'action', or up to ${PhoneRequestParser.MAX_STEPS} in a batch with 'steps'. " +
             "Element numbers come from the latest ${PhoneScreenTool.NAME} or $NAME result; 'target' finds an element by its text, id or role instead. " +
-            "Prefer elements and targets over coordinates. To move through a list or a page use scroll or scroll_to, and keep swipe for gestures like pulling a shade or paging a carousel.",
+            "Prefer elements and targets over coordinates. To move through a list or a page use scroll or scroll_to, and keep swipe for gestures like pulling a shade or paging a carousel. " +
+            "open_link opens a web address, deep link or system settings page in one step, so use it instead of opening a browser or Settings and tapping through.",
         parameters = PhoneActionSchema.parameters(),
     )
 
@@ -142,18 +162,19 @@ class PhoneActionTool(control: PhoneControl, private val attachments: Attachment
         return if (wantsPicture) withScreenshot(text) else ToolOutcome(text)
     }
 
-    private suspend fun withScreenshot(text: String): ToolOutcome = when (val result = control.screenshot(ScreenRegion.Full, marks = true)) {
-        is ScreenshotResult.Failed -> ToolOutcome("$text\n\nNo screenshot: ${result.reason}")
-        is ScreenshotResult.Captured -> {
-            val file = attachments.importBytes(SCREENSHOT_FILE_NAME, result.jpeg, forModel = true)
-            ToolOutcome("$text\n\n${describeScreenshot(result)}", attachments = listOf(file))
-        }
-    }
+    private suspend fun withScreenshot(text: String): ToolOutcome = control.withPicture(text, attachments)
 
     companion object {
         const val NAME = "phone_action"
         private const val TIMEOUT_MS = 120_000L
-        private const val SCREENSHOT_FILE_NAME = "screenshot.jpg"
+    }
+}
+
+private suspend fun PhoneControl.withPicture(text: String, attachments: AttachmentStore): ToolOutcome = when (val result = screenshot(ScreenRegion.Full, marks = true)) {
+    is ScreenshotResult.Failed -> ToolOutcome("$text\n\nNo screenshot: ${result.reason}")
+    is ScreenshotResult.Captured -> {
+        val file = attachments.importBytes("screenshot.jpg", result.jpeg, forModel = true)
+        ToolOutcome("$text\n\n${describeScreenshot(result)}", attachments = listOf(file))
     }
 }
 

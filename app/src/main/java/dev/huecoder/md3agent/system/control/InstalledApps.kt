@@ -22,6 +22,28 @@ object InstalledApps {
 
     fun find(packages: PackageManager, query: String): LaunchableApp? = best(list(packages), query)
 
+    fun names(apps: List<LaunchableApp>, limit: Int = MAX_NAMES): String {
+        val labels = apps.map { it.label }.distinct().sortedBy { it.lowercase() }
+        val shown = labels.take(limit).joinToString(", ")
+        return if (labels.size > limit) "$shown, +${labels.size - limit} more" else shown
+    }
+
+    fun alternatives(apps: List<LaunchableApp>, query: String, chosen: LaunchableApp, limit: Int = MAX_ALTERNATIVES): List<LaunchableApp> {
+        val wanted = query.trim().lowercase()
+        if (wanted.isEmpty()) return emptyList()
+        return apps.filter { it != chosen && (it.label.lowercase().contains(wanted) || it.packageName.lowercase().contains(wanted)) }
+            .sortedBy { it.label.length }
+            .take(limit)
+    }
+
+    fun isExact(app: LaunchableApp, query: String): Boolean {
+        val wanted = query.trim().lowercase()
+        return app.label.lowercase() == wanted || app.packageName.lowercase() == wanted
+    }
+
+    private const val MAX_NAMES = 80
+    private const val MAX_ALTERNATIVES = 3
+
     fun best(apps: List<LaunchableApp>, query: String): LaunchableApp? {
         val wanted = query.trim().lowercase()
         if (wanted.isEmpty()) return null

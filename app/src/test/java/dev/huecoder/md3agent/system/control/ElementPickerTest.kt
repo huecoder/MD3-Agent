@@ -103,6 +103,37 @@ class ElementPickerTest {
     }
 
     @Test
+    fun `a point finds the smallest labelled element under it`() {
+        val screen = testElement(1, "", role = "List", box = ScreenBox(0, 0, 1080, 2400))
+        val row = testElement(2, "Wi-Fi", box = ScreenBox(0, 300, 1080, 400))
+        val icon = testElement(3, "Search", role = "Image", box = ScreenBox(900, 320, 1000, 380))
+        val all = listOf(screen, row, icon)
+
+        assertEquals(icon, ElementPicker.at(950, 350, all))
+        assertEquals(row, ElementPicker.at(100, 350, all))
+        assertEquals(screen, ElementPicker.at(100, 1000, all))
+        assertEquals(null, ElementPicker.at(100, 3000, all))
+    }
+
+    @Test
+    fun `an element that moved is found again by its role, label and id`() {
+        val old = testElement(5, "Wi-Fi", viewId = "title")
+        val moved = listOf(testElement(1, "Network", viewId = "title"), testElement(7, "Wi-Fi", viewId = "title"))
+
+        assertEquals(moved[1], ElementPicker.relocate(old, moved))
+    }
+
+    @Test
+    fun `relocating refuses duplicates, vanished elements and anonymous ones`() {
+        val old = testElement(5, "Reply", viewId = "reply")
+        val twins = listOf(testElement(1, "Reply", viewId = "reply"), testElement(2, "Reply", viewId = "reply"))
+
+        assertEquals(null, ElementPicker.relocate(old, twins))
+        assertEquals(null, ElementPicker.relocate(old, listOf(testElement(1, "Forward", viewId = "reply"))))
+        assertEquals(null, ElementPicker.relocate(testElement(5, ""), listOf(testElement(1, ""))))
+    }
+
+    @Test
     fun `a selector describes itself for messages`() {
         assertEquals("text \"Wi-Fi\" role Button #2", ElementSelector(text = "Wi-Fi", role = "Button", index = 2).describe())
         assertTrue(ElementSelector().isBlank)

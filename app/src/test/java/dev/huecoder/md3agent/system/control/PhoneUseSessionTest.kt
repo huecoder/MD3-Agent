@@ -17,6 +17,34 @@ class PhoneUseSessionTest {
     private val session = PhoneUseSession()
 
     @Test
+    fun `user notes belong to the chat, collapse repeats and are handed over once`() {
+        session.noteUser("ignored without a chat")
+        session.begin("chat")
+        session.noteUser("tapped \"Send\"")
+        session.noteUser("tapped \"Send\"")
+        session.noteUser("typed in the field \"Search\"")
+
+        assertEquals(listOf("tapped \"Send\"", "typed in the field \"Search\""), session.takeUserNotes("chat"))
+        assertTrue(session.takeUserNotes("chat").isEmpty())
+        session.noteUser("pressed Stop")
+        assertTrue(session.takeUserNotes("other").isEmpty())
+        assertTrue(session.takeUserNotes("chat").isEmpty())
+    }
+
+    @Test
+    fun `only the newest notes are kept and the agent is busy until a moment after it finishes`() {
+        session.begin("chat")
+        repeat(20) { session.noteUser("note $it") }
+
+        assertEquals(12, session.takeUserNotes("chat").size)
+        assertFalse(session.isAgentBusy)
+        session.agentBusy(true)
+        assertTrue(session.isAgentBusy)
+        session.agentBusy(false)
+        assertTrue(session.isAgentBusy)
+    }
+
+    @Test
     fun `beginning a chat resets the cursor and ending clears the chat`() {
         session.begin("chat")
         runBlocking { session.aim(10, 20, "Tapping") }

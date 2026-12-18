@@ -13,8 +13,8 @@ data class ScreenChanges(
         return larger >= NAVIGATION_MIN_ELEMENTS && (added.size + removed.size) >= larger * NAVIGATION_SHARE
     }
 
-    fun describe(limit: Int = MAX_LINES): String {
-        val lines = prioritized()
+    fun describe(limit: Int = MAX_LINES, numbered: Boolean = true): String {
+        val lines = prioritized(numbered)
         val shown = lines.take(limit)
         return buildString {
             shown.forEach { appendLine(it) }
@@ -23,11 +23,11 @@ data class ScreenChanges(
         }.trimEnd()
     }
 
-    private fun prioritized(): List<String> {
+    private fun prioritized(numbered: Boolean): List<String> {
         val (actionable, plain) = added.partition { it.isActionable }
-        return actionable.map { "+ ${ScreenText.line(it, detailed = false)}" } +
-            changed.map { "~ ${ScreenText.line(it, detailed = false)}" } +
-            plain.map { "+ ${ScreenText.line(it, detailed = false)}" } +
+        return actionable.map { "+ ${ScreenText.line(it, detailed = false, numbered = numbered)}" } +
+            changed.map { "~ ${ScreenText.line(it, detailed = false, numbered = numbered)}" } +
+            plain.map { "+ ${ScreenText.line(it, detailed = false, numbered = numbered)}" } +
             removed.map { "- ${key(it)}" }
     }
 

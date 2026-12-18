@@ -137,6 +137,12 @@ class PhoneRequestParserTest {
     }
 
     @Test
+    fun `open_link takes a url and nothing else`() {
+        assertEquals(PhoneAction.OpenLink("settings:wifi"), single("""{"action":"open_link","url":"settings:wifi"}"""))
+        assertThrows(ToolArgumentException::class.java) { single("""{"action":"open_link"}""") }
+    }
+
+    @Test
     fun `a batch parses each step with its own say`() {
         val request = parse(
             """{"say":"Connecting to Wi-Fi","observe":"changes","steps":[

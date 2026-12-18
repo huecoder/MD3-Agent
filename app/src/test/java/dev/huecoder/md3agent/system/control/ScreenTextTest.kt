@@ -22,6 +22,30 @@ class ScreenTextTest {
     }
 
     @Test
+    fun `the header puts the app name before its package`() {
+        val text = ScreenText.describe("com.android.settings", 1080, 2400, emptyList(), elements, 0, appLabel = "Settings")
+
+        assertTrue(text.startsWith("App: Settings (com.android.settings), screen 1080x2400"))
+        assertEquals("unknown", ScreenText.appName(null, "Settings"))
+        assertEquals("com.x", ScreenText.appName("com.x", "com.x"))
+    }
+
+    @Test
+    fun `an element under the open keyboard is marked`() {
+        assertTrue(ScreenText.line(elements[3], detailed = false, keyboardTop = 2300).contains("behind the keyboard"))
+        assertFalse(ScreenText.line(elements[1], detailed = false, keyboardTop = 2300).contains("keyboard"))
+        assertFalse(ScreenText.line(elements[3], detailed = false).contains("keyboard"))
+    }
+
+    @Test
+    fun `an element without a label shows its view id`() {
+        val icon = testElement(5, "", role = "Image", viewId = "action_search", box = ScreenBox(900, 100, 1000, 200))
+
+        assertEquals("[5] Image (tap) @950,150 id=action_search", ScreenText.line(icon, detailed = false))
+        assertEquals("[2] Item \"Wi-Fi\" (tap) @540,350", ScreenText.line(elements[1], detailed = false))
+    }
+
+    @Test
     fun `cutouts are listed in the header`() {
         val text = describe(cutouts = listOf(ScreenBox(400, 0, 680, 90)))
 
@@ -68,6 +92,18 @@ class ScreenTextTest {
 
         assertTrue(text.contains("Found 0 of 4"))
         assertTrue(text.contains("Nothing matches"))
+    }
+
+    @Test
+    fun `a hollow web view or a nearly empty tree asks for another read`() {
+        fun snapshot(count: Int, webEmpty: Boolean) = ScreenSnapshot(
+            "org.cromite", (1..count).map { testElement(it, "Item $it") }, 0, 1080, 2400, emptyList(),
+            ScreenProbe("org.cromite", 1L, emptyList()), emptyMap(), webEmpty = webEmpty,
+        )
+
+        assertTrue(snapshot(8, webEmpty = true).needsRetry)
+        assertTrue(snapshot(2, webEmpty = false).needsRetry)
+        assertFalse(snapshot(8, webEmpty = false).needsRetry)
     }
 
     @Test

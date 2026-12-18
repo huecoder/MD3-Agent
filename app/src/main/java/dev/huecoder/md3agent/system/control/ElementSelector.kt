@@ -52,6 +52,15 @@ object ElementPicker {
         }
     }
 
+    fun at(x: Int, y: Int, elements: List<ScreenElement>): ScreenElement? =
+        elements.filter { x in it.bounds.left..it.bounds.right && y in it.bounds.top..it.bounds.bottom }
+            .minWithOrNull(compareBy<ScreenElement>({ it.label.isEmpty() }, { it.bounds.width.toLong() * it.bounds.height }))
+
+    fun relocate(old: ScreenElement, elements: List<ScreenElement>): ScreenElement? {
+        if (old.label.isEmpty() && old.viewId == null) return null
+        return elements.filter { it.role == old.role && it.label == old.label && it.viewId == old.viewId }.singleOrNull()
+    }
+
     private fun exactlyOne(selector: ElementSelector, matching: List<ScreenElement>): ScreenElement? {
         val wanted = selector.text ?: return null
         return matching.filter { element -> element.labelParts.any { it.equals(wanted, ignoreCase = true) } }.singleOrNull()

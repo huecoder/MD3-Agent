@@ -1,6 +1,7 @@
 package dev.huecoder.md3agent.tools.phone
 
 import dev.huecoder.md3agent.system.control.GlobalKey
+import dev.huecoder.md3agent.system.control.LinkTargets
 import dev.huecoder.md3agent.system.control.Observe
 import dev.huecoder.md3agent.system.control.PhoneSay
 import dev.huecoder.md3agent.system.control.SwipeDirection
@@ -69,6 +70,13 @@ object PhoneActionSchema {
         )
         enumProperty("key", note("System button for press"), GlobalKey.entries.map { it.key })
         stringProperty("app", note("App name or package for open_app, or the app to wait for in wait_for with condition app"))
+        stringProperty(
+            "url",
+            note(
+                "Link for open_link: a web address, tel:, mailto:, geo: or an app deep link, or settings:<page> for a system settings page " +
+                    "(${LinkTargets.SETTINGS_PAGES.keys.joinToString()}), or settings:app:<app name> for an app's info page. It opens straight there, no menus to tap through",
+            ),
+        )
         integerProperty("ms", note("Pause length for wait"), PhoneRequestParser.MIN_WAIT_MS, PhoneRequestParser.MAX_WAIT_MS)
         integerProperty("max_swipes", note("Swipe budget for scroll_to, default ${PhoneRequestParser.DEFAULT_MAX_SWIPES}"), 1, PhoneRequestParser.MAX_SWIPES)
         enumProperty("condition", note("What wait_for waits for"), WAIT_CONDITIONS)
