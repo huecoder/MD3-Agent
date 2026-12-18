@@ -58,7 +58,7 @@ fun DrawScope.drawRipple(at: Offset, progress: Float, color: Color, base: Float)
 
 object CursorMotion {
     const val PRESSED_SCALE = 0.72f
-    const val PRESS_MS = 120
+    const val PRESS_MS = 80
     const val RELEASE_DAMPING = 0.38f
     const val RELEASE_STIFFNESS = 520f
     const val RIPPLE_MS = 480
