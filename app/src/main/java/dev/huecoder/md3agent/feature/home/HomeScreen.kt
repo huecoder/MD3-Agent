@@ -1,8 +1,6 @@
 package dev.huecoder.md3agent.feature.home
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import com.composables.icons.materialsymbols.rounded.Download
 import com.composables.icons.materialsymbols.rounded.Edit
 import com.composables.icons.materialsymbols.rounded.Share
 import java.io.File
@@ -58,8 +55,9 @@ fun HomeScreen(
     collection: ChatFilter? = null,
     onBack: () -> Unit = {},
     onOpenDrawer: () -> Unit = {},
+    providedViewModel: HomeViewModel? = null,
 ) {
-    val viewModel = appViewModel { HomeViewModel(it.chats, it.settings, it.conversations, collection ?: ChatFilter.All) }
+    val viewModel = providedViewModel ?: appViewModel { HomeViewModel(it.chats, it.settings, it.conversations, collection ?: ChatFilter.All) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pickingModel by remember { mutableStateOf(false) }
     val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -67,10 +65,6 @@ fun HomeScreen(
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
-    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.import { context.contentResolver.openInputStream(uri) }
-    }
-
     BackHandler(enabled = state.isSelecting, onBack = viewModel::clearSelection)
     LaunchedEffect(viewModel) {
         viewModel.notices.collectLatest { notice ->
@@ -127,7 +121,6 @@ fun HomeScreen(
                             Text(stringResource(R.string.home_empty_trash))
                         }
                     } else if (collection == null) {
-                        BarAction(MaterialSymbols.Rounded.Download, R.string.home_import) { importPicker.launch(arrayOf("*/*")) }
                         if (state.hasProvider) DefaultAgentButton(
                             look = AgentLook.of(state.agents.active),
                             onClick = { pickingModel = true },
