@@ -98,9 +98,6 @@ private fun RecordingDot() {
 @Composable
 private fun Waveform(levels: State<List<Float>>, modifier: Modifier = Modifier) {
     val currentLevels = levels.value
-    // Bars carry an absolute index; `shift` only ever grows towards the newest index.
-    // Resetting the offset to 0 on every sample (the previous approach) makes the whole
-    // waveform jump right whenever a sample arrives mid-animation, i.e. it twitches.
     val bars = remember { mutableStateOf(WaveformBars(emptyList(), 0L)) }
     val shift = remember { Animatable(0f) }
     LaunchedEffect(currentLevels) {
@@ -112,7 +109,6 @@ private fun Waveform(levels: State<List<Float>>, modifier: Modifier = Modifier) 
             firstIndex = previous.firstIndex + (previous.levels.size + 1 - merged.size),
         )
         bars.value = next
-        // Never below the current value, so the animation can only move bars leftwards.
         val target = (next.firstIndex + next.levels.size - 1).toFloat()
         shift.animateTo(
             targetValue = target,
@@ -126,12 +122,8 @@ private fun Waveform(levels: State<List<Float>>, modifier: Modifier = Modifier) 
         val current = bars.value
         val scroll = shift.value
         val fadeWidth = EDGE_FADE_WIDTH.toPx().coerceAtMost(size.width / 2).coerceAtLeast(1f)
-        // Bars are anchored to the right edge instead of a slot count derived from the
-        // canvas width, so a width change (e.g. the timer text growing) cannot shift them.
         for (index in current.levels.indices) {
             val distance = scroll - (current.firstIndex + index)
-            // distance 0 puts the bar at the right edge; upcoming samples (distance < 0)
-            // are still right of it and fade in as they enter the canvas.
             val x = size.width - barWidth - distance * pitch
             val centerX = x + barWidth / 2
             val edgeAlpha = min(

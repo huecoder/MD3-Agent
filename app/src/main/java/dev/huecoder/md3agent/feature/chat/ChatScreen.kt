@@ -648,10 +648,6 @@ private class VersionJump(val targetId: String, val offset: Int)
 private fun LazyListState.versionJump(from: String, target: String): VersionJump? =
     layoutInfo.visibleItemsInfo.firstOrNull { it.key == from }?.let { VersionJump(target, it.offset) }
 
-/**
- * Reads the live loudness here, in its own recomposition scope, so the 80ms level updates
- * only recompose the empty-state avatar instead of the whole chat screen.
- */
 @Composable
 private fun ListeningConversation(
     dictation: DictationControls,

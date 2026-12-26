@@ -15,9 +15,7 @@ import dev.huecoder.md3agent.voice.DictationViewModel
 
 class DictationControls(
     val state: DictationState,
-    /** Loudness samples; read only inside the waveform and avatar so they do not recompose the screen. */
     val levels: State<List<Float>>,
-    /** Recording clock; read only inside the elapsed label. */
     val elapsedMs: State<Long>,
     val onStart: () -> Unit,
     val onFinish: () -> Unit,
