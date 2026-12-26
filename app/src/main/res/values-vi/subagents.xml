@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagents_title">Agent phụ</string>
+    <string name="subagents_stop_all">Dừng tất cả</string>
+    <string name="subagents_queued">Đang chờ đến lượt</string>
+    <string name="subagents_stopped">Đã dừng</string>
+    <string name="subagents_working">Đang làm việc</string>
+    <string name="approval_asked_by">%1$s hỏi</string>
+    <string name="chat_tool_subagent">Agent phụ: %1$s</string>
+    <string name="chat_tool_swarm">Bầy: %1$s</string>
+    <string name="tools_run_subagent_title">Agent phụ</string>
+    <string name="tools_run_subagent_summary">Giao một việc riêng cho trợ thủ có cuộc trò chuyện riêng</string>
+    <string name="tools_run_swarm_title">Bầy</string>
+    <string name="tools_run_swarm_summary">Một việc cho cả danh sách, mỗi mục một trợ thủ</string>
+    <string name="tools_check_subagents_title">Kiểm tra agent phụ</string>
+    <string name="tools_check_subagents_summary">Hiển thị trạng thái và các bước gần nhất</string>
+    <string name="tools_stop_subagent_title">Dừng agent phụ</string>
+    <string name="tools_stop_subagent_summary">Dừng một trợ thủ đang làm việc</string>
+    <string name="subagents_calls_title">Khi nào gọi</string>
+    <string name="subagents_calls_request">Khi bạn yêu cầu</string>
+    <string name="subagents_calls_auto">Tự quyết định</string>
+    <string name="subagents_model_title">Model của agent phụ</string>
+    <string name="subagents_model_chat">Giống trong chat</string>
+    <string name="subagents_model_reset">Dùng model của chat</string>
+    <string name="skills_built_in">Có sẵn</string>
+    <plurals name="subagents_count">
+        <item quantity="other">%1$d agent phụ</item>
+    </plurals>
+</resources>

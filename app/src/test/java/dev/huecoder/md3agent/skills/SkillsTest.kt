@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
@@ -109,5 +110,19 @@ class SkillsTest {
         assertEquals(3, dev.huecoder.md3agent.feature.chat.SlashCommands.matches("/", skills).size)
         assertTrue(dev.huecoder.md3agent.feature.chat.SlashCommands.matches("/pdf now", skills).isEmpty())
         assertTrue(dev.huecoder.md3agent.feature.chat.SlashCommands.matches("pdf", skills).isEmpty())
+    }
+
+    @Test
+    fun `a built-in skill is listed can be turned off and gives way to the user's own`() {
+        val store = SkillStore(folder.newFolder("built-in")) { mapOf("swarm" to skillText("swarm")) }
+
+        assertTrue(store.skills.value.single().builtIn)
+        assertEquals("swarm", store.invoked("/swarm check phones")?.name)
+        assertNotNull(store.instructions("swarm"))
+        store.setEnabled("swarm", false)
+        assertNull(store.find("swarm"))
+
+        store.install(SkillArchive.bundles(zipOf("swarm/SKILL.md" to skillText("swarm")), stripRoot = false).single())
+        assertEquals(listOf(false), store.skills.value.map { it.builtIn })
     }
 }

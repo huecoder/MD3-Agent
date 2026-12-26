@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagents_title">Сабагенты</string>
+    <string name="subagents_stop_all">Остановить всех</string>
+    <string name="subagents_queued">Ждёт своей очереди</string>
+    <string name="subagents_stopped">Остановлен</string>
+    <string name="subagents_working">Работает</string>
+    <string name="approval_asked_by">Спрашивает: %1$s</string>
+    <string name="chat_tool_subagent">Сабагент: %1$s</string>
+    <string name="chat_tool_swarm">Рой: %1$s</string>
+    <string name="tools_run_subagent_title">Сабагент</string>
+    <string name="tools_run_subagent_summary">Поручает отдельную задачу помощнику со своим чатом</string>
+    <string name="tools_run_swarm_title">Рой</string>
+    <string name="tools_run_swarm_summary">Одна задача по списку, свой помощник на каждый пункт</string>
+    <string name="tools_check_subagents_title">Проверить сабагентов</string>
+    <string name="tools_check_subagents_summary">Показывает их статус и последние шаги</string>
+    <string name="tools_stop_subagent_title">Остановить сабагента</string>
+    <string name="tools_stop_subagent_summary">Останавливает работающего помощника</string>
+    <string name="subagents_calls_title">Когда звать</string>
+    <string name="subagents_calls_request">По просьбе</string>
+    <string name="subagents_calls_auto">Сам решает</string>
+    <string name="subagents_model_title">Модель сабагентов</string>
+    <string name="subagents_model_chat">Как в чате</string>
+    <string name="subagents_model_reset">Вернуть модель чата</string>
+    <string name="skills_built_in">Встроенный</string>
+    <plurals name="subagents_count">
+        <item quantity="one">%1$d сабагент</item>
+        <item quantity="few">%1$d сабагента</item>
+        <item quantity="many">%1$d сабагентов</item>
+        <item quantity="other">%1$d сабагента</item>
+    </plurals>
+</resources>

@@ -187,4 +187,21 @@ class TurnAssemblerTest {
         )
         assertEquals(ChatTurn.Role.TOOL, turns.last().role)
     }
+
+    @Test
+    fun `results that arrived out of order go back in the order of the calls`() {
+        val calls = listOf("a", "b", "c").map { ToolCall(it, "run_subagent", "{}") }
+        val turns = assemble(
+            listOf(
+                row(MessageRole.USER, "go"),
+                row(MessageRole.ASSISTANT, calls = calls),
+                row(MessageRole.TOOL, "third", toolCallId = "c"),
+                row(MessageRole.TOOL, "first", toolCallId = "a"),
+                row(MessageRole.TOOL, "second", toolCallId = "b"),
+                row(MessageRole.ASSISTANT, "done"),
+            ),
+        )
+        assertEquals(listOf("first", "second", "third"), turns.filter { it.role == ChatTurn.Role.TOOL }.map { it.content })
+        assertEquals("done", turns.last().content)
+    }
 }

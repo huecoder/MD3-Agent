@@ -145,8 +145,8 @@ fun AssistantReply(
     showUsage: Boolean,
     typing: TypingStyle,
     isSpeaking: Boolean,
-    onRegenerate: () -> Unit,
-    onContinue: () -> Unit,
+    onRegenerate: (() -> Unit)?,
+    onContinue: (() -> Unit)?,
     onToggleSpeech: () -> Unit,
     onSend: (String) -> Unit,
     onApproval: (ToolCallUi, ApprovalDecision) -> Unit,
@@ -157,6 +157,8 @@ fun AssistantReply(
     changesStyle: ChangesStyle = ChangesStyle.COMPACT,
     onOpenChanges: (() -> Unit)? = null,
     canSpeak: Boolean = true,
+    subagents: List<SubagentUi> = emptyList(),
+    onOpenSubagents: () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val awaitingAvatar = avatarHandoff?.isActive == true
@@ -195,6 +197,7 @@ fun AssistantReply(
         reply.retry?.let { RetryBanner(it) }
         reply.end?.let { end -> ReplyExtras(end, onSend) }
         if (changes != null && onOpenChanges != null && changesStyle == ChangesStyle.BLOCK) ChangesChip(changes, onOpenChanges)
+        if (subagents.isNotEmpty() && !reply.isActive) SubagentTrace(subagents, onOpenSubagents)
         ReplyFooter(reply, showUsage, isSpeaking, canSpeak, onRegenerate, onToggleSpeech, onFork)
     }
 }
@@ -211,7 +214,7 @@ private fun ReplyFooter(
     showUsage: Boolean,
     isSpeaking: Boolean,
     canSpeak: Boolean,
-    onRegenerate: () -> Unit,
+    onRegenerate: (() -> Unit)?,
     onToggleSpeech: () -> Unit,
     onFork: (() -> Unit)?,
 ) {
@@ -229,7 +232,7 @@ private fun ReplyFooter(
                 onClick = onToggleSpeech,
             )
         }
-        if (end != null && end.isLatest) {
+        if (end != null && end.isLatest && onRegenerate != null) {
             ActionIcon(MaterialSymbols.Rounded.Refresh, stringResource(R.string.chat_regenerate), onClick = onRegenerate)
         }
         if (end != null && onFork != null) {

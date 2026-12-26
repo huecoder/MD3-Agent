@@ -29,10 +29,11 @@ object TurnAssembler {
 
     fun assemble(
         systemPrompt: String,
-        history: List<MessageEntity>,
+        stored: List<MessageEntity>,
         attachments: Map<String, AttachmentContent>,
         continuing: String = "",
     ): List<ChatTurn> {
+        val history = inCallOrder(stored)
         val answeredCallIds = history.filter { it.role == MessageRole.TOOL }.mapNotNullTo(HashSet()) { it.toolCallId }
         val keptCallIds = HashSet<String>()
         val turns = mutableListOf(ChatTurn(ChatTurn.Role.SYSTEM, systemPrompt))
@@ -73,6 +74,21 @@ object TurnAssembler {
             turns += ChatTurn(ChatTurn.Role.USER, CONTINUE_PROMPT)
         }
         return markCacheBreakpoints(turns)
+    }
+
+    private fun inCallOrder(history: List<MessageEntity>): List<MessageEntity> {
+        val ordered = ArrayList<MessageEntity>(history.size)
+        var index = 0
+        while (index < history.size) {
+            val message = history[index++]
+            ordered += message
+            if (message.role != MessageRole.ASSISTANT || message.toolCallsJson == null) continue
+            val results = history.subList(index, history.size).takeWhile { it.role == MessageRole.TOOL }
+            val order = decodeToolCalls(message.toolCallsJson).map { it.id }
+            ordered += results.sortedBy { order.indexOf(it.toolCallId) }
+            index += results.size
+        }
+        return ordered
     }
 
     private fun markCacheBreakpoints(turns: List<ChatTurn>): List<ChatTurn> = turns.mapIndexed { index, turn ->

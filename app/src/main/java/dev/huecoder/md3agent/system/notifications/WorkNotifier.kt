@@ -97,7 +97,7 @@ class WorkNotifier(
         val manager = manager()
         inputPosted.keys.forEach { manager?.cancel(it, NotificationIds.APPROVAL) }
         inputPosted = emptyMap()
-        val outcomes = if (appVisible || !settings.taskDone) emptyMap() else ended.associateWith { outcomeOf(it) }
+        val outcomes = if (appVisible || !settings.taskDone) emptyMap() else ended.filter { container.chats.chat(it)?.parentChatId == null }.associateWith { outcomeOf(it) }
         outcomes.filterValues { it is Outcome.Failed }.forEach { (chatId, outcome) -> postResult(manager, chatId, outcome) }
         val done = outcomes.filterValues { it is Outcome.Done }
         val holdLive = done.isNotEmpty() && settings.liveStatus && manager != null && liveAvailable(manager)

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagents_title">서브에이전트</string>
+    <string name="subagents_stop_all">모두 중지</string>
+    <string name="subagents_queued">순서 대기 중</string>
+    <string name="subagents_stopped">중지됨</string>
+    <string name="subagents_working">작업 중</string>
+    <string name="approval_asked_by">요청: %1$s</string>
+    <string name="chat_tool_subagent">서브에이전트: %1$s</string>
+    <string name="chat_tool_swarm">스웜: %1$s</string>
+    <string name="tools_run_subagent_title">서브에이전트</string>
+    <string name="tools_run_subagent_summary">자체 채팅이 있는 도우미에게 별도 작업을 맡깁니다</string>
+    <string name="tools_run_swarm_title">스웜</string>
+    <string name="tools_run_swarm_summary">목록 전체에 같은 작업을 실행하고 항목마다 도우미를 둡니다</string>
+    <string name="tools_check_subagents_title">서브에이전트 확인</string>
+    <string name="tools_check_subagents_summary">상태와 최근 단계를 보여줍니다</string>
+    <string name="tools_stop_subagent_title">서브에이전트 중지</string>
+    <string name="tools_stop_subagent_summary">작업 중인 도우미를 중지합니다</string>
+    <string name="subagents_calls_title">호출 시점</string>
+    <string name="subagents_calls_request">요청할 때</string>
+    <string name="subagents_calls_auto">스스로 결정</string>
+    <string name="subagents_model_title">서브에이전트 모델</string>
+    <string name="subagents_model_chat">채팅과 동일</string>
+    <string name="subagents_model_reset">채팅 모델 사용</string>
+    <string name="skills_built_in">내장</string>
+    <plurals name="subagents_count">
+        <item quantity="other">서브에이전트 %1$d개</item>
+    </plurals>
+</resources>

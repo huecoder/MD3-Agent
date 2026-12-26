@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagents_title">Subagents</string>
+    <string name="subagents_stop_all">Stop all</string>
+    <string name="subagents_queued">Waiting for its turn</string>
+    <string name="subagents_stopped">Stopped</string>
+    <string name="subagents_working">Working</string>
+    <string name="approval_asked_by">Asked by %1$s</string>
+    <string name="chat_tool_subagent">Subagent: %1$s</string>
+    <string name="chat_tool_swarm">Swarm: %1$s</string>
+    <string name="tools_run_subagent_title">Subagent</string>
+    <string name="tools_run_subagent_summary">Gives a separate task to a helper with its own chat</string>
+    <string name="tools_run_swarm_title">Swarm</string>
+    <string name="tools_run_swarm_summary">Runs one task over a list, a helper for each item</string>
+    <string name="tools_check_subagents_title">Check subagents</string>
+    <string name="tools_check_subagents_summary">Shows their status and latest steps</string>
+    <string name="tools_stop_subagent_title">Stop a subagent</string>
+    <string name="tools_stop_subagent_summary">Stops a working helper</string>
+    <string name="subagents_calls_title">When to call</string>
+    <string name="subagents_calls_request">When I ask</string>
+    <string name="subagents_calls_auto">On its own</string>
+    <string name="subagents_model_title">Subagent model</string>
+    <string name="subagents_model_chat">Same as in the chat</string>
+    <string name="subagents_model_reset">Use the chat model</string>
+    <string name="skills_built_in">Built-in</string>
+    <plurals name="subagents_count">
+        <item quantity="one">%1$d subagent</item>
+        <item quantity="other">%1$d subagents</item>
+    </plurals>
+</resources>

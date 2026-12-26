@@ -22,6 +22,8 @@ import com.composables.icons.materialsymbols.rounded.Partly_cloudy_day
 import com.composables.icons.materialsymbols.rounded.Quiz
 import com.composables.icons.materialsymbols.rounded.Screenshot_monitor
 import com.composables.icons.materialsymbols.rounded.Smart_button
+import com.composables.icons.materialsymbols.rounded.Smart_toy
+import com.composables.icons.materialsymbols.rounded.Workspaces
 import com.composables.icons.materialsymbols.rounded.Stop_circle
 import com.composables.icons.materialsymbols.rounded.Terminal
 import com.composables.icons.materialsymbols.rounded.Travel_explore
@@ -75,10 +77,15 @@ import dev.huecoder.md3agent.tools.weather.WeatherTool
 import dev.huecoder.md3agent.tools.web.ReadWebpageTool
 import dev.huecoder.md3agent.tools.web.WebSearchTool
 import dev.huecoder.md3agent.tools.UseSkillTool
+import dev.huecoder.md3agent.tools.agents.CheckSubagentsTool
+import dev.huecoder.md3agent.tools.agents.RunSubagentTool
+import dev.huecoder.md3agent.tools.agents.RunSwarmTool
+import dev.huecoder.md3agent.tools.agents.StopSubagentTool
 import dev.huecoder.md3agent.ui.text.UiText
 
 enum class ToolCategory(@StringRes val title: Int) {
     ASSISTANT(R.string.tools_category_assistant),
+    SUBAGENTS(R.string.subagents_title),
     MEMORY(R.string.tools_category_memory),
     CHATS(R.string.tools_category_chats),
     WEB(R.string.tools_category_web),
@@ -106,6 +113,10 @@ object ToolCatalog {
         UseSkillTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Menu_book, R.string.tools_use_skill_title, R.string.tools_use_skill_summary),
         TodoWriteTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Checklist, R.string.tools_todo_title, R.string.tools_todo_summary),
         AskUserTool.NAME to known(ToolCategory.ASSISTANT, MaterialSymbols.Rounded.Quiz, R.string.tools_ask_user_title, R.string.tools_ask_user_summary),
+        RunSubagentTool.NAME to known(ToolCategory.SUBAGENTS, MaterialSymbols.Rounded.Smart_toy, R.string.tools_run_subagent_title, R.string.tools_run_subagent_summary),
+        RunSwarmTool.NAME to known(ToolCategory.SUBAGENTS, MaterialSymbols.Rounded.Workspaces, R.string.tools_run_swarm_title, R.string.tools_run_swarm_summary),
+        CheckSubagentsTool.NAME to known(ToolCategory.SUBAGENTS, MaterialSymbols.Rounded.Checklist, R.string.tools_check_subagents_title, R.string.tools_check_subagents_summary),
+        StopSubagentTool.NAME to known(ToolCategory.SUBAGENTS, MaterialSymbols.Rounded.Stop_circle, R.string.tools_stop_subagent_title, R.string.tools_stop_subagent_summary),
         MemorySaveTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Bookmark_add, R.string.tools_memory_save_title, R.string.tools_memory_save_summary),
         MemoryUpdateTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Edit_note, R.string.tools_memory_update_title, R.string.tools_memory_update_summary),
         MemoryDeleteTool.NAME to known(ToolCategory.MEMORY, MaterialSymbols.Rounded.Bookmark_remove, R.string.tools_memory_delete_title, R.string.tools_memory_delete_summary),

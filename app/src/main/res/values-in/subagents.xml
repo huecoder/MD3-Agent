@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagents_title">Subagen</string>
+    <string name="subagents_stop_all">Hentikan semua</string>
+    <string name="subagents_queued">Menunggu giliran</string>
+    <string name="subagents_stopped">Dihentikan</string>
+    <string name="subagents_working">Bekerja</string>
+    <string name="approval_asked_by">Diminta oleh %1$s</string>
+    <string name="chat_tool_subagent">Subagen: %1$s</string>
+    <string name="chat_tool_swarm">Kawanan: %1$s</string>
+    <string name="tools_run_subagent_title">Subagen</string>
+    <string name="tools_run_subagent_summary">Memberi tugas terpisah ke pembantu dengan chat sendiri</string>
+    <string name="tools_run_swarm_title">Kawanan</string>
+    <string name="tools_run_swarm_summary">Satu tugas untuk seluruh daftar, satu pembantu per item</string>
+    <string name="tools_check_subagents_title">Periksa subagen</string>
+    <string name="tools_check_subagents_summary">Menampilkan status dan langkah terakhirnya</string>
+    <string name="tools_stop_subagent_title">Hentikan subagen</string>
+    <string name="tools_stop_subagent_summary">Menghentikan pembantu yang sedang bekerja</string>
+    <string name="subagents_calls_title">Kapan dipanggil</string>
+    <string name="subagents_calls_request">Saat kuminta</string>
+    <string name="subagents_calls_auto">Putuskan sendiri</string>
+    <string name="subagents_model_title">Model subagen</string>
+    <string name="subagents_model_chat">Sama seperti di chat</string>
+    <string name="subagents_model_reset">Pakai model chat</string>
+    <string name="skills_built_in">Bawaan</string>
+    <plurals name="subagents_count">
+        <item quantity="other">%1$d subagen</item>
+    </plurals>
+</resources>

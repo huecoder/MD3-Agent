@@ -34,7 +34,7 @@ class ToolRegistry(
 
     val all: List<Tool> get() = builtIn + connected().filter { it.spec.name !in builtInByName }
 
-    fun specs(settings: ToolSettings): List<ToolSpec> = all.filter { permission(it, settings) != ToolPermission.OFF }.map { it.spec }
+    fun specs(settings: ToolSettings): List<ToolSpec> = all.filter { permission(it, settings) != ToolPermission.OFF }.map { it.spec(settings) }
 
     fun permission(tool: Tool, settings: ToolSettings): ToolPermission = settings.permission(tool.spec.name, tool.defaultPermission)
 

@@ -126,7 +126,7 @@ class BackupManager(
         val freshChats = chats.filter { bundle -> chatDao.get(bundle.chat.id).let { it == null || it.updatedAt < bundle.chat.updatedAt } }
         val freshMemories = memories.filter { memory -> memoryDao.get(memory.id).let { it == null || it.updatedAt < memory.updatedAt } }
         BackupPlan(
-            chats = change(chats.size, freshChats) { chatDao.get(it.chat.id) != null },
+            chats = change(chats.count { it.chat.parentChatId == null }, freshChats.filter { it.chat.parentChatId == null }) { chatDao.get(it.chat.id) != null },
             memories = change(memories.size, freshMemories) { memoryDao.get(it.id) != null },
             settings = settingsFile != null,
             attachments = readable.sumOf { it.attachments },

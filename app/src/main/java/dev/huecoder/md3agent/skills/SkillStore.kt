@@ -4,11 +4,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 
-data class Skill(val name: String, val description: String, val enabled: Boolean)
+data class Skill(val name: String, val description: String, val enabled: Boolean, val builtIn: Boolean = false)
 
 class SkillInstructions(val body: String, val files: List<String>)
 
-class SkillStore(private val root: File) {
+class SkillStore(private val root: File, private val builtIn: () -> Map<String, String> = { emptyMap() }) {
+    private val shipped by lazy { builtIn().mapNotNull { (name, text) -> SkillFrontmatter.parse(text)?.let { name to it } }.toMap() }
     private val state by lazy { MutableStateFlow(scan()) }
 
     val skills: StateFlow<List<Skill>> get() = state
@@ -23,7 +24,7 @@ class SkillStore(private val root: File) {
     }
 
     fun instructions(name: String): SkillInstructions? {
-        val directory = directoryOf(name) ?: return null
+        val directory = directoryOf(name) ?: return shipped[name]?.let { SkillInstructions(it.body, emptyList()) }
         val parsed = SkillFrontmatter.parse(File(directory, SkillArchive.SKILL_FILE).readText()) ?: return null
         return SkillInstructions(parsed.body, filesIn(directory))
     }
@@ -73,12 +74,14 @@ class SkillStore(private val root: File) {
 
     private fun scan(): List<Skill> {
         val disabled = readDisabled()
-        return root.listFiles { file -> file.isDirectory && !file.name.startsWith(".") }.orEmpty()
+        val installed = root.listFiles { file -> file.isDirectory && !file.name.startsWith(".") }.orEmpty()
             .mapNotNull { directory ->
                 val parsed = File(directory, SkillArchive.SKILL_FILE).takeIf(File::isFile)?.let { SkillFrontmatter.parse(it.readText()) }
                 parsed?.let { Skill(directory.name, it.description, directory.name !in disabled) }
             }
-            .sortedBy { it.name }
+        val own = installed.mapTo(HashSet()) { it.name }
+        val bundled = shipped.filterKeys { it !in own }.map { (name, parsed) -> Skill(name, parsed.description, name !in disabled, builtIn = true) }
+        return (installed + bundled).sortedBy { it.name }
     }
 
     private fun directoryOf(name: String): File? =

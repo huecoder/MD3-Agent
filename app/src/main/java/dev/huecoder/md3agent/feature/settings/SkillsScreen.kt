@@ -327,6 +327,7 @@ private fun SkillDetailsSheet(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     ShapeBadge(MaterialSymbols.Rounded.Menu_book)
                     Text(skill.name, style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
+                    if (skill.builtIn) Text(stringResource(R.string.skills_built_in), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (skill.description.isNotBlank()) {
                     Text(skill.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -338,7 +339,7 @@ private fun SkillDetailsSheet(
                     supportingContent = { Text(stringResource(R.string.skills_enabled_summary)) },
                     trailingContent = { CheckSwitch(checked = skill.enabled, onCheckedChange = onEnabled) },
                 ) { Text(stringResource(R.string.skills_enabled), style = MaterialTheme.typography.titleMediumEmphasized) }
-                OutlinedButton(
+                if (!skill.builtIn) OutlinedButton(
                     onClick = { confirmingDelete = true },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT),

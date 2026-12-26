@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 
 @Entity(
     tableName = "chats",
-    indices = [Index("updatedAt"), Index("folderId")],
+    indices = [Index("updatedAt"), Index("folderId"), Index("parentChatId")],
     foreignKeys = [ForeignKey(entity = FolderEntity::class, parentColumns = ["id"], childColumns = ["folderId"], onDelete = ForeignKey.SET_NULL)],
 )
 @Serializable
@@ -32,6 +32,8 @@ data class ChatEntity(
     val trashedAt: Long? = null,
     val agentId: String? = null,
     val leafId: String? = null,
+    val parentChatId: String? = null,
+    val parentCallId: String? = null,
 )
 
 val ChatEntity.selection: ModelSelection?

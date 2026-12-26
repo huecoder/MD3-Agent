@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagents_title">Alt ajanlar</string>
+    <string name="subagents_stop_all">Hepsini durdur</string>
+    <string name="subagents_queued">Sırasını bekliyor</string>
+    <string name="subagents_stopped">Durduruldu</string>
+    <string name="subagents_working">Çalışıyor</string>
+    <string name="approval_asked_by">Soran: %1$s</string>
+    <string name="chat_tool_subagent">Alt ajan: %1$s</string>
+    <string name="chat_tool_swarm">Sürü: %1$s</string>
+    <string name="tools_run_subagent_title">Alt ajan</string>
+    <string name="tools_run_subagent_summary">Kendi sohbeti olan bir yardımcıya ayrı bir görev verir</string>
+    <string name="tools_run_swarm_title">Sürü</string>
+    <string name="tools_run_swarm_summary">Tüm liste için tek görev, her öğeye bir yardımcı</string>
+    <string name="tools_check_subagents_title">Alt ajanları kontrol et</string>
+    <string name="tools_check_subagents_summary">Durumlarını ve son adımlarını gösterir</string>
+    <string name="tools_stop_subagent_title">Alt ajanı durdur</string>
+    <string name="tools_stop_subagent_summary">Çalışan bir yardımcıyı durdurur</string>
+    <string name="subagents_calls_title">Ne zaman çağrılsın</string>
+    <string name="subagents_calls_request">Ben isteyince</string>
+    <string name="subagents_calls_auto">Kendi karar verir</string>
+    <string name="subagents_model_title">Alt ajan modeli</string>
+    <string name="subagents_model_chat">Sohbetteki gibi</string>
+    <string name="subagents_model_reset">Sohbet modelini kullan</string>
+    <string name="skills_built_in">Yerleşik</string>
+    <plurals name="subagents_count">
+        <item quantity="one">%1$d alt ajan</item>
+        <item quantity="other">%1$d alt ajan</item>
+    </plurals>
+</resources>

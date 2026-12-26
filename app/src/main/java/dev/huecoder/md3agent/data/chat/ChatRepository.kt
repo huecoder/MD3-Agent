@@ -13,6 +13,7 @@ import dev.huecoder.md3agent.data.db.MessageEntity
 import dev.huecoder.md3agent.data.db.MessageHit
 import dev.huecoder.md3agent.data.db.MessageRole
 import dev.huecoder.md3agent.data.db.MessageStatus
+import dev.huecoder.md3agent.data.db.SubagentRow
 import dev.huecoder.md3agent.data.db.TitleSource
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.llm.TokenUsage
@@ -76,6 +77,32 @@ class ChatRepository(
         chatDao.insert(chat)
         return chat
     }
+
+    suspend fun createSubagent(title: String, selection: ModelSelection, agentId: String, tint: ChatTint, parentChatId: String, parentCallId: String?): ChatEntity {
+        val now = clock()
+        val chat = ChatEntity(
+            id = UUID.randomUUID().toString(),
+            title = title,
+            createdAt = now,
+            updatedAt = now,
+            providerId = selection.providerId,
+            modelId = selection.modelId,
+            reasoningEffort = selection.reasoningEffort?.wireName,
+            colorKey = tint.key,
+            titleSource = TitleSource.USER,
+            agentId = agentId,
+            parentChatId = parentChatId,
+            parentCallId = parentCallId,
+        )
+        chatDao.insert(chat)
+        return chat
+    }
+
+    suspend fun subagentTints(chatId: String): List<ChatTint> = chatDao.subagentColors(chatId).mapNotNull(ChatTint::of)
+
+    suspend fun setParentCall(chatId: String, callId: String?) = chatDao.setParentCall(chatId, callId)
+
+    fun observeSubagents(chatId: String): Flow<List<SubagentRow>> = chatDao.observeSubagents(chatId)
 
     suspend fun appendUserMessage(chatId: String, text: String, attached: List<Attachment>, contextNote: String? = null): MessageEntity =
         append(
@@ -238,6 +265,7 @@ class ChatRepository(
     suspend fun purgeExpiredTrash() = deleteForever(chatDao.trashedBefore(clock() - TRASH_RETENTION_MS))
 
     private suspend fun delete(chatId: String) {
+        chatDao.children(chatId).forEach { delete(it) }
         val attached = messageDao.all(chatId).flatMap { Attachment.decode(it.attachmentsJson) } + drafts.read(chatId).attachments
         forgetChanges(chatId)
         chatDao.delete(chatId)

@@ -118,10 +118,11 @@ class PhoneUseOverlay(private val service: AccessibilityService, private val con
         session.setOnScreen(true)
     }
 
-    private fun returnToChat() {
+    private suspend fun returnToChat() {
         if (!session.opensChatWhenDone) return
         val finished = shell?.chatId?.takeIf { session.chatId.value == null } ?: return
-        service.startActivity(MainActivity.chatIntent(service, finished))
+        val shown = container.chats.chat(finished)?.parentChatId ?: finished
+        service.startActivity(MainActivity.chatIntent(service, shown))
     }
 
     private fun unmount() {

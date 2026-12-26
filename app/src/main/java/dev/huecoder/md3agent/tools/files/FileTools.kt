@@ -31,7 +31,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-internal fun changeSource(context: ToolContext): ChangeSource? = context.callId?.let { ChangeSource(context.chatId, it) }
+internal fun changeSource(context: ToolContext): ChangeSource? = context.callId?.let { context.changeOwner ?: ChangeSource(context.chatId, it) }
 
 internal suspend fun FileHistory?.record(source: ChangeSource?, file: File, scope: FileScope, change: suspend () -> Unit) {
     if (this == null) change() else recording(source, file, scope, change)

@@ -19,6 +19,7 @@ class SystemPromptRenderer(
         instantMemories: List<MemoryEntity> = emptyList(),
         skills: List<Skill> = emptyList(),
         layer: String? = null,
+        forUser: Boolean = true,
     ): String {
         val values = variables(agent)
         val prompt = PLACEHOLDER.replace(agent.systemPromptTemplate) { match ->
@@ -27,7 +28,7 @@ class SystemPromptRenderer(
         return buildString {
             layer?.let { append(it).append("\n\n").append(AGENT_HEADER).append("\n") }
             append(prompt)
-            append("\n\n").append(DISPLAY_NOTES)
+            if (forUser) append("\n\n").append(DISPLAY_NOTES)
             if (instantMemories.isNotEmpty()) {
                 append("\n\n").append(MEMORY_HEADER)
                 instantMemories.forEach { append("\n- [").append(it.id).append("] ").append(it.title).append(": ").append(it.content) }

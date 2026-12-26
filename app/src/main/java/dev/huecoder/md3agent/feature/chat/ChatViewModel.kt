@@ -101,6 +101,7 @@ data class ChatUiState(
     val isCompacting: Boolean = false,
     val canSpeak: Boolean = false,
     val compactOffer: Int? = null,
+    val parentChatId: String? = null,
 ) {
     val isStarted: Boolean get() = chatId != null
 
@@ -131,6 +132,7 @@ class ChatViewModel(
     private val history: FileHistory? = null,
     private val rollback: ChangeRollback? = null,
     private val draftPersistence: Boolean = true,
+    private val viewOnly: Boolean = false,
 ) : ViewModel() {
     private val chatId = MutableStateFlow(initialChatId)
     private val pendingFocus = MutableStateFlow(focusMessageId)
@@ -178,7 +180,7 @@ class ChatViewModel(
                 }
             }
         }
-        .combine(runner.queues) { state, queues -> state.copy(queued = queues[state.chatId].orEmpty()) }
+        .combine(runner.queues) { state, queues -> state.copy(queued = queues[state.chatId].orEmpty().filterNot { it.isReport }) }
         .combine(runner.compacting) { state, busy -> state.copy(isCompacting = state.chatId in busy) }
         .combine(earlierPages) { state, pages ->
             val shown = ChatTimeline.paginate(state.messages, pages, state.focusItemId)
@@ -199,11 +201,35 @@ class ChatViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
 
-    private fun replyCallIds(messages: List<ChatItem>): Map<String, Set<String>> =
-        messages.filterIsInstance<ChatItem.Reply>().associate { reply -> reply.id to callIdsOf(reply) }.filterValues { it.isNotEmpty() }
+    val subagents: StateFlow<List<SubagentUi>> = chatId
+        .flatMapLatest { id ->
+            if (id == null) flowOf(emptyList()) else combine(chats.observeSubagents(id), runner.subagents.live, runner.drafts, prompts.pending) { rows, live, drafts, asked ->
+                SubagentList.build(rows, live, drafts, asked.keys)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
-    private fun callIdsOf(reply: ChatItem.Reply): Set<String> =
-        reply.parts.filterIsInstance<ReplyPart.Work>().flatMap { work -> work.calls.map { it.id } }.toSet()
+    val isLiveSubagent: StateFlow<Boolean> = combine(chatId, runner.subagents.live, runner.drafts) { id, live, drafts -> id != null && (id in live || id in drafts) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+
+    fun stopSubagent(id: String) {
+        if (!runner.subagents.stop(id)) runner.cancel(id)
+    }
+
+    fun stopSubagents() {
+        chatId.value?.let(runner.subagents::stopAll)
+    }
+
+    fun stopSelf() {
+        chatId.value?.let(::stopSubagent)
+    }
+
+    fun respondToSubagent(subagent: SubagentUi, decision: ApprovalDecision) {
+        subagent.approval?.let { approvals.respond(subagent.id, it.id, decision) }
+    }
+
+    private fun replyCallIds(messages: List<ChatItem>): Map<String, Set<String>> =
+        messages.filterIsInstance<ChatItem.Reply>().associate { reply -> reply.id to reply.callIds() }.filterValues { it.isNotEmpty() }
 
     suspend fun diffOf(change: FileChange): List<DiffLine>? = history?.diff(change)
 
@@ -226,7 +252,7 @@ class ChatViewModel(
         val id = chatId.value ?: return null
         val log = history ?: return null
         val callIds = state.value.messages.dropWhile { it.id != messageId }.drop(1)
-            .filterIsInstance<ChatItem.Reply>().flatMap { callIdsOf(it) }.toSet()
+            .filterIsInstance<ChatItem.Reply>().flatMap { it.callIds() }.toSet()
         if (callIds.isEmpty()) return null
         return log.replyChanges(mapOf(AFTER_EDIT to callIds), log.observe(id).first())[AFTER_EDIT]
     }
@@ -369,7 +395,7 @@ class ChatViewModel(
     fun delete() {
         if (incognito) return
         val id = chatId.value ?: return
-        runner.cancel(id)
+        runner.abandon(id)
         appScope.launch { chats.trash(setOf(id)) }
     }
 
@@ -526,6 +552,7 @@ class ChatViewModel(
             look = chat?.let { ChatLook.of(it.iconKey, it.colorKey, it.shapeKey) } ?: ChatLook.Default,
             messages = items,
             contextTokens = ContextMeter.usedBy(branch.messages),
+            parentChatId = chat?.parentChatId,
             isStreaming = draft != null,
             focusItemId = focus?.let { ChatTimeline.itemFor(it, branch.messages, items) },
         )
@@ -537,6 +564,7 @@ class ChatViewModel(
 
     override fun onCleared() {
         speaker.stop()
+        if (viewOnly) return
         if (incognito) discardIncognito()
         else if (!draftPersistence && !draftHandedOff) discardPendingAttachments()
     }
@@ -551,6 +579,7 @@ class ChatViewModel(
         val unsent = pending.value.items
         appScope.launch {
             if (id != null) {
+                runner.subagents.stopAll(id)
                 runner.cancelAndWait(id)
                 chats.deleteForever(setOf(id))
             }

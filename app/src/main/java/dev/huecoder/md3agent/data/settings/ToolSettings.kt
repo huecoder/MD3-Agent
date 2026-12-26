@@ -17,6 +17,7 @@ data class ToolSettings(
     val mcpServers: List<McpServer> = emptyList(),
     val memory: MemorySettings = MemorySettings(),
     val phoneUse: PhoneUseSettings = PhoneUseSettings(),
+    val subagents: SubagentSettings = SubagentSettings(),
 ) {
     fun permission(toolName: String, default: ToolPermission): ToolPermission = permissions[toolName] ?: default
 
@@ -28,6 +29,15 @@ data class ToolSettings(
         return withPermissions.copy(phoneUse = withPermissions.phoneUse.withCurrentPanelDefaults())
     }
 }
+
+@Serializable
+enum class SubagentCalls { ON_REQUEST, PROACTIVE }
+
+@Serializable
+data class SubagentSettings(
+    val calls: SubagentCalls = SubagentCalls.ON_REQUEST,
+    val model: ModelSelection? = null,
+)
 
 @Serializable
 data class WeatherSettings(

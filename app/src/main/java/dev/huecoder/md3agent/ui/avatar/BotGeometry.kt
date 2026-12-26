@@ -34,13 +34,23 @@ data class Gaze(val yaw: Float, val pitch: Float) {
     }
 }
 
+data class EyeShape(val halfLength: Float, val radius: Float, val spread: Float, val lift: Float) {
+    fun enlarged(factor: Float): EyeShape {
+        val extra = factor - 1f
+        return EyeShape(halfLength * (1f + extra * LENGTH_SHARE), radius * factor, spread * (1f + extra * SPREAD_SHARE), lift - extra * LIFT_DROP)
+    }
+
+    companion object {
+        val Agent = EyeShape(halfLength = 0.41f, radius = 0.155f, spread = 0.36f, lift = 0.16f)
+        private const val LENGTH_SHARE = 0.6f
+        private const val SPREAD_SHARE = 0.75f
+        private const val LIFT_DROP = 0.2f
+    }
+}
+
 object BotGeometry {
     const val CENTER = 0.5f
     private const val SAMPLES_PER_CUBIC = 24
-    private const val EYE_HALF_LENGTH = 0.41f
-    private const val EYE_RADIUS = 0.155f
-    private const val EYE_SPREAD = 0.36f
-    private const val EYE_LIFT = 0.16f
     private const val CLOSED_EYE = 0.14f
     private const val MAX_WOBBLE = 0.1f
     private const val BLINK_STRETCH = 0.25f
@@ -66,11 +76,12 @@ object BotGeometry {
     }
 
     fun eyes(gaze: Gaze, blink: Float, wobble: Float, safeRadius: Float): Pair<Eye, Eye> {
+        val shape = EyeShape.Agent
         val yaw = gaze.yaw.coerceIn(-Gaze.MAX_YAW, Gaze.MAX_YAW)
-        val pitch = gaze.pitch.coerceIn(-Gaze.MAX_PITCH, Gaze.MAX_PITCH) + EYE_LIFT
-        val capsule = plainCapsule(blink, wobble, scale = 1f)
-        val left = flatten(place(capsule, yaw - EYE_SPREAD, pitch), safeRadius)
-        val right = flatten(place(capsule, yaw + EYE_SPREAD, pitch), safeRadius)
+        val pitch = gaze.pitch.coerceIn(-Gaze.MAX_PITCH, Gaze.MAX_PITCH) + shape.lift
+        val capsule = plainCapsule(shape, blink, wobble, scale = 1f)
+        val left = flatten(place(capsule, yaw - shape.spread, pitch), safeRadius)
+        val right = flatten(place(capsule, yaw + shape.spread, pitch), safeRadius)
         return left to right
     }
 
@@ -82,36 +93,37 @@ object BotGeometry {
         wobble: Float = 0f,
         glyph: EyeGlyph = EyeGlyph.Plain,
         scale: Float = 1f,
+        shape: EyeShape = EyeShape.Agent,
     ): Pair<Eye?, Eye?> {
         if (scale < MIN_SCALE) return null to null
         val yaw = gaze.yaw.coerceIn(-Gaze.MAX_YAW, Gaze.MAX_YAW)
-        val pitch = gaze.pitch.coerceIn(-Gaze.MAX_PITCH, Gaze.MAX_PITCH) + EYE_LIFT
-        val leftShapes = glyphShapes(glyph, mirrored = false, blink, wobble, scale)
-        val rightShapes = if (glyph == EyeGlyph.Plain) leftShapes else glyphShapes(glyph, mirrored = true, blink, wobble, scale)
+        val pitch = gaze.pitch.coerceIn(-Gaze.MAX_PITCH, Gaze.MAX_PITCH) + shape.lift
+        val leftShapes = glyphShapes(shape, glyph, mirrored = false, blink, wobble, scale)
+        val rightShapes = if (glyph == EyeGlyph.Plain) leftShapes else glyphShapes(shape, glyph, mirrored = true, blink, wobble, scale)
         fun turned(shapes: List<List<Vec3>>, spread: Float): Eye? {
-            val visible = shapes.mapNotNull { shape ->
-                clipToFront(place(shape, yaw + spread, pitch).map(orientation::rotate)).takeIf { it.size >= MIN_POLYGON }
+            val visible = shapes.mapNotNull { outline3d ->
+                clipToFront(place(outline3d, yaw + spread, pitch).map(orientation::rotate)).takeIf { it.size >= MIN_POLYGON }
             }
             return if (visible.isEmpty()) null else Eye(visible.map { outline(it, safeRadius) })
         }
-        return turned(leftShapes, -EYE_SPREAD) to turned(rightShapes, EYE_SPREAD)
+        return turned(leftShapes, -shape.spread) to turned(rightShapes, shape.spread)
     }
 
     fun gazeTowards(dx: Float, dy: Float): Gaze = Gaze(dx * Gaze.MAX_YAW, -dy * Gaze.MAX_PITCH)
 
     fun isInside(eye: Eye, safeRadius: Float) = eye.reach <= safeRadius + EPSILON
 
-    private fun glyphShapes(glyph: EyeGlyph, mirrored: Boolean, blink: Float, wobble: Float, scale: Float): List<List<Vec3>> =
+    private fun glyphShapes(shape: EyeShape, glyph: EyeGlyph, mirrored: Boolean, blink: Float, wobble: Float, scale: Float): List<List<Vec3>> =
         if (glyph == EyeGlyph.Plain) {
-            listOf(plainCapsule(blink, wobble, scale))
+            listOf(plainCapsule(shape, blink, wobble, scale))
         } else {
             glyph.strokes(mirrored).map { strokeCapsule(it, scale) }
         }
 
-    private fun plainCapsule(blink: Float, wobble: Float, scale: Float): List<Vec3> {
+    private fun plainCapsule(shape: EyeShape, blink: Float, wobble: Float, scale: Float): List<Vec3> {
         val closing = blink.coerceIn(0f, 1f)
-        val radius = EYE_RADIUS * (1f + MAX_WOBBLE * wobble.coerceIn(-1f, 1f)) * (1f + BLINK_STRETCH * closing)
-        val halfLength = EYE_HALF_LENGTH * (1f - (1f - CLOSED_EYE) * closing)
+        val radius = shape.radius * (1f + MAX_WOBBLE * wobble.coerceIn(-1f, 1f)) * (1f + BLINK_STRETCH * closing)
+        val halfLength = shape.halfLength * (1f - (1f - CLOSED_EYE) * closing)
         return sphericalCapsule(halfLength * scale, radius * scale)
     }
 

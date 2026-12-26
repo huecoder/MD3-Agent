@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Search
+import dev.huecoder.md3agent.feature.models.ModelPickerSheet
 import dev.huecoder.md3agent.ui.components.SearchOverlay
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.CustomSearch
@@ -67,6 +68,7 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
     val folds = rememberSectionFolds(*ToolCategory.entries.map { it.name }.toTypedArray())
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
+    var pickingModel by rememberSaveable { mutableStateOf(false) }
     val anchors = remember { SectionAnchors() }
     val scroll = rememberScrollState()
     val spyThreshold = with(LocalDensity.current) { SPY_OFFSET.toPx() }
@@ -103,6 +105,9 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
                     folds = folds,
                     sectionModifier = { category -> anchors.anchor(category) },
                 ) { category ->
+                    if (category == ToolCategory.SUBAGENTS) {
+                        CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { subagentCards(current.subagents, onPickModel = { pickingModel = true }) { tools = current.copy(subagents = it) } }
+                    }
                     if (category == ToolCategory.WEB) {
                         CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { searchServiceCards(current.search, folds) { tools = current.copy(search = it) } }
                         CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { fetchServiceCards(current.fetch) { tools = current.copy(fetch = it) } }
@@ -111,6 +116,17 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    val edited = tools
+    if (pickingModel && edited != null) {
+        ModelPickerSheet(
+            model = edited.subagents.model,
+            agentId = null,
+            onSelectModel = { tools = edited.copy(subagents = edited.subagents.copy(model = it)) },
+            onSelectAgent = null,
+            onDismiss = { pickingModel = false },
+        )
     }
 
     SearchOverlay(

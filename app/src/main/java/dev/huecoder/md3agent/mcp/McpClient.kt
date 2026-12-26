@@ -14,7 +14,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.OkHttpClient
 
-data class McpRemoteTool(val name: String, val title: String?, val description: String, val inputSchema: JsonObject)
+data class McpRemoteTool(val name: String, val title: String?, val description: String, val inputSchema: JsonObject, val readOnly: Boolean = false)
 
 sealed interface McpContent {
     data class Text(val text: String) : McpContent
@@ -103,6 +103,7 @@ class McpClient(server: McpServer, private val authorizer: McpAuthorizer?, clien
             title = raw.string("title") ?: (raw["annotations"] as? JsonObject)?.string("title"),
             description = raw.string("description").orEmpty(),
             inputSchema = raw["inputSchema"] as? JsonObject ?: EMPTY_SCHEMA,
+            readOnly = ((raw["annotations"] as? JsonObject)?.get("readOnlyHint") as? JsonPrimitive)?.booleanOrNull == true,
         )
     }
 

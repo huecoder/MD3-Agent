@@ -8,21 +8,25 @@ object ReplyRetry {
 
     const val MAX_ATTEMPTS = 10
     const val MAX_ATTEMPTS_MALFORMED = 3
+    const val MAX_ATTEMPTS_RATE_LIMIT = 6
     private const val FIRST_DELAY_MS = 2_000L
     private const val MAX_DELAY_MS = 60_000L
     private const val MAX_DOUBLINGS = 5
     private const val REQUEST_TIMEOUT = 408
     private const val TOO_EARLY = 425
+    private const val TOO_MANY_REQUESTS = 429
     private const val IN_STREAM_ERROR = 0
     private val SERVER_ERRORS = 500..599
     private val TRANSIENT_MARKERS = listOf("overloaded", "internal server error", "temporarily", "try again", "unavailable", "timeout", "timed out", "capacity")
     private val QUOTA_MARKERS = listOf("quota", "billing", "credit", "insufficient", "rate limit", "too many requests")
 
-    fun plan(failure: Throwable, attempt: Int): Plan? {
-        val limit = limitFor(failure)
+    fun plan(failure: Throwable, attempt: Int, waitOutRateLimit: Boolean = false): Plan? {
+        val limit = if (waitOutRateLimit && isRateLimit(failure)) MAX_ATTEMPTS_RATE_LIMIT else limitFor(failure)
         if (limit == 0 || attempt !in 1..limit) return null
         return Plan(delayMs(attempt), limit)
     }
+
+    fun isRateLimit(failure: Throwable): Boolean = failure is ProviderException.Http && failure.code == TOO_MANY_REQUESTS
 
     fun delayMs(attempt: Int): Long =
         (FIRST_DELAY_MS shl (attempt - 1).coerceIn(0, MAX_DOUBLINGS)).coerceAtMost(MAX_DELAY_MS)

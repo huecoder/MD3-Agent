@@ -32,7 +32,10 @@ import dev.huecoder.md3agent.tools.files.WriteFileTool
 import dev.huecoder.md3agent.tools.optionalArray
 import dev.huecoder.md3agent.tools.optionalInt
 import dev.huecoder.md3agent.tools.optionalString
+import dev.huecoder.md3agent.subagents.SubagentReport
 import dev.huecoder.md3agent.tools.ShowChartTool
+import dev.huecoder.md3agent.tools.agents.RunSubagentTool
+import dev.huecoder.md3agent.tools.agents.RunSwarmTool
 import dev.huecoder.md3agent.tools.ShowDiagramTool
 import dev.huecoder.md3agent.system.control.PhoneSay
 import dev.huecoder.md3agent.tools.phone.PhoneActionTool
@@ -213,6 +216,8 @@ private data class ToolLook(val icon: ImageVector, val title: UiText) {
                 )
                 ShowChartTool.NAME -> UiText.Resource(R.string.chat_tool_chart, listOf(args.optionalString("title").orEmpty()))
                 ShowDiagramTool.NAME -> UiText.Resource(R.string.chat_tool_diagram, listOf(args.optionalString("title").orEmpty()))
+                RunSubagentTool.NAME -> UiText.Resource(R.string.chat_tool_subagent, listOf(args.optionalString("title").orEmpty()))
+                RunSwarmTool.NAME -> UiText.Resource(R.string.chat_tool_swarm, listOf(args.optionalString("title").orEmpty()))
                 RunPythonTool.NAME -> UiText.Resource(if (running) R.string.chat_tool_running_python else R.string.chat_tool_python)
                 ListFilesTool.NAME -> UiText.Resource(R.string.chat_tool_list_files, listOf(fileName(args.optionalString("path"))))
                 ReadFileTool.NAME -> UiText.Resource(
@@ -236,9 +241,12 @@ private data class ToolLook(val icon: ImageVector, val title: UiText) {
         fun readableResult(call: ToolCallUi): String {
             val raw = call.result.orEmpty()
             val search = if (call.name == WebSearchTool.NAME) runCatching { json.decodeFromString(SearchResults.serializer(), raw) }.getOrNull() else null
+            if (call.name == RunSubagentTool.NAME || call.name == RunSwarmTool.NAME) return SubagentReport.readable(raw).shortened()
             val text = search?.results?.joinToString("\n") { "• ${it.title}\n  ${it.url}" } ?: raw
-            return if (text.length > MAX_RESULT_CHARS) text.take(MAX_RESULT_CHARS) + "…" else text
+            return text.shortened()
         }
+
+        private fun String.shortened(): String = if (length > MAX_RESULT_CHARS) take(MAX_RESULT_CHARS) + "…" else this
 
         private fun phoneStep(args: JsonObject): String = PhoneSay.clean(args.optionalString("say")) ?: listOfNotNull(
             args.optionalString("action")?.replace('_', ' '),

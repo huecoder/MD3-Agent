@@ -70,12 +70,13 @@ fun ModelPickerSheet(
     model: ModelSelection?,
     agentId: String?,
     onSelectModel: (ModelSelection) -> Unit,
-    onSelectAgent: (String) -> Unit,
+    onSelectAgent: ((String) -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val viewModel = appViewModel(key = "model-picker") { ModelPickerViewModel(model?.providerId, it.settings, it.modelCatalog) }
     val agents by viewModel.agents.collectAsStateWithLifecycle()
-    val showsAgents by viewModel.showsAgents.collectAsStateWithLifecycle()
+    val agentsAllowed by viewModel.showsAgents.collectAsStateWithLifecycle()
+    val showsAgents = agentsAllowed && onSelectAgent != null
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var tab by rememberSaveable { mutableStateOf(PickerTab.MODEL) }
     val modelListState = rememberLazyListState()
@@ -85,7 +86,7 @@ fun ModelPickerSheet(
             if (showsAgents) PickerTabs(tab, onSelect = { tab = it })
             when (if (showsAgents) tab else PickerTab.MODEL) {
                 PickerTab.MODEL -> ModelTab(viewModel, model, onSelectModel, onDismiss, modelListState)
-                PickerTab.AGENTS -> AgentList(agents, selectedId = agentId, onPick = { onSelectAgent(it.id) }, modifier = Modifier.weight(1f).bottomEdgeFade(color = MaterialTheme.colorScheme.surfaceContainerLow, underNavigationBar = false))
+                PickerTab.AGENTS -> AgentList(agents, selectedId = agentId, onPick = { onSelectAgent?.invoke(it.id) }, modifier = Modifier.weight(1f).bottomEdgeFade(color = MaterialTheme.colorScheme.surfaceContainerLow, underNavigationBar = false))
             }
         }
     }

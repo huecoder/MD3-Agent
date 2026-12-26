@@ -116,7 +116,7 @@ class HomeViewModel(
         chats.observeFolders(),
         filters,
         settings.settings,
-        runner.activity,
+        runner.chatActivity,
     ) { all, folders, filters, current, activity ->
         val shown = filters.filter.takeUnless { it is ChatFilter.Folder && folders.none { folder -> folder.id == it.id } } ?: ChatFilter.All
         val visible = all.filter { entry -> entry.chat.belongsTo(shown) }

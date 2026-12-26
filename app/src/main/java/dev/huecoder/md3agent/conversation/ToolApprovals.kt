@@ -14,12 +14,12 @@ class ToolApprovals {
 
     fun isAllowedForSession(chatId: String, toolName: String): Boolean = toolName in sessionAllowed[chatId].orEmpty()
 
-    suspend fun request(chatId: String, call: ToolCall): Boolean {
+    suspend fun request(chatId: String, call: ToolCall, sessionId: String = chatId): Boolean {
         val entry = Waiting(call, CompletableDeferred())
         waiting.update { it + (chatId to entry) }
         try {
             val decision = entry.decision.await()
-            if (decision == ApprovalDecision.ALLOW_FOR_SESSION) sessionAllowed.merge(chatId, setOf(call.name), Set<String>::plus)
+            if (decision == ApprovalDecision.ALLOW_FOR_SESSION) sessionAllowed.merge(sessionId, setOf(call.name), Set<String>::plus)
             return decision != ApprovalDecision.DENY
         } finally {
             waiting.update { current -> if (current[chatId] === entry) current - chatId else current }

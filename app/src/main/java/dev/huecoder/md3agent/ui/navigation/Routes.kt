@@ -10,6 +10,9 @@ data object HomeRoute
 data class ChatRoute(val chatId: String? = null, val focusMessageId: String? = null)
 
 @Serializable
+data class SubagentRoute(val chatId: String, val incognito: Boolean = false)
+
+@Serializable
 data class ProviderEditorRoute(val providerId: String? = null)
 
 @Serializable

@@ -34,6 +34,20 @@ data class UsageRow(
     val costUsd: Double?,
 )
 
+data class SubagentRow(
+    val id: String,
+    val title: String,
+    val agentId: String?,
+    val modelId: String?,
+    val colorKey: String?,
+    val callId: String?,
+    val createdAt: Long,
+    val lastStatus: MessageStatus?,
+    val endedOnCalls: Boolean,
+    val startedAt: Long?,
+    val finishedAt: Long?,
+)
+
 data class MessageNode(val id: String, val parentId: String?, val createdAt: Long)
 
 data class MessageHit(
@@ -54,6 +68,7 @@ interface ChatDao {
              WHERE m.chatId = c.id AND m.role IN ('USER', 'ASSISTANT') AND m.content != ''
              ORDER BY m.createdAt DESC LIMIT 1) AS lastMessage
         FROM chats c
+        WHERE c.parentChatId IS NULL
         ORDER BY c.updatedAt DESC
         """,
     )
@@ -99,11 +114,13 @@ interface ChatDao {
     @Query(
         """
         SELECT c.id FROM chats c
-        WHERE c.title GLOB :query
+        WHERE c.parentChatId IS NULL AND (
+            c.title GLOB :query
             OR EXISTS (
                 SELECT 1 FROM messages m
                 WHERE m.chatId = c.id AND m.role IN ('USER', 'ASSISTANT') AND m.content GLOB :query
             )
+        )
         """,
     )
     suspend fun search(query: String): List<String>
@@ -135,6 +152,31 @@ interface ChatDao {
     @Query("SELECT id FROM chats WHERE trashedAt IS NOT NULL AND trashedAt < :before")
     suspend fun trashedBefore(before: Long): List<String>
 
+    @Query("SELECT id FROM chats WHERE parentChatId = :chatId")
+    suspend fun children(chatId: String): List<String>
+
+    @Query("SELECT colorKey FROM chats WHERE parentChatId = :chatId AND colorKey IS NOT NULL ORDER BY createdAt ASC")
+    suspend fun subagentColors(chatId: String): List<String>
+
+    @Query("UPDATE chats SET parentCallId = :callId WHERE id = :id")
+    suspend fun setParentCall(id: String, callId: String?)
+
+    @Query(
+        """
+        SELECT c.id, c.title, c.agentId, c.modelId, c.colorKey, c.parentCallId AS callId, c.createdAt,
+            tail.status AS lastStatus,
+            tail.toolCallsJson IS NOT NULL AS endedOnCalls,
+            (SELECT MAX(m.createdAt) FROM messages m WHERE m.chatId = c.id AND m.role = 'USER') AS startedAt,
+            (SELECT MAX(m.finishedAt) FROM messages m WHERE m.chatId = c.id) AS finishedAt
+        FROM chats c LEFT JOIN messages tail ON tail.id = (
+            SELECT m.id FROM messages m WHERE m.chatId = c.id AND m.role = 'ASSISTANT' ORDER BY m.createdAt DESC LIMIT 1
+        )
+        WHERE c.parentChatId = :chatId
+        ORDER BY c.createdAt ASC, c.rowid ASC
+        """,
+    )
+    fun observeSubagents(chatId: String): Flow<List<SubagentRow>>
+
     @Query("SELECT id FROM chats WHERE trashedAt IS NOT NULL")
     suspend fun trashed(): List<String>
 
@@ -142,7 +184,7 @@ interface ChatDao {
         """
         SELECT m.id AS messageId, m.chatId, c.title AS chatTitle, m.role, m.createdAt, m.content
         FROM messages m JOIN chats c ON c.id = m.chatId
-        WHERE c.trashedAt IS NULL AND m.role IN ('USER', 'ASSISTANT') AND m.content GLOB :query
+        WHERE c.trashedAt IS NULL AND c.parentChatId IS NULL AND m.role IN ('USER', 'ASSISTANT') AND m.content GLOB :query
         ORDER BY m.createdAt DESC
         LIMIT :limit
         """,
@@ -251,7 +293,7 @@ abstract class MessageDao {
     @Query(
         """
         SELECT m.id AS messageId, m.chatId AS chatId, m.role, m.attachmentsJson, m.createdAt FROM messages m JOIN chats c ON c.id = m.chatId
-        WHERE m.attachmentsJson IS NOT NULL AND c.trashedAt IS NULL
+        WHERE m.attachmentsJson IS NOT NULL AND c.trashedAt IS NULL AND c.parentChatId IS NULL
         ORDER BY m.createdAt DESC
         """,
     )

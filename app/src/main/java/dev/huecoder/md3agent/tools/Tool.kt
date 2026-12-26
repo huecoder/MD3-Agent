@@ -1,9 +1,11 @@
 package dev.huecoder.md3agent.tools
 
 import dev.huecoder.md3agent.data.attachments.Attachment
+import dev.huecoder.md3agent.data.changes.ChangeSource
 import dev.huecoder.md3agent.data.settings.ToolPermission
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.llm.ToolSpec
+import dev.huecoder.md3agent.subagents.SubagentLauncher
 import dev.huecoder.md3agent.tools.system.BackgroundCommands
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -26,6 +28,10 @@ interface Tool {
 
     val timeoutMs: Long get() = DEFAULT_TOOL_TIMEOUT_MS
 
+    val runsAlongside: Boolean get() = false
+
+    fun spec(settings: ToolSettings): ToolSpec = spec
+
     fun promptNote(settings: ToolSettings): String? = null
 
     suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome
@@ -33,7 +39,13 @@ interface Tool {
     suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome = execute(arguments, settings)
 }
 
-data class ToolContext(val chatId: String, val commands: BackgroundCommands? = null, val callId: String? = null)
+data class ToolContext(
+    val chatId: String,
+    val commands: BackgroundCommands? = null,
+    val callId: String? = null,
+    val subagents: SubagentLauncher? = null,
+    val changeOwner: ChangeSource? = null,
+)
 
 interface ContextualTool : Tool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome =

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagents_title">Subagentes</string>
+    <string name="subagents_stop_all">Parar todos</string>
+    <string name="subagents_queued">Esperando a vez</string>
+    <string name="subagents_stopped">Parado</string>
+    <string name="subagents_working">Trabalhando</string>
+    <string name="approval_asked_by">Pedido de %1$s</string>
+    <string name="chat_tool_subagent">Subagente: %1$s</string>
+    <string name="chat_tool_swarm">Enxame: %1$s</string>
+    <string name="tools_run_subagent_title">Subagente</string>
+    <string name="tools_run_subagent_summary">Passa uma tarefa separada a um ajudante com chat próprio</string>
+    <string name="tools_run_swarm_title">Enxame</string>
+    <string name="tools_run_swarm_summary">Uma tarefa para uma lista inteira, um ajudante por item</string>
+    <string name="tools_check_subagents_title">Ver subagentes</string>
+    <string name="tools_check_subagents_summary">Mostra o estado e os últimos passos</string>
+    <string name="tools_stop_subagent_title">Parar um subagente</string>
+    <string name="tools_stop_subagent_summary">Para um ajudante que está trabalhando</string>
+    <string name="subagents_calls_title">Quando chamar</string>
+    <string name="subagents_calls_request">Quando eu pedir</string>
+    <string name="subagents_calls_auto">Decide sozinho</string>
+    <string name="subagents_model_title">Modelo dos subagentes</string>
+    <string name="subagents_model_chat">O mesmo do chat</string>
+    <string name="subagents_model_reset">Usar o modelo do chat</string>
+    <string name="skills_built_in">Integrada</string>
+    <plurals name="subagents_count">
+        <item quantity="one">%1$d subagente</item>
+        <item quantity="many">%1$d subagentes</item>
+        <item quantity="other">%1$d subagentes</item>
+    </plurals>
+</resources>

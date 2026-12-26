@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subagents_title">子智能体</string>
+    <string name="subagents_stop_all">全部停止</string>
+    <string name="subagents_queued">排队中</string>
+    <string name="subagents_stopped">已停止</string>
+    <string name="subagents_working">工作中</string>
+    <string name="approval_asked_by">来自：%1$s</string>
+    <string name="chat_tool_subagent">子智能体：%1$s</string>
+    <string name="chat_tool_swarm">集群：%1$s</string>
+    <string name="tools_run_subagent_title">子智能体</string>
+    <string name="tools_run_subagent_summary">把单独的任务交给有自己聊天的助手</string>
+    <string name="tools_run_swarm_title">集群</string>
+    <string name="tools_run_swarm_summary">对整个列表执行同一任务，每项一个助手</string>
+    <string name="tools_check_subagents_title">查看子智能体</string>
+    <string name="tools_check_subagents_summary">显示它们的状态和最近步骤</string>
+    <string name="tools_stop_subagent_title">停止子智能体</string>
+    <string name="tools_stop_subagent_summary">停止正在工作的助手</string>
+    <string name="subagents_calls_title">何时调用</string>
+    <string name="subagents_calls_request">我要求时</string>
+    <string name="subagents_calls_auto">自行决定</string>
+    <string name="subagents_model_title">子智能体模型</string>
+    <string name="subagents_model_chat">与聊天相同</string>
+    <string name="subagents_model_reset">使用聊天模型</string>
+    <string name="skills_built_in">内置</string>
+    <plurals name="subagents_count">
+        <item quantity="other">%1$d 个子智能体</item>
+    </plurals>
+</resources>

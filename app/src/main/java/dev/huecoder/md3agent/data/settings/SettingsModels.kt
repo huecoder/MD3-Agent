@@ -25,6 +25,7 @@ data class NetworkSettings(
     val proxyAddress: String = "",
 )
 
+@Serializable
 data class ModelSelection(val providerId: String, val modelId: String, val reasoningEffort: ReasoningEffort? = null)
 
 @Serializable

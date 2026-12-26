@@ -13,6 +13,7 @@ import dev.huecoder.md3agent.data.db.MessageStatus
 import dev.huecoder.md3agent.llm.TokenUsage
 import dev.huecoder.md3agent.llm.ToolCall
 import dev.huecoder.md3agent.net.NetworkFailureKind
+import dev.huecoder.md3agent.subagents.SubagentReport
 import dev.huecoder.md3agent.tools.ChartSpec
 import dev.huecoder.md3agent.tools.ReplyUi
 import dev.huecoder.md3agent.tools.ShowChartTool
@@ -46,6 +47,8 @@ sealed interface ChatItem {
     ) : ChatItem
 
     data class Compaction(override val id: String, val before: Int?, val after: Int?) : ChatItem
+
+    data class SubagentNotice(override val id: String, val title: String, val subagentIds: List<String>, val attachments: List<Attachment> = emptyList()) : ChatItem
 
     data object LoadEarlier : ChatItem {
         override val id = "load-earlier"
@@ -125,7 +128,12 @@ object ChatTimeline {
                 items += ChatItem.Compaction(row.id, row.promptTokens, row.completionTokens)
             } else {
                 flushReply(isLatest = false)
-                items += ChatItem.User(row.id, row.content, Attachment.decode(row.attachmentsJson), versions[row.id])
+                val reporters = SubagentReport.idsIn(row.contextNote)
+                items += if (reporters.isNotEmpty()) {
+                    ChatItem.SubagentNotice(row.id, row.content, reporters, Attachment.decode(row.attachmentsJson))
+                } else {
+                    ChatItem.User(row.id, row.content, Attachment.decode(row.attachmentsJson), versions[row.id])
+                }
             }
         }
         flushReply(isLatest = true)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -67,6 +68,21 @@ internal fun CompactChatHeader(
         HeaderDecorationLayer(state.decoration, Modifier.matchParentSize())
         CompactHeaderRow(title, state, topInset, onBack, actions)
     }
+}
+
+@Composable
+internal fun HeaderBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .headerFade(MaterialTheme.colorScheme.background)
+            .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
+            .height(COMPACT_HEADER_HEIGHT)
+            .padding(horizontal = SIDE_PADDING),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(SIDE_GAP),
+        content = content,
+    )
 }
 
 @Composable
@@ -244,7 +260,7 @@ internal fun Modifier.renameOnLongPress(rename: () -> Unit): Modifier = this
     .combinedClickable(onLongClickLabel = stringResource(R.string.home_rename), onLongClick = rename, onClick = {})
 
 @Composable
-private fun HeaderCircle(onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun HeaderCircle(onClick: () -> Unit, content: @Composable () -> Unit) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
@@ -272,7 +288,7 @@ private fun Modifier.headerFade(color: Color): Modifier = drawBehind {
 }
 
 private val COMPACT_HEADER_HEIGHT = 60.dp
-private val HEADER_BUTTON = 44.dp
+internal val HEADER_BUTTON = 44.dp
 private val AVATAR_SIZE = 40.dp
 private val SIDE_PADDING = 8.dp
 private val SIDE_GAP = 4.dp

@@ -37,6 +37,11 @@ class ModelCatalog(
     fun info(providerId: String?, modelId: String): ModelInfo =
         providerId?.let { catalogs.value[it]?.find(modelId) } ?: ModelInfo(modelId)
 
+    suspend fun known(providerId: String): List<ModelInfo> {
+        loadIfMissing(providerId)
+        return catalogs.value[providerId]?.models.orEmpty()
+    }
+
     suspend fun infoLoaded(providerId: String?, modelId: String): ModelInfo {
         providerId?.let { loadIfMissing(it) }
         return info(providerId, modelId)

@@ -49,7 +49,6 @@ import dev.huecoder.md3agent.data.settings.ShellMode
 import dev.huecoder.md3agent.data.settings.SecretCipher
 import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.llm.ChatCompletionClient
-import dev.huecoder.md3agent.llm.ToolCall
 import dev.huecoder.md3agent.mcp.McpToolbox
 import dev.huecoder.md3agent.mcp.auth.McpOAuth
 import dev.huecoder.md3agent.mcp.auth.McpSignIn
@@ -74,6 +73,13 @@ import dev.huecoder.md3agent.tools.ShowChartTool
 import dev.huecoder.md3agent.tools.ShowDiagramTool
 import dev.huecoder.md3agent.tools.ShowUiTool
 import dev.huecoder.md3agent.tools.UseSkillTool
+import dev.huecoder.md3agent.data.settings.AgentSettings
+import dev.huecoder.md3agent.skills.BuiltInSkills
+import dev.huecoder.md3agent.tools.agents.CheckSubagentsTool
+import dev.huecoder.md3agent.tools.agents.RunSubagentTool
+import dev.huecoder.md3agent.tools.agents.RunSwarmTool
+import dev.huecoder.md3agent.tools.agents.StopSubagentTool
+import dev.huecoder.md3agent.tools.phone.drivesPhone
 import dev.huecoder.md3agent.skills.SkillInstaller
 import dev.huecoder.md3agent.skills.SkillSearchClient
 import dev.huecoder.md3agent.skills.SkillStore
@@ -126,8 +132,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 class AppContainer(context: Context) {
@@ -157,13 +161,14 @@ class AppContainer(context: Context) {
     val reminders = ReminderRepository(database.reminderDao(), ReminderAlarms(appContext))
     val memories = MemoryStore(database.memoryDao(), EmbeddingClient(httpClients), settings.settings.map { it.tools.memory })
 
+    private val agentSettings = settings.settings.map { it.agents }.distinctUntilChanged().stateIn(applicationScope, SharingStarted.Eagerly, AgentSettings())
     private val networkWatch = NetworkWatch(appContext)
     val health = DeviceHealth(appContext, networkWatch, { visibility.isVisible.value }, { BackgroundWorkService.running })
     val keepAlive = WorkKeepAlive(appContext, networkWatch, health)
 
     val chatGptAuth = ChatGptAuthClient(httpClients)
     private val chatGptAuthorizer = ChatGptTokenAuthorizer(settings, chatGptAuth)
-    val skills = SkillStore(File(appContext.filesDir, SKILLS_DIR))
+    val skills = SkillStore(File(appContext.filesDir, SKILLS_DIR)) { BuiltInSkills.load(appContext.assets) }
     val skillInstaller = SkillInstaller(httpClients, skills)
     val skillSearch = SkillSearchClient(httpClients)
     val backup = BackupManager(appContext, database.chatDao(), database.messageDao(), database.folderDao(), database.memoryDao(), settings, attachments, skills)
@@ -228,6 +233,10 @@ class AppContainer(context: Context) {
             AskUserTool(prompts),
             UseSkillTool(skills),
             TodoWriteTool(),
+            RunSubagentTool { agentSettings.value },
+            RunSwarmTool(),
+            CheckSubagentsTool(),
+            StopSubagentTool(),
             MemorySaveTool(memories),
             MemoryUpdateTool(memories),
             MemoryDeleteTool(memories),
@@ -316,10 +325,7 @@ class AppContainer(context: Context) {
         applicationScope.launch(Dispatchers.IO) { incognitoDirectory.deleteRecursively() }
     }
 
-    private fun ToolCall.drivesPhone(): Boolean = name in PHONE_TOOLS || (name == RunPythonTool.NAME && runCatching { RunPythonTool.usesPhone(Json.parseToJsonElement(arguments).jsonObject) }.getOrDefault(false))
-
     private companion object {
-        val PHONE_TOOLS = setOf(PhoneScreenTool.NAME, PhoneScreenshotTool.NAME, PhoneActionTool.NAME, PhoneHandoffTool.NAME)
         const val FILE_STAGING_DIR = "file-staging"
         const val UPLOADS_DIR = "uploads"
         const val REVISIONS_DIR = "revisions"
