@@ -28,7 +28,7 @@ import java.io.IOException
 sealed interface DictationState {
     data object Idle : DictationState
 
-    data class Recording(val elapsedMs: Long, val levels: List<Float>, val liveText: String? = null) : DictationState
+    data class Recording(val liveText: String? = null) : DictationState
 
     data object Transcribing : DictationState
 
@@ -43,12 +43,18 @@ class DictationViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
     private val _state = MutableStateFlow<DictationState>(DictationState.Idle)
+    private val _levels = MutableStateFlow<List<Float>>(emptyList())
+    private val _elapsedMs = MutableStateFlow(0L)
     private val _transcripts = Channel<String>(Channel.BUFFERED)
     private var job: Job? = null
     private var localSession: LocalDictation? = null
     private var starting = false
 
     val state: StateFlow<DictationState> = _state.asStateFlow()
+
+    val levels: StateFlow<List<Float>> = _levels.asStateFlow()
+
+    val elapsedMs: StateFlow<Long> = _elapsedMs.asStateFlow()
 
     val transcripts: Flow<String> = _transcripts.receiveAsFlow()
 
@@ -108,6 +114,7 @@ class DictationViewModel(
     fun finish() {
         if (_state.value !is DictationState.Recording) return
         job?.cancel()
+        resetLiveLevels()
         localSession?.let { finishLocal(it) } ?: finishCloud()
     }
 
@@ -159,10 +166,12 @@ class DictationViewModel(
         localSession?.cancel()
         localSession = null
         recorder.cancel()
+        resetLiveLevels()
         _state.value = DictationState.Idle
     }
 
     fun fail(message: UiText) {
+        resetLiveLevels()
         _state.value = DictationState.Failed(message)
     }
 
@@ -172,14 +181,24 @@ class DictationViewModel(
 
     private suspend fun trackRecording(startedAt: Long, level: () -> Float, liveText: () -> String?) {
         val limit = recordingLimitMs()
+        val smoother = LevelSmoother()
+        val contrast = LevelContrast()
         var levels = emptyList<Float>()
         while (true) {
             val elapsed = clock() - startedAt
-            levels = (levels + level()).takeLast(WAVEFORM_BARS)
-            _state.value = DictationState.Recording(elapsed, levels, liveText())
+            val loudness = smoother.accept(contrast.accept(AudioLevel.perceptual(level())))
+            levels = (levels + loudness).takeLast(WAVEFORM_BARS)
+            _elapsedMs.value = elapsed
+            _levels.value = levels
+            _state.value = DictationState.Recording(liveText())
             if (elapsed >= limit) return finish()
             delay(LEVEL_POLL_MS)
         }
+    }
+
+    private fun resetLiveLevels() {
+        _levels.value = emptyList()
+        _elapsedMs.value = 0L
     }
 
     private suspend fun recordingLimitMs(): Long =
@@ -197,7 +216,7 @@ class DictationViewModel(
     }
 
     companion object {
-        const val WAVEFORM_BARS = 32
+        const val WAVEFORM_BARS = 512
         private const val LEVEL_POLL_MS = 80L
         private const val MAX_RECORDING_MS = 5 * 60 * 1_000L
         private const val DEEPSEEK_MAX_RECORDING_MS = 2 * 60 * 1_000L
