@@ -19,7 +19,7 @@ Vendor glyphs in `app/src/main/res/drawable/ic_vendor_*.xml` are monochrome trac
 
 # Screenshots
 
-- `docs/screenshots/assistant.png` shows a photograph by Cassidy James on Unsplash (CC0-1.0) behind the assistant sheet
+- `docs/screenshots/assistant.png` and `docs/screenshots/phone-use.png` show a photograph by Cassidy James on Unsplash (CC0-1.0) behind the assistant
 
 # Libraries
 
