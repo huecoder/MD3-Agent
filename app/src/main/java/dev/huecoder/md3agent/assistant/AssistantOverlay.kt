@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,7 +35,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.offset
 import androidx.core.content.ContextCompat
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
@@ -58,6 +62,7 @@ import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.assistant.glow.EdgeGlow
 import dev.huecoder.md3agent.data.settings.AssistantGlow
 import dev.huecoder.md3agent.data.settings.AssistantLayout
+import dev.huecoder.md3agent.data.settings.AssistantSettings
 import dev.huecoder.md3agent.data.settings.InvokeInput
 import dev.huecoder.md3agent.feature.chat.ChatInput
 import dev.huecoder.md3agent.feature.chat.QueueControls
@@ -89,11 +94,9 @@ fun AssistantOverlay(
     onCaptureScreen: suspend () -> ScreenCapture,
     onBackHandler: ((() -> Boolean)?) -> Unit,
 ) {
-    val context = LocalContext.current
-    val container = (context.applicationContext as App).container
+    val container = (LocalContext.current.applicationContext as App).container
     val configured by container.assistantSettings.collectAsStateWithLifecycle()
     val look = configured ?: return
-    val compact = look.layout == AssistantLayout.COMPACT
     val viewModel = appViewModel(key = "overlay-$activation") { app ->
         ChatViewModel(
             null, null, app.chats, app.conversations, app.attachments, app.approvals, app.prompts, app.settings, app.modelCatalog,
@@ -101,6 +104,23 @@ fun AssistantOverlay(
             draftPersistence = false,
         )
     }
+    AssistantOverlayContent(activation, look, viewModel, onDismiss, onOpenInApp, onPickAttachment, onCaptureScreen, onBackHandler)
+}
+
+@Composable
+internal fun AssistantOverlayContent(
+    activation: Int,
+    look: AssistantSettings,
+    viewModel: ChatViewModel,
+    onDismiss: () -> Unit,
+    onOpenInApp: (chatId: String?) -> Unit,
+    onPickAttachment: (AttachSource) -> Unit,
+    onCaptureScreen: suspend () -> ScreenCapture,
+    onBackHandler: ((() -> Boolean)?) -> Unit,
+) {
+    val context = LocalContext.current
+    val container = (context.applicationContext as App).container
+    val compact = look.layout == AssistantLayout.COMPACT
     val state by viewModel.state.collectAsStateWithLifecycle()
     val error by viewModel.errors.collectAsStateWithLifecycle()
     val speakingId by viewModel.speakingId.collectAsStateWithLifecycle()
@@ -204,11 +224,17 @@ fun AssistantOverlay(
         if (compact && sheet.target == SheetValue.Compact) scope.launch { sheet.settleAt(SheetValue.Half, expandSpec) }
     }
 
+    val peek = remember(state.messages, compact) { if (compact) Peek.of(state.messages) else null }
+    var peekHeight by remember { mutableIntStateOf(0) }
+    val collapsed by remember(sheet) { derivedStateOf { sheet.target == SheetValue.Compact || sheet.value == SheetValue.Compact } }
     val composerDp = with(density) { composerHeight.toDp() }
     val navigationDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
-    val compactHeight = if (compact) {
-        composerDp + CARD_VERTICAL_MARGIN + COMPACT_BOTTOM_MARGIN + navigationDp + if (look.showOrb) ORB_ZONE else BARE_ZONE
-    } else null
+    val zone = when {
+        peek != null -> (if (peekHeight > 0) with(density) { peekHeight.toDp() } else PEEK_FALLBACK_HEIGHT) + PEEK_GAP
+        look.showOrb -> ORB_ZONE
+        else -> BARE_ZONE
+    }
+    val compactHeight = if (compact) composerDp + CARD_VERTICAL_MARGIN + COMPACT_BOTTOM_MARGIN + navigationDp + zone else null
     CompositionLocalProvider(LocalLightbox provides lightbox) {
         Box(Modifier.fillMaxSize()) {
             AssistantSheet(
@@ -230,7 +256,7 @@ fun AssistantOverlay(
                     },
                     modifier = Modifier.collapsing(chrome),
                 )
-                Conversation {
+                Conversation(sheet, frozen = state.messages.isNotEmpty()) {
                     if (state.messages.isEmpty()) {
                         AssistantIntro(chrome, restsAtBottom = compact && look.showOrb, modifier = Modifier.fillMaxSize())
                     } else {
@@ -244,10 +270,27 @@ fun AssistantOverlay(
                             onToggleSpeech = viewModel::toggleSpeech,
                             onSend = viewModel::send,
                             onApproval = viewModel::respondToApproval,
-                            modifier = if (compact) Modifier.fillMaxSize().graphicsLayer { alpha = chrome() } else Modifier.fillMaxSize(),
+                            modifier = if (compact) {
+                                Modifier.fillMaxSize().graphicsLayer {
+                                    alpha = listFade(chrome())
+                                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                                }
+                            } else {
+                                Modifier.fillMaxSize()
+                            },
                             bottomPadding = 8.dp,
                             sendEntrance = sendEntrance,
                         )
+                        if (peek != null && collapsed) {
+                            Box(Modifier.matchParentSize().pointerInput(Unit) {})
+                            PeekCard(
+                                peek = peek,
+                                fade = { peekFade(chrome()) },
+                                active = sheet.target == SheetValue.Compact,
+                                onExpand = expandFromCompact,
+                                onHeight = { peekHeight = it },
+                            )
+                        }
                     }
                 }
                 val composerModifier = Modifier
@@ -317,9 +360,14 @@ fun AssistantOverlay(
 }
 
 @Composable
-private fun ColumnScope.Conversation(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxWidth().weight(1f), content = content)
+private fun ColumnScope.Conversation(sheet: AssistantSheetState, frozen: Boolean, content: @Composable BoxScope.() -> Unit) {
+    val slot = Modifier.fillMaxWidth().weight(1f)
+    Box(if (frozen) slot.frozenViewport(sheet) else slot, content = content)
 }
+
+private fun listFade(chrome: Float): Float = ((chrome - LIST_FADE_FROM) / (1f - LIST_FADE_FROM)).coerceIn(0f, 1f)
+
+private fun peekFade(chrome: Float): Float = ((PEEK_FADE_UNTIL - chrome) / PEEK_FADE_UNTIL).coerceIn(0f, 1f)
 
 @Composable
 private fun OverlayHeader(
@@ -341,7 +389,8 @@ private fun OverlayHeader(
 
 private fun Modifier.composerMargins(chrome: () -> Float): Modifier = layout { measurable, constraints ->
     val card = chrome()
-    val side = lerp(COMPACT_SIDE_MARGIN, CARD_SIDE_MARGIN, card).roundToPx()
+    val steppedCard = (card * MARGIN_STEPS).roundToInt() / MARGIN_STEPS.toFloat()
+    val side = lerp(COMPACT_SIDE_MARGIN, CARD_SIDE_MARGIN, steppedCard).roundToPx()
     val top = CARD_VERTICAL_MARGIN.roundToPx()
     val bottom = lerp(COMPACT_BOTTOM_MARGIN, CARD_VERTICAL_MARGIN, card).roundToPx()
     val placeable = measurable.measure(constraints.offset(horizontal = -2 * side, vertical = -(top + bottom)))
@@ -359,3 +408,6 @@ private val CARD_SIDE_MARGIN = 8.dp
 private val CARD_VERTICAL_MARGIN = 4.dp
 private val BARE_ZONE: Dp = 8.dp
 private const val KEYBOARD_HIDE_WAIT_MS = 200L
+private const val LIST_FADE_FROM = 0.55f
+private const val PEEK_FADE_UNTIL = 0.45f
+private const val MARGIN_STEPS = 3
