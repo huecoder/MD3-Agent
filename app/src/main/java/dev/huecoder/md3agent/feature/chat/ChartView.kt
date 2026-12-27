@@ -152,7 +152,7 @@ internal fun chartPalette(count: Int): List<Color> {
 
 internal fun distinctColors(seed: Color, count: Int): List<Color> {
     val base = seed.toHsl()
-    val saturation = base.saturation.coerceAtLeast(MIN_SATURATION)
+    val saturation = base.saturation.coerceIn(MIN_SATURATION, 1f)
     return List(count.coerceAtLeast(1)) { index ->
         if (index == 0) {
             seed

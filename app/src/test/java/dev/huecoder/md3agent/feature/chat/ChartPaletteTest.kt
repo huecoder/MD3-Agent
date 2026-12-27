@@ -21,6 +21,13 @@ class ChartPaletteTest {
     }
 
     @Test
+    fun `a fully saturated seed does not leave the colour range`() {
+        listOf(0xFFE8825B, 0xFFFFFFFA, 0xFF000005, 0xFFFFFFAA).forEach { seed ->
+            assertEquals(5, distinctColors(Color(seed), count = 5).size)
+        }
+    }
+
+    @Test
     fun `an empty request still yields one colour`() {
         assertEquals(listOf(seed), distinctColors(seed, count = 0))
     }
