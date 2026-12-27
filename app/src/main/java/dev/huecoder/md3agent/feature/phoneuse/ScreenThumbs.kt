@@ -33,10 +33,11 @@ fun rememberFrame(screen: OwnScreen): Bitmap? {
 }
 
 @Composable
-fun LastFrame(frame: Bitmap?, modifier: Modifier = Modifier) {
+fun LastFrame(frame: Bitmap?, modifier: Modifier = Modifier, isLive: Boolean = false, fillWidth: Boolean = true) {
     val image = remember(frame) { frame?.asImageBitmap() }
-    Box(modifier.fillMaxWidth().aspectRatio(if (frame == null) FALLBACK_RATIO else frame.width.toFloat() / frame.height).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-        if (image != null) Image(image, contentDescription = null, modifier = Modifier.matchParentSize().alpha(FINISHED_ALPHA))
+    val width = if (fillWidth) Modifier.fillMaxWidth() else Modifier
+    Box(modifier.then(width).aspectRatio(if (frame == null) FALLBACK_RATIO else frame.width.toFloat() / frame.height).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        if (image != null) Image(image, contentDescription = null, modifier = Modifier.matchParentSize().alpha(if (isLive) 1f else FINISHED_ALPHA)) else EmptyScreen(Modifier.matchParentSize())
     }
 }
 

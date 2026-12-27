@@ -27,6 +27,7 @@ class OwnScreens(private val context: Context, private val link: PhoneServerLink
     private val closing = ConcurrentHashMap<String, Job>()
     private val held = ConcurrentHashMap.newKeySet<String>()
     private val previews = MutableStateFlow<Map<String, Bitmap>>(emptyMap())
+    private val watchers = mutableMapOf<Any, Set<String>>()
     private val viewed = MutableStateFlow<Set<String>>(emptySet())
     val lastFrames: StateFlow<Map<String, Bitmap>> = previews.asStateFlow()
     val watched: StateFlow<Set<String>> = viewed.asStateFlow()
@@ -61,8 +62,9 @@ class OwnScreens(private val context: Context, private val link: PhoneServerLink
 
     fun isHeld(chatId: String): Boolean = chatId in held
 
-    fun watch(chatIds: Set<String>) {
-        viewed.value = chatIds
+    fun watch(watcher: Any, chatIds: Set<String>) = synchronized(watchers) {
+        if (chatIds.isEmpty()) watchers.remove(watcher) else watchers[watcher] = chatIds
+        viewed.value = watchers.values.flatten().toSet()
     }
 
     fun closeAfter(chatId: String, delayMs: Long) {

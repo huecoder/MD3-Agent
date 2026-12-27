@@ -58,4 +58,5 @@
     <string name="subagents_help">Ayudar</string>
     <string name="subagents_report">Informe</string>
     <string name="subagents_write">Escribir</string>
+    <string name="own_screen_stop">Parar</string>
 </resources>

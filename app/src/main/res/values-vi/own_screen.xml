@@ -58,4 +58,5 @@
     <string name="subagents_help">Giúp</string>
     <string name="subagents_report">Báo cáo</string>
     <string name="subagents_write">Nhắn</string>
+    <string name="own_screen_stop">Dừng</string>
 </resources>

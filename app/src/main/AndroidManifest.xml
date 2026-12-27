@@ -220,7 +220,7 @@
         </provider>
 
         <activity
-            android:name=".feature.phoneuse.OwnScreenActivity"
+            android:name=".feature.phoneuse.FloatingScreenActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
             android:excludeFromRecents="true"
             android:exported="false"

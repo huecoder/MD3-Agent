@@ -52,7 +52,7 @@ fun OwnScreenView(screen: OwnScreen, settings: PhoneUseSettings, modifier: Modif
         Modifier
     }
     Box(modifier.aspectRatio(screen.size.x.toFloat() / screen.size.y).onSizeChanged { scale = it.width.toFloat() / screen.size.x }.then(touch)) {
-        if (hasApp) Frame(frame) else EmptyScreen()
+        if (hasApp) Frame(frame) else EmptyScreen(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest))
         if (showCursor && hasApp) {
             val cursor by screen.session.cursor.collectAsStateWithLifecycle()
             CursorLayer(cursor.copy(x = cursor.x?.times(scale), y = cursor.y?.times(scale)), settings, NO_ACKNOWLEDGEMENTS)
@@ -61,9 +61,9 @@ fun OwnScreenView(screen: OwnScreen, settings: PhoneUseSettings, modifier: Modif
 }
 
 @Composable
-private fun EmptyScreen() {
+internal fun EmptyScreen(modifier: Modifier) {
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

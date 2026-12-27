@@ -47,6 +47,8 @@ import dev.huecoder.md3agent.feature.settings.ChatSettingsScreen
 import dev.huecoder.md3agent.feature.settings.ModelsScreen
 import dev.huecoder.md3agent.feature.settings.RemindersScreen
 import dev.huecoder.md3agent.feature.settings.DeviceAccessScreen
+import dev.huecoder.md3agent.feature.phoneuse.OwnScreenPage
+import dev.huecoder.md3agent.feature.phoneuse.OwnScreensPage
 import dev.huecoder.md3agent.feature.settings.PhoneUsePageScreen
 import dev.huecoder.md3agent.feature.settings.PhoneUseSettingsScreen
 import dev.huecoder.md3agent.feature.settings.SubagentSettingsScreen
@@ -180,7 +182,24 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 onOpenChat = { navController.navigate(ChatRoute(it)) },
                 onOpenFolder = { navController.navigate(it.toRoute()) },
                 onOpenSubagent = { id, incognito -> navController.navigate(SubagentRoute(id, incognito)) },
+                onOpenScreens = { family, selected, incognito ->
+                    navController.navigate(if (selected == null) OwnScreensRoute(family, incognito) else OwnScreenRoute(family, selected, incognito))
+                },
             )
+        }
+        screen<OwnScreensRoute>(backMotion) { entry ->
+            val route = entry.toRoute<OwnScreensRoute>()
+            OwnScreensPage(
+                chatId = route.chatId,
+                incognito = route.incognito,
+                onBack = navController::popBackStack,
+                onOpen = { navController.navigate(OwnScreenRoute(route.chatId, it, route.incognito)) },
+                onReport = { navController.navigate(SubagentRoute(it, route.incognito)) },
+            )
+        }
+        screen<OwnScreenRoute>(backMotion) { entry ->
+            val route = entry.toRoute<OwnScreenRoute>()
+            OwnScreenPage(route.familyId, route.chatId, route.incognito, onBack = navController::popBackStack)
         }
         screen<SubagentRoute>(backMotion) { entry ->
             val route = entry.toRoute<SubagentRoute>()
@@ -190,6 +209,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 onBack = navController::popBackStack,
                 onOpenChat = { navController.navigate(ChatRoute(it)) },
                 onOpenFolder = { navController.navigate(it.toRoute()) },
+                onOpenScreen = { family, id -> navController.navigate(OwnScreenRoute(family, id, route.incognito)) },
             )
         }
         screen<ProviderEditorRoute>(backMotion) { entry ->

@@ -58,4 +58,5 @@
     <string name="subagents_help">도와주기</string>
     <string name="subagents_report">보고서</string>
     <string name="subagents_write">메시지</string>
+    <string name="own_screen_stop">중지</string>
 </resources>

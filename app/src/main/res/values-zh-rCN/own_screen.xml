@@ -58,4 +58,5 @@
     <string name="subagents_help">协助</string>
     <string name="subagents_report">报告</string>
     <string name="subagents_write">发消息</string>
+    <string name="own_screen_stop">停止</string>
 </resources>

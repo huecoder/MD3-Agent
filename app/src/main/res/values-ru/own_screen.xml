@@ -58,4 +58,5 @@
     <string name="subagents_help">Помочь</string>
     <string name="subagents_report">Отчёт</string>
     <string name="subagents_write">Написать</string>
+    <string name="own_screen_stop">Стоп</string>
 </resources>

@@ -58,4 +58,5 @@
     <string name="subagents_help">Yardım et</string>
     <string name="subagents_report">Rapor</string>
     <string name="subagents_write">Yaz</string>
+    <string name="own_screen_stop">Durdur</string>
 </resources>

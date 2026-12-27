@@ -58,4 +58,5 @@
     <string name="subagents_help">Bantu</string>
     <string name="subagents_report">Laporan</string>
     <string name="subagents_write">Tulis</string>
+    <string name="own_screen_stop">Stop</string>
 </resources>

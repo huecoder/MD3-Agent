@@ -2,7 +2,6 @@ package dev.huecoder.md3agent.feature.chat
 
 import android.Manifest
 import dev.huecoder.md3agent.feature.phoneuse.OwnScreenPill
-import dev.huecoder.md3agent.feature.phoneuse.OwnScreenActivity
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -116,6 +115,7 @@ fun ChatScreen(
     onOpenChat: (String) -> Unit,
     onOpenFolder: (LibraryLocation) -> Unit,
     onOpenSubagent: (chatId: String, incognito: Boolean) -> Unit,
+    onOpenScreens: (familyId: String, selected: String?, incognito: Boolean) -> Unit,
     focusMessageId: String? = null,
 ) {
     var incognito by rememberSaveable { mutableStateOf(false) }
@@ -129,7 +129,7 @@ fun ChatScreen(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (chatId != null && state.parentChatId != null) {
-        SubagentScreen(chatId, incognito, onBack, onOpenChat, onOpenFolder)
+        SubagentScreen(chatId, incognito, onBack, onOpenChat, onOpenFolder, onOpenScreen = { family, id -> onOpenScreens(family, id, incognito) })
         return
     }
     val subagents by viewModel.subagents.collectAsStateWithLifecycle()
@@ -138,7 +138,7 @@ fun ChatScreen(
     val openScreens by phoneScreens.open.collectAsStateWithLifecycle()
     val lastFrames by phoneScreens.lastFrames.collectAsStateWithLifecycle()
     val mainScreen = if (state.chatId in openScreens) 1 else 0
-    val showScreen: (String?) -> Unit = { selected -> state.chatId?.let { screenContext.startActivity(OwnScreenActivity.intent(screenContext, it, state.incognito, selected)) } }
+    val showScreen: (String?) -> Unit = { selected -> state.chatId?.let { onOpenScreens(it, selected, state.incognito) } }
     var openedSubagents by rememberSaveable { mutableStateOf<String?>(null) }
     val error by viewModel.errors.collectAsStateWithLifecycle()
     val speechError by viewModel.speechError.collectAsStateWithLifecycle()
@@ -459,7 +459,7 @@ fun ChatScreen(
                             if (dockedSubagents.isEmpty()) {
                                 OwnScreenPill(
                                     count = mainScreen,
-                                    onClick = { showScreen(null) },
+                                    onClick = { showScreen(state.chatId) },
                                     modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = composerHeight + DOCK_GAP),
                                 )
                             }
