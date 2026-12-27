@@ -24,7 +24,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
 object PhoneRequestParser {
-    const val ACTIONS = "tap, long_press, double_tap, tap_at, type, scroll, scroll_to, swipe, drag, press, open_app, open_link, wait, wait_for"
+    const val ACTIONS = "tap, long_press, double_tap, tap_at, type, scroll, scroll_to, swipe, drag, press, open_app, open_link, show_user, wait, wait_for"
     val ACTION_NAMES: List<String> = ACTIONS.split(", ")
     const val MAX_STEPS = 10
     const val MAX_PATH_POINTS = 16
@@ -78,6 +78,7 @@ object PhoneRequestParser {
         "press" -> PhoneAction.Press(GlobalKey.of(arguments.optionalString("key")) ?: missing("key"))
         "open_app" -> PhoneAction.OpenApp(arguments.requireString("app"))
         "open_link" -> PhoneAction.OpenLink(arguments.requireString("url"))
+        "show_user" -> PhoneAction.ShowUser
         "wait" -> PhoneAction.Wait((arguments.optionalInt("ms") ?: DEFAULT_WAIT_MS).coerceIn(MIN_WAIT_MS, MAX_WAIT_MS).toLong())
         "wait_for" -> waitFor(arguments)
         else -> throw ToolArgumentException("Unknown action '$name', use one of $ACTIONS")

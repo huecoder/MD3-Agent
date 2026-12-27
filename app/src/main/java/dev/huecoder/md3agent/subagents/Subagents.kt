@@ -13,6 +13,8 @@ import dev.huecoder.md3agent.data.models.ModelCatalog
 import dev.huecoder.md3agent.data.settings.AppSettings
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.data.settings.SettingsRepository
+import dev.huecoder.md3agent.data.settings.SubagentContext
+import dev.huecoder.md3agent.data.settings.SubagentSettings
 import dev.huecoder.md3agent.llm.models.ModelOutput
 import dev.huecoder.md3agent.tools.ToolArgumentException
 import kotlinx.coroutines.CoroutineScope
@@ -56,9 +58,13 @@ class Subagents(
     private val catalog: ModelCatalog,
     private val scope: CoroutineScope,
     private val engine: SubagentEngine,
-    val pool: SubagentPool = SubagentPool(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    var lastPicture: suspend (String) -> Attachment? = { null }
+
+    @Volatile
+    private var limits = SubagentSettings()
+    val pool = SubagentPool({ limits.atOnce }, clock)
     private val opening = Mutex()
     private val runs = ConcurrentHashMap<String, Run>()
     private val inbox = SubagentInbox()
@@ -77,6 +83,8 @@ class Subagents(
 
         override suspend fun check(id: String?, steps: Int): String? = progress(parentId, id, steps, reply)
 
+        override suspend fun picture(id: String): Attachment? = if (chats.chat(id)?.parentChatId == parentId) lastPicture(id) else null
+
         override fun stop(id: String): Boolean = _live.value[id]?.parentId == parentId && stop(id, byAgent = true)
     }
 
@@ -89,6 +97,13 @@ class Subagents(
         run.worker?.cancel()
         engine.cancel(id)
         return true
+    }
+
+    suspend fun tell(id: String, text: String) {
+        if (runs.containsKey(id)) return engine.post(id, text)
+        val chat = chats.chat(id) ?: return
+        val parentId = chat.parentChatId ?: return
+        runDetached(parentId, chat.parentCallId, listOf(SubagentRequest(chat.title, text, resumeId = id)))
     }
 
     fun stopAll(parentId: String) = _live.value.filterValues { it.parentId == parentId }.keys.forEach { stop(it) }
@@ -172,21 +187,23 @@ class Subagents(
 
     private suspend fun plan(parentId: String, request: SubagentRequest): Plan {
         val current = settings.current()
+        limits = current.tools.subagents
         val parent = chats.chat(parentId) ?: throw IllegalStateException("The chat is gone")
         if (request.resumeId != null) {
             val earlier = chats.chat(request.resumeId)?.takeIf { it.parentChatId == parentId }
                 ?: throw ToolArgumentException("No subagent with id \"${request.resumeId}\" in this chat. Leave resume out to start a new one")
-            return Plan(request, earlier, SubagentRoster.resolve(earlier.agentId, current.agents), selection = null)
+            return Plan(request, earlier, SubagentRoster.resolve(earlier.agentId, current.agents, limits), selection = null)
         }
-        val profile = SubagentRoster.find(request.agent, current.agents)
-            ?: throw ToolArgumentException("No agent named \"${request.agent}\". Available: ${SubagentRoster.available(current.agents).joinToString { it.name }}")
-        return Plan(request, resumed = null, profile, selectionFor(request.model, parent, current))
+        val profile = SubagentRoster.find(request.agent, current.agents, limits)
+            ?: throw ToolArgumentException("No agent named \"${request.agent}\". Available: ${SubagentRoster.available(current.agents, current.tools).joinToString { it.name }}")
+        val task = if (limits.context == SubagentContext.CHAT) SharedConversation.attach(request.task, chats.history(parentId)) else request.task
+        return Plan(request, resumed = null, profile, selectionFor(request.model, profile.type?.model, parent, current), task)
     }
 
-    private suspend fun selectionFor(model: String?, parent: ChatEntity, current: AppSettings): ModelSelection {
+    private suspend fun selectionFor(model: String?, preferred: ModelSelection?, parent: ChatEntity, current: AppSettings): ModelSelection {
         val inherited = parent.selection ?: current.activeSelection
         if (model == null) {
-            val configured = current.tools.subagents.model?.takeIf { current.provider(it.providerId) != null }
+            val configured = listOfNotNull(preferred, current.tools.subagents.model).firstOrNull { current.provider(it.providerId) != null }
             return configured ?: inherited ?: throw IllegalStateException("No model selected")
         }
         val candidates = current.providers.flatMap { provider ->
@@ -202,9 +219,9 @@ class Subagents(
         val request = plan.request
         val chat = plan.resumed?.also { if (!runs.containsKey(it.id)) chats.setParentCall(it.id, callId) }
             ?: SubagentColors.next(plan.profile.agent, chats.subagentTints(parentId)).let { tint ->
-                chats.createSubagent(request.title, plan.selection!!, plan.profile.agent.id, tint, parentId, callId)
+                chats.createSubagent(request.title, plan.selection!!, plan.profile.agent.id, tint, parentId, callId, request.limits.encode())
             }
-        val run = Run(chat.id, request.title, request.task)
+        val run = Run(chat.id, request.title, plan.task)
         if (runs.putIfAbsent(chat.id, run) == null) {
             _live.update { it + (chat.id to LiveSubagent(parentId, callId, queued = true, background = background)) }
         } else {
@@ -226,7 +243,7 @@ class Subagents(
                         run.startedAt = clock()
                         _live.update { live -> live[run.id]?.let { live + (run.id to it.copy(queued = false)) } ?: live }
                         val reply = engine.begin(run.id, run.task).also { run.reply = it }
-                        timedOut = withTimeoutOrNull(TIME_LIMIT_MS) { reply.join() } == null
+                        timedOut = withTimeoutOrNull(limits.minutes * MS_PER_MINUTE) { reply.join() } == null
                         if (timedOut) engine.cancel(run.id)
                     }
                 }
@@ -252,7 +269,7 @@ class Subagents(
             last == null || last.status == MessageStatus.CANCELLED || last.status == MessageStatus.STREAMING -> SubagentStatus.STOPPED
             last.status == MessageStatus.ERROR -> SubagentStatus.FAILED
             last.toolCallsJson != null -> SubagentStatus.STOPPED
-            replies.size >= MAX_ROUNDS -> SubagentStatus.PARTIAL
+            replies.size >= limits.steps -> SubagentStatus.PARTIAL
             else -> SubagentStatus.DONE
         }
         return SubagentReport(
@@ -262,7 +279,7 @@ class Subagents(
             text = listOfNotNull(errorOf(last), textOf(replies, status)).joinToString("\n"),
             toolCalls = turn.count { it.role == MessageRole.TOOL },
             seconds = (clock() - (run.startedAt ?: clock())) / MS_PER_SECOND,
-            attachments = replies.flatMap { Attachment.decode(it.attachmentsJson) },
+            attachments = replies.flatMap { Attachment.decode(it.attachmentsJson) } + listOfNotNull(if (run.stopped) null else lastPicture(run.id)),
         )
     }
 
@@ -276,7 +293,7 @@ class Subagents(
         return "Error: ${ReplyErrors.decodeNetwork(stored)?.detail ?: stored}"
     }
 
-    private class Plan(val request: SubagentRequest, val resumed: ChatEntity?, val profile: SubagentProfile, val selection: ModelSelection?)
+    private class Plan(val request: SubagentRequest, val resumed: ChatEntity?, val profile: SubagentProfile, val selection: ModelSelection?, val task: String = request.task)
 
     private class Run(val id: String, val title: String, val task: String) {
         @Volatile
@@ -295,8 +312,7 @@ class Subagents(
     }
 
     companion object {
-        const val MAX_ROUNDS = 40
-        const val TIME_LIMIT_MS = 30 * 60 * 1_000L
+        private const val MS_PER_MINUTE = 60_000L
         private const val MS_PER_SECOND = 1_000L
         private const val NEWS_WAIT_MS = 60_000L
         private const val MAX_LISTED = 40

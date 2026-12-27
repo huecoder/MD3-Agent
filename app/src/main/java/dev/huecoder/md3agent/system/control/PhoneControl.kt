@@ -4,25 +4,39 @@ import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Context
-import android.graphics.Rect
+import android.os.Build
 import android.provider.Settings
+import android.view.Display
 import android.view.accessibility.AccessibilityEvent
-import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.assistant.AssistantPresence
+import dev.huecoder.md3agent.system.server.PhoneServerLink
 import dev.huecoder.md3agent.system.shell.Shell
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 class FrontScreen(val packageName: String?, val text: String)
 
-class PhoneControl(private val context: Context, private val assistant: AssistantPresence, shell: suspend () -> Shell?) : ScriptPhone {
+class PhoneControl(
+    private val context: Context,
+    private val assistant: AssistantPresence,
+    private val link: PhoneServerLink,
+    scope: CoroutineScope,
+    shell: suspend () -> Shell?,
+) {
     private val service = MutableStateFlow<AccessibilityService?>(null)
-    private val screenshots = PhoneScreenshots()
-    private val reader = ScreenReader(context, assistant)
+    private val fallback = FallbackInput(link, shell)
+    private val desks = ConcurrentHashMap<OwnScreen, PhoneDesk>()
+    private val sentToBackground = ConcurrentHashMap.newKeySet<String>()
     val session = PhoneUseSession()
-    private val executor = PhoneExecutor(context, session, assistant, reader, PhoneGestures(), InputInjector(shell))
+    val screens = OwnScreens(context, link, scope)
+    val main = PhoneDesk(context, session, assistant, ::mainHost)
+    private val reader = main.reader
 
     val connected: StateFlow<AccessibilityService?> = service.asStateFlow()
 
@@ -40,10 +54,64 @@ class PhoneControl(private val context: Context, private val assistant: Assistan
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == component }
     }
 
-    fun isReady(): Boolean = service.value != null
+    fun hasOverlay(): Boolean = service.value != null
+
+    fun isReady(): Boolean = hasOverlay() || link.isOn
+
+    suspend fun ownDesk(chatId: String): PhoneDesk {
+        val screen = screens.screen(chatId)
+        desks.keys.removeAll { it !in screens.open.value.values }
+        return desks.getOrPut(screen) { PhoneDesk(context, screen.session, assistant) { ServerHost(context, screen.connection, screen) } }
+    }
+
+    fun scripted(chatId: String, ownScreen: Boolean, isSubagent: Boolean): ScriptPhone =
+        if (ownScreen || isSentToBackground(chatId)) OwnScreenScript(chatId, SystemWindows.forSubagents.takeIf { isSubagent }) else main
+
+    fun isSentToBackground(chatId: String): Boolean = chatId in sentToBackground
+
+    fun forgetSentToBackground(keep: Set<String>) = sentToBackground.retainAll(keep)
+
+    suspend fun sendToBackground(chatId: String) {
+        val screen = screens.screen(chatId)
+        val moved = withContext(Dispatchers.IO) { screen.takeFromUser(context.packageName) }
+        sentToBackground += chatId
+        screen.session.noteUser("sent your work to the background screen${moved?.let { " together with $it" }.orEmpty()}, pass screen=background from now on")
+        session.openChatWhenDone(false)
+        session.end()
+    }
+
+    suspend fun showUser(chatId: String) {
+        val screen = screens.open.value[chatId] ?: return
+        if (withContext(Dispatchers.IO) { screen.giveToUser() }) screen.session.noteUser("moved your app from the background screen to their own screen")
+    }
+
+    private suspend fun mainHost(): PhoneHost? {
+        service.value?.let { return ServiceHost(it, fallback) }
+        return if (link.isOn) ServerHost(context, link.connect()) else null
+    }
+
+    private inner class OwnScreenScript(private val chatId: String, private val guard: ActionGuard?) : ScriptPhone {
+        private var caption: String? = null
+
+        override fun begin(chatId: String) = Unit
+
+        override fun say(caption: String) {
+            val session = screens.open.value[chatId]?.session
+            if (session != null) session.say(caption) else this.caption = caption
+        }
+
+        override suspend fun run(request: PhoneRequest): PhoneReport? = desk().run(request, guard)
+
+        override suspend fun read(say: String?, detailed: Boolean, find: ElementSelector?): ScreenReading? = desk().read(say, detailed, find)
+
+        private suspend fun desk(): PhoneDesk = ownDesk(chatId).also { desk ->
+            caption?.let(desk::say)
+            caption = null
+        }
+    }
 
     fun describeFrontScreen(maxChars: Int): FrontScreen? {
-        val active = service.value ?: return null
+        val active = service.value?.let { ServiceHost(it, fallback) } ?: return null
         val snapshot = reader.snapshot(active)
         if (snapshot.packageName == context.packageName) return null
         reader.markShown(snapshot, null)
@@ -59,6 +127,7 @@ class PhoneControl(private val context: Context, private val assistant: Assistan
 
     fun onUserEvent(event: AccessibilityEvent) {
         if (session.isAgentBusy || session.chatId.value == null || event.packageName?.toString() == context.packageName) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && event.displayId != Display.DEFAULT_DISPLAY) return
         UserEvents.describe(event)?.let(session::noteUser)
     }
 
@@ -66,52 +135,9 @@ class PhoneControl(private val context: Context, private val assistant: Assistan
 
     fun isLocked(): Boolean = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
-    suspend fun awaitCondition(condition: WaitCondition, timeoutMs: Long): WaitOutcome? {
-        val active = service.value ?: return null
-        return executor.awaitCondition(active, condition, timeoutMs)
-    }
-
-    override fun begin(chatId: String) = session.begin(chatId)
-
-    override fun say(caption: String) = session.say(caption)
-
-    override suspend fun read(say: String?, detailed: Boolean, find: ElementSelector?): ScreenReading? {
-        val active = service.value ?: return null
-        session.say(say ?: context.getString(R.string.phone_use_looking))
-        return executor.read(active, detailed, find)
-    }
-
-    suspend fun readPage(say: String?): String? {
-        val active = service.value ?: return null
-        session.say(say ?: context.getString(R.string.phone_use_looking))
-        return executor.page(active)
-    }
-
-    suspend fun screenshot(region: ScreenRegion, marks: Boolean, say: String? = null): ScreenshotResult {
-        val active = service.value ?: return ScreenshotResult.Failed(NOT_CONNECTED)
-        session.say(say ?: context.getString(R.string.phone_use_screenshot))
-        val numbered = if (marks) reader.snapshot(active).also { reader.markShown(it, session.chatId.value) }.elements else emptyList()
-        val area = when (region) {
-            ScreenRegion.Full -> null
-            is ScreenRegion.Area -> Rect(region.x, region.y, region.x + region.width, region.y + region.height)
-            is ScreenRegion.Element -> {
-                val element = reader.shown?.elements?.getOrNull(region.number - 1)
-                    ?: return ScreenshotResult.Failed("No element [${region.number}] on the last screen, read it again with phone_screen")
-                element.bounds.toRect().apply { inset(-ELEMENT_CROP_PADDING_PX, -ELEMENT_CROP_PADDING_PX) }
-            }
-        }
-        return session.withOverlayHidden { screenshots.capture(active, area, numbered) }
-    }
-
-    override suspend fun run(request: PhoneRequest): PhoneReport? {
-        val active = service.value ?: return null
-        return executor.run(active, request)
-    }
-
     companion object {
-        private const val ELEMENT_CROP_PADDING_PX = 16
         private const val NOTE_LABEL_CHARS = 40
-        const val NOT_CONNECTED = "Phone control is off. Ask the user to enable MD3 Agent in Settings > Accessibility."
+        const val NOT_CONNECTED = "Phone control is off. Ask the user to enable MD3 Agent in Settings > Accessibility, or to turn on Shizuku or root in the app settings, Phone use."
     }
 }
 

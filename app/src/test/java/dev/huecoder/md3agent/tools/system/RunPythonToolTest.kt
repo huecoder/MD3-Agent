@@ -30,7 +30,7 @@ class RunPythonToolTest {
 
         override suspend fun read(say: String?, detailed: Boolean, find: ElementSelector?): ScreenReading? = null
     }
-    private val tool = RunPythonTool(PythonRuntime(ContextWrapper(null)), File("/workspace"), phone)
+    private val tool = RunPythonTool(PythonRuntime(ContextWrapper(null)), File("/workspace"), { _, _, _ -> phone })
 
     @Test
     fun `scripts that import the phone module are recognised`() {

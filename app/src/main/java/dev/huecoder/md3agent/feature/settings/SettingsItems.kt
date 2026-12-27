@@ -43,6 +43,16 @@ val SETTINGS_ITEMS: List<SettingsItem> = listOf(
     SettingsItem(SettingsPage.VOICE, R.string.voice_settings_speak, R.string.voice_page_speech),
     SettingsItem(SettingsPage.VOICE, R.string.voice_settings_engine, R.string.voice_page_speech),
 
+    SettingsItem(SettingsPage.SUBAGENTS, R.string.subagents_calls_title, R.string.subagents_section_work),
+    SettingsItem(SettingsPage.SUBAGENTS, R.string.subagents_context_title, R.string.subagents_section_work),
+    SettingsItem(SettingsPage.SUBAGENTS, R.string.subagents_model_title, R.string.subagents_section_work),
+    SettingsItem(SettingsPage.SUBAGENTS, R.string.subagents_own_screens, R.string.subagents_section_work),
+    SettingsItem(SettingsPage.SUBAGENTS, R.string.subagents_at_once, R.string.subagents_section_limits),
+    SettingsItem(SettingsPage.SUBAGENTS, R.string.subagents_steps, R.string.subagents_section_limits),
+    SettingsItem(SettingsPage.SUBAGENTS, R.string.subagents_minutes, R.string.subagents_section_limits),
+    SettingsItem(SettingsPage.SUBAGENTS, R.string.subagents_type_add, R.string.subagents_section_types),
+
+    SettingsItem(SettingsPage.PHONE_USE, R.string.phone_power),
     SettingsItem(SettingsPage.PHONE_USE, R.string.phone_use_overlay),
     SettingsItem(SettingsPage.PHONE_USE, R.string.phone_use_start_glow),
     SettingsItem(SettingsPage.PHONE_USE, R.string.phone_use_help_sound),

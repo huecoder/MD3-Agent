@@ -34,6 +34,7 @@ data class ChatEntity(
     val leafId: String? = null,
     val parentChatId: String? = null,
     val parentCallId: String? = null,
+    val toolLimits: String? = null,
 )
 
 val ChatEntity.selection: ModelSelection?

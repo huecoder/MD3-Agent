@@ -7,12 +7,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-class SubagentPool(private val size: Int = DEFAULT_SIZE, private val clock: () -> Long = System::currentTimeMillis) {
+class SubagentPool(private val limit: () -> Int, private val clock: () -> Long = System::currentTimeMillis) {
     private val entrance = Mutex()
     private val lock = Any()
     private val changes = MutableStateFlow(0)
     private var active = 0
-    private var capacity = size
+    private var cut = 0
+    private val capacity: Int get() = (limit() - cut).coerceAtLeast(1)
     private var warm = false
     private var warmBy = 0L
     private var nextLaunchAt = 0L
@@ -34,8 +35,8 @@ class SubagentPool(private val size: Int = DEFAULT_SIZE, private val clock: () -
 
     fun rateLimited() = change {
         val now = clock()
-        if (now - capacityChangedAt >= SHRINK_GAP_MS || capacity == size) {
-            capacity = (minOf(capacity, active) - 1).coerceAtLeast(1)
+        if (now - capacityChangedAt >= SHRINK_GAP_MS || cut == 0) {
+            cut = (limit() - (minOf(capacity, active) - 1).coerceAtLeast(1)).coerceAtLeast(0)
             capacityChangedAt = now
         }
         nextLaunchAt = maxOf(nextLaunchAt, now + LIMITED_LAUNCH_GAP_MS)
@@ -51,8 +52,8 @@ class SubagentPool(private val size: Int = DEFAULT_SIZE, private val clock: () -
     }
 
     private fun tryEnter(now: Long): Long {
-        if (capacity < size && now - capacityChangedAt >= RECOVERY_MS) {
-            capacity++
+        if (cut > 0 && now - capacityChangedAt >= RECOVERY_MS) {
+            cut--
             capacityChangedAt = now
         }
         if (active >= capacity) return RECHECK_MS
@@ -73,7 +74,6 @@ class SubagentPool(private val size: Int = DEFAULT_SIZE, private val clock: () -
     }
 
     companion object {
-        const val DEFAULT_SIZE = 4
         const val WARM_UP_MS = 5_000L
         const val LAUNCH_GAP_MS = 700L
         const val LIMITED_LAUNCH_GAP_MS = 3_000L

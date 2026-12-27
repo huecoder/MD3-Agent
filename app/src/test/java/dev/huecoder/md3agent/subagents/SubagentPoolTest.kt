@@ -15,7 +15,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SubagentPoolTest {
-    private fun TestScope.pool(size: Int = 4) = SubagentPool(size) { currentTime }
+    private fun TestScope.pool(size: Int = 4) = SubagentPool({ size }) { currentTime }
 
     @Test
     fun `never runs more than its size at once and finishes everything`() = runTest {

@@ -51,6 +51,7 @@ class RunCommandTool(private val access: ShellAccess) : ContextualTool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
         val commands = context.commands ?: return ToolOutcome.error("Background commands are unavailable here")
         val command = arguments.requireString("command")
+        if (settings.phoneUse.hasBackground) ScreenCommands.refusal(command, context.isSubagent)?.let { return ToolOutcome.error(it) }
         val waitSeconds = (arguments.optionalInt("timeout_seconds") ?: DEFAULT_WAIT_S.toInt()).toLong().coerceIn(1, MAX_WAIT_S)
         val waitMs = if (arguments.optionalBoolean("background") == true) 0L else waitSeconds * MS_PER_SECOND
         return when (val outcome = commands.run(context.chatId, command, access.shell(settings.access.shell), waitMs)) {

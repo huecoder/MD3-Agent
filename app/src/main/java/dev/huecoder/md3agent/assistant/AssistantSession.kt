@@ -216,7 +216,7 @@ class AssistantSession(context: Context) :
         decor?.visibility = View.INVISIBLE
         try {
             delay(OVERLAY_HIDE_WAIT_MS)
-            return when (val shot = container.phoneControl.screenshot(ScreenRegion.Full, marks = false)) {
+            return when (val shot = container.phoneControl.main.screenshot(ScreenRegion.Full, marks = false)) {
                 is ScreenshotResult.Captured -> ScreenCapture.Image(shot.jpeg)
                 is ScreenshotResult.Failed -> ScreenCapture.Failed(shot.reason)
             }

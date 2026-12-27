@@ -75,6 +75,7 @@ sealed interface PhoneAction {
     data class Press(val key: GlobalKey) : PhoneAction
     data class OpenApp(val name: String) : PhoneAction
     data class OpenLink(val url: String) : PhoneAction
+    data object ShowUser : PhoneAction
     data class Wait(val millis: Long) : PhoneAction
     data class WaitFor(val condition: WaitCondition, val timeoutMs: Long) : PhoneAction
 }
@@ -151,6 +152,7 @@ fun PhoneAction.title(): String = when (this) {
     is PhoneAction.Press -> "press ${key.key}"
     is PhoneAction.OpenApp -> "open_app $name"
     is PhoneAction.OpenLink -> "open_link ${url.take(TITLE_TEXT_CHARS)}"
+    PhoneAction.ShowUser -> "show_user"
     is PhoneAction.Wait -> "wait $millis ms"
     is PhoneAction.WaitFor -> "wait_for ${condition::class.simpleName}"
 }

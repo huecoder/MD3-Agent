@@ -73,6 +73,12 @@ data class VoiceProviderEditorRoute(val providerId: String? = null, val speech: 
 data object PhoneUseRoute
 
 @Serializable
+data object SubagentSettingsRoute
+
+@Serializable
+data class SubagentTypeRoute(val typeId: String? = null)
+
+@Serializable
 data object DeviceAccessRoute
 
 @Serializable

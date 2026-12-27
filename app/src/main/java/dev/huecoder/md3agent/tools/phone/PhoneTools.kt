@@ -1,15 +1,26 @@
 package dev.huecoder.md3agent.tools.phone
 
+import android.content.Context
+import android.os.RemoteException
+import dev.huecoder.md3agent.R
+import dev.huecoder.md3agent.conversation.PromptAnswer
+import dev.huecoder.md3agent.conversation.QuestionOption
+import dev.huecoder.md3agent.conversation.UserPrompts
+import dev.huecoder.md3agent.conversation.UserQuestion
 import dev.huecoder.md3agent.data.attachments.AttachmentStore
+import dev.huecoder.md3agent.data.settings.PhoneUseSettings
 import dev.huecoder.md3agent.data.settings.ToolPermission
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.llm.ToolSpec
+import dev.huecoder.md3agent.system.control.ActionGuard
 import dev.huecoder.md3agent.system.control.Observe
 import dev.huecoder.md3agent.system.control.PhoneControl
+import dev.huecoder.md3agent.system.control.PhoneDesk
 import dev.huecoder.md3agent.system.control.PhoneSay
 import dev.huecoder.md3agent.system.control.ScreenRegion
 import dev.huecoder.md3agent.system.control.ScreenshotResult
-import dev.huecoder.md3agent.tools.Tool
+import dev.huecoder.md3agent.system.control.SystemWindows
+import dev.huecoder.md3agent.tools.ContextualTool
 import dev.huecoder.md3agent.tools.ToolContext
 import dev.huecoder.md3agent.tools.ToolArgumentException
 import dev.huecoder.md3agent.tools.ToolOutcome
@@ -19,14 +30,55 @@ import dev.huecoder.md3agent.tools.objectSchema
 import dev.huecoder.md3agent.tools.optionalBoolean
 import dev.huecoder.md3agent.tools.optionalInt
 import dev.huecoder.md3agent.tools.optionalString
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
-abstract class PhoneTool(protected val control: PhoneControl) : Tool {
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
+abstract class PhoneTool(protected val control: PhoneControl) : ContextualTool {
+    override fun spec(settings: ToolSettings): ToolSpec = spec.withScreenChoice(settings.phoneUse)
+
+    override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome = try {
+        execute(desk(arguments, settings, context), arguments, settings, context)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IllegalStateException) {
+        ToolOutcome.error("Phone control failed: ${e.message}")
+    } catch (e: RemoteException) {
+        ToolOutcome.error("The phone control service stopped, try once more")
+    }
+
+    protected abstract suspend fun execute(desk: PhoneDesk, arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome
+
+    private suspend fun desk(arguments: JsonObject, settings: ToolSettings, context: ToolContext): PhoneDesk {
+        val ownScreen = settings.phoneUse.picksOwnScreen(arguments)
+        if (ownScreen || control.isSentToBackground(context.chatId)) return control.ownDesk(context.chatId)
         control.session.begin(context.chatId)
         arguments.optionalBoolean(RETURN_TO_CHAT)?.let(control.session::openChatWhenDone)
-        return execute(arguments, settings)
+        return control.main
     }
+}
+
+internal fun ToolSpec.withScreenChoice(phoneUse: PhoneUseSettings, isRequired: Boolean = true): ToolSpec {
+    if (!phoneUse.hasBackground || phoneUse.backgroundOnly) return this
+    val choice = buildJsonObject {
+        put("type", "string")
+        put("description", SCREEN_CHOICE)
+        putJsonArray("enum") {
+            add(OWN_SCREEN)
+            add(USER_SCREEN)
+        }
+    }
+    val properties = JsonObject(parameters["properties"]?.jsonObject.orEmpty() + (SCREEN to choice))
+    val required = JsonArray(parameters["required"]?.jsonArray.orEmpty() + listOfNotNull(JsonPrimitive(SCREEN).takeIf { isRequired }))
+    return copy(parameters = JsonObject(parameters + mapOf("properties" to properties, "required" to required)))
 }
 
 class PhoneScreenTool(control: PhoneControl, private val attachments: AttachmentStore) : PhoneTool(control) {
@@ -44,7 +96,7 @@ class PhoneScreenTool(control: PhoneControl, private val attachments: Attachment
         },
     )
 
-    override fun promptNote(settings: ToolSettings) = listOf(
+    override fun promptNote(settings: ToolSettings) = listOfNotNull(
         "You can operate the phone. Work in a loop: look with $NAME, act with ${PhoneActionTool.NAME}, read what it returns, repeat until the goal is reached. " +
             "An action returns only what changed (new, changed and gone elements, '+N changed' when more changed than is listed), or the whole screen after open_app, home, back or any move to another screen: do not call $NAME again to check the result. " +
             "Call $NAME only when you see '+N changed', 'numbers moved' or need the elements you cannot see in the result. Pass observe=screenshot to get a picture with the result, it also arrives by itself when the app exposes almost no elements (games, maps, canvases), and with ${NAME} when the screen reads as empty or a browser page is not exposed yet: then act on the picture with tap_at, scroll or swipe, or read again in a moment.",
@@ -72,16 +124,18 @@ class PhoneScreenTool(control: PhoneControl, private val attachments: Attachment
         "If the context block says the user opened you over an app, that app is already on screen: act in it, and do not close it, go home or open it again unless the user asks.",
         "If an action fails or changes nothing, do not repeat it more than twice: pick another element, scroll, or look at the pixels with ${PhoneScreenshotTool.NAME} (games, canvases and custom views have no text list).",
         "Never enter passwords or payment details, and never confirm purchases or deletions, unless the user said so in this chat.",
+        CHOICE_NOTE.takeIf { settings.phoneUse.hasBackground && !settings.phoneUse.backgroundOnly },
+        OWN_SCREEN_NOTE.takeIf { settings.phoneUse.hasBackground },
     ).joinToString("\n")
 
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
+    override suspend fun execute(desk: PhoneDesk, arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
         if (arguments.optionalBoolean(WHOLE_PAGE) == true) {
-            return control.readPage(arguments.sayOrNull())?.let { ToolOutcome(it) } ?: ToolOutcome.error(PhoneControl.NOT_CONNECTED)
+            return desk.readPage(arguments.sayOrNull())?.let { ToolOutcome(it) } ?: ToolOutcome.error(PhoneControl.NOT_CONNECTED)
         }
         val find = PhoneRequestParser.selector(arguments, FIND)
-        val reading = control.read(arguments.sayOrNull(), arguments.optionalBoolean("detailed") ?: false, find)
+        val reading = desk.read(arguments.sayOrNull(), arguments.optionalBoolean("detailed") ?: false, find)
             ?: return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
-        return if (reading.snapshot.needsRetry && find == null) control.withPicture(reading.text, attachments) else ToolOutcome(reading.text)
+        return if (reading.snapshot.needsRetry && find == null && !reading.isBlank) desk.withPicture(reading.text, attachments) else ToolOutcome(reading.text)
     }
 
     companion object {
@@ -110,9 +164,9 @@ class PhoneScreenshotTool(control: PhoneControl, private val attachments: Attach
         },
     )
 
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
+    override suspend fun execute(desk: PhoneDesk, arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
         if (!control.isReady()) return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
-        val result = control.screenshot(region(arguments), arguments.optionalBoolean("marks") ?: false, arguments.sayOrNull())
+        val result = desk.screenshot(region(arguments), arguments.optionalBoolean("marks") ?: false, arguments.sayOrNull())
         val captured = when (result) {
             is ScreenshotResult.Failed -> return ToolOutcome.error(result.reason)
             is ScreenshotResult.Captured -> result
@@ -136,7 +190,7 @@ class PhoneScreenshotTool(control: PhoneControl, private val attachments: Attach
     }
 }
 
-class PhoneActionTool(control: PhoneControl, private val attachments: AttachmentStore) : PhoneTool(control) {
+class PhoneActionTool(control: PhoneControl, private val attachments: AttachmentStore, private val prompts: UserPrompts, private val texts: Context) : PhoneTool(control) {
     override val spec = ToolSpec(
         name = NAME,
         description = "Performs actions on the phone, then reports what changed on the screen: new, changed and gone elements, with '+N changed' when more changed than fits. " +
@@ -152,25 +206,51 @@ class PhoneActionTool(control: PhoneControl, private val attachments: Attachment
 
     override val timeoutMs = TIMEOUT_MS
 
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome {
+    override suspend fun execute(desk: PhoneDesk, arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
         if (!control.isReady()) return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
         val request = PhoneRequestParser.parse(arguments)
-        val report = control.run(request) ?: return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
+        val report = desk.run(request, guard(settings, context)) ?: return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
         val text = report.render()
         if (report.failed) return ToolOutcome.error(text)
         val wantsPicture = request.observe == Observe.SCREENSHOT || (report.sparseScreen && request.observe != Observe.NONE)
-        return if (wantsPicture) withScreenshot(text) else ToolOutcome(text)
+        return if (wantsPicture) desk.withPicture(text, attachments) else ToolOutcome(text)
     }
 
-    private suspend fun withScreenshot(text: String): ToolOutcome = control.withPicture(text, attachments)
+    private fun guard(settings: ToolSettings, context: ToolContext): ActionGuard? = when {
+        settings.phoneUse.backgroundOnly || context.isSubagent -> SystemWindows.forSubagents
+        settings.permission(NAME, defaultPermission) != ToolPermission.AUTO -> null
+        else -> {
+            val allowed = mutableSetOf<String>()
+            ActionGuard { packageName, step ->
+                val refusal = if (!SystemWindows.needsConsent(packageName) || packageName in allowed) null else ask(context.chatId, step)
+                if (refusal == null) allowed += packageName
+                refusal
+            }
+        }
+    }
+
+    private suspend fun ask(chatId: String, step: String): String? {
+        val allow = texts.getString(R.string.system_window_allow)
+        val question = UserQuestion(
+            question = texts.getString(R.string.system_window_question, step),
+            header = texts.getString(R.string.system_window_header),
+            options = listOf(QuestionOption(allow, null), QuestionOption(texts.getString(R.string.system_window_deny), null)),
+            multiSelect = false,
+            allowCustom = false,
+        )
+        val answer = withTimeoutOrNull(CONSENT_TIMEOUT_MS) { prompts.ask(chatId, question) }
+        return CONSENT_REFUSAL.takeUnless { answer is PromptAnswer.Chosen && allow in answer.chosen }
+    }
 
     companion object {
         const val NAME = "phone_action"
-        private const val TIMEOUT_MS = 120_000L
+        private const val CONSENT_TIMEOUT_MS = 90_000L
+        private const val CONSENT_REFUSAL = "Not done: this is a system window (permission, power saving or an install) and the user did not allow the press. Do not try it another way, tell them what the window asks for."
+        private const val TIMEOUT_MS = 240_000L
     }
 }
 
-private suspend fun PhoneControl.withPicture(text: String, attachments: AttachmentStore): ToolOutcome = when (val result = screenshot(ScreenRegion.Full, marks = true)) {
+private suspend fun PhoneDesk.withPicture(text: String, attachments: AttachmentStore): ToolOutcome = when (val result = screenshot(ScreenRegion.Full, marks = true)) {
     is ScreenshotResult.Failed -> ToolOutcome("$text\n\nNo screenshot: ${result.reason}")
     is ScreenshotResult.Captured -> {
         val file = attachments.importBytes("screenshot.jpg", result.jpeg, forModel = true)
@@ -189,5 +269,14 @@ private fun describeScreenshot(captured: ScreenshotResult.Captured): String {
 }
 
 private const val SHOT_PERCENT = 100
+
+private const val CHOICE_NOTE = "You decide where each phone task runs with the screen parameter: $SCREEN_CHOICE. " +
+    "Say once, in a few words, where you work, like \"doing it in the background\", and keep one task on one screen. " +
+    "When the user has to see the result of background work, finish with phone_action show_user, it puts your app in front of them."
+
+private const val OWN_SCREEN_NOTE = "The background screen starts empty and has only the back button, so begin with open_app or open_link. " +
+    "Apps open there as a separate copy that the user does not see. Some apps exist only once: one that the user or another agent has on screen will not open there. Never start apps with a shell command. " +
+    "Element numbers and coordinates belong to the screen you read them from. The user can watch and touch the background screen from this chat, so for a sign-in, a code or a CAPTCHA there call phone_handoff. " +
+    "The phone panel, the cursor and return_to_chat exist only on the user's screen. The background screen closes by itself after the work, do not close apps yourself."
 
 private fun JsonObject.sayOrNull(): String? = PhoneSay.clean(optionalString(SAY))

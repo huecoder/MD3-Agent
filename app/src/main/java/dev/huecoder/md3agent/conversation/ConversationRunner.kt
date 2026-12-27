@@ -85,6 +85,7 @@ import dev.huecoder.md3agent.subagents.SubagentPermissions
 import dev.huecoder.md3agent.subagents.SubagentPrompt
 import dev.huecoder.md3agent.subagents.SubagentRoster
 import dev.huecoder.md3agent.subagents.Subagents
+import dev.huecoder.md3agent.subagents.ToolLimits
 import dev.huecoder.md3agent.tools.agents.RunSwarmTool
 import dev.huecoder.md3agent.tools.phone.drivesPhone
 import kotlinx.coroutines.coroutineScope
@@ -364,9 +365,10 @@ class ConversationRunner(
         }
         tools.awaitReady()
         val caller = current.agents.forChat(chats.chat(parentId)?.agentId).tools(current.tools)
-        val profile = SubagentRoster.resolve(chat.agentId, current.agents)
-        val own = if (profile.role == null) profile.agent.tools(current.tools) else caller
-        return RunSetup(profile.agent, SubagentPermissions.settle(tools, caller, own, profile.readOnly), parentId, chat.parentCallId)
+        val profile = SubagentRoster.resolve(chat.agentId, current.agents, current.tools.subagents)
+        val own = if (profile.ownsTools) profile.agent.tools(current.tools) else caller
+        val filters = listOfNotNull(profile.filter) + ToolLimits.decode(chat.toolLimits).filters
+        return RunSetup(profile.agent, SubagentPermissions.settle(tools, caller, own, profile.readOnly, filters), parentId, chat.parentCallId)
     }
 
     private suspend fun generateReply(chatId: String, resuming: Boolean) {
@@ -381,7 +383,7 @@ class ConversationRunner(
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
             var failures = 0
             while (true) {
-                when (val outcome = streamRound(chatId, model, setup, failedRound, wrapUp = setup.isSubagent && rounds >= Subagents.MAX_ROUNDS - 1)) {
+                when (val outcome = streamRound(chatId, model, setup, failedRound, wrapUp = setup.isSubagent && rounds >= current.tools.subagents.steps - 1)) {
                     is RoundOutcome.Failed -> {
                         if (setup.isSubagent && ReplyRetry.isRateLimit(outcome.failure)) subagents.pool.rateLimited()
                         val plan = retryPlan(outcome.failure, ++failures, setup) ?: return
@@ -511,12 +513,13 @@ class ConversationRunner(
 
     private suspend fun runTool(chatId: String, call: ToolCall, setup: RunSetup): ToolOutcome {
         if (!unlockedRuns.containsKey(chatId) && !gate.admit(call.name)) return ToolOutcome.error(LOCKED_REFUSAL)
-        if (call.drivesPhone() && !phoneTurn.claim(chatId)) return ToolOutcome.error(PhoneTurn.REFUSAL)
+        if (call.drivesPhone(setup.tools.phoneUse) && !phoneTurn.claim(chatId)) return ToolOutcome.error(PhoneTurn.REFUSAL)
         val context = ToolContext(
             chatId = chatId,
             commands = background,
             callId = call.id.takeUnless { incognito },
             subagents = subagents.launcher(chatId, call.id, jobs[chatId]).takeUnless { setup.isSubagent },
+            isSubagent = setup.isSubagent,
             changeOwner = setup.parentId?.let { parentId -> setup.callId?.let { ChangeSource(parentId, it) } },
         )
         return tools.run(call, setup.tools, context)

@@ -219,6 +219,22 @@
                 android:resource="@xml/shared_files" />
         </provider>
 
+        <activity
+            android:name=".feature.phoneuse.OwnScreenActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:taskAffinity="${applicationId}.ownscreen" />
+
+        <provider
+            android:name=".system.server.PhoneServerProvider"
+            android:authorities="${applicationId}.phoneserver"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

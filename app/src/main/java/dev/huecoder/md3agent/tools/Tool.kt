@@ -45,6 +45,7 @@ data class ToolContext(
     val callId: String? = null,
     val subagents: SubagentLauncher? = null,
     val changeOwner: ChangeSource? = null,
+    val isSubagent: Boolean = false,
 )
 
 interface ContextualTool : Tool {

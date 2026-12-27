@@ -60,6 +60,7 @@ import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.AgentPlacement
 import dev.huecoder.md3agent.data.settings.CursorShape
+import dev.huecoder.md3agent.data.settings.PhonePower
 import dev.huecoder.md3agent.data.settings.PhoneUseSettings
 import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.data.settings.TapSound
@@ -78,6 +79,8 @@ import dev.huecoder.md3agent.ui.components.boldColors
 import dev.huecoder.md3agent.ui.components.groupedListColors
 import dev.huecoder.md3agent.ui.components.parentViewModel
 import dev.huecoder.md3agent.ui.haptics.rememberHaptics
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -89,7 +92,9 @@ private enum class PhoneUsePage(@StringRes val title: Int, val icon: ImageVector
 
 private const val PHONE_USE_VM_KEY = "phone-use-settings"
 
-internal class PhoneUseViewModel(private val settings: SettingsRepository) : ViewModel() {
+internal class PhoneUseViewModel(private val settings: SettingsRepository, private val probe: PowerProbe) : ViewModel() {
+    private val powerCheck = MutableStateFlow<PowerCheck?>(null)
+    val power = powerCheck.asStateFlow()
     private val draft = FormDraft<PhoneUseSettings>(viewModelScope)
     val value = draft.value
     val isDirty = draft.isDirty
@@ -99,6 +104,15 @@ internal class PhoneUseViewModel(private val settings: SettingsRepository) : Vie
     }
 
     fun edit(change: (PhoneUseSettings) -> PhoneUseSettings) = draft.edit(change)
+
+    fun choosePower(power: PhonePower) {
+        edit { it.copy(power = power) }
+        powerCheck.value = PowerCheck.Running.takeIf { power != PhonePower.OFF }
+        viewModelScope.launch {
+            val outcome = probe.check(power)
+            if (draft.current?.power == power) powerCheck.value = outcome
+        }
+    }
 
     fun save(onDone: () -> Unit) {
         val current = draft.current ?: return
@@ -112,15 +126,18 @@ internal class PhoneUseViewModel(private val settings: SettingsRepository) : Vie
 
 @Composable
 fun PhoneUseSettingsScreen(onBack: () -> Unit, onOpenPage: (String) -> Unit) {
-    val viewModel = appViewModel(key = PHONE_USE_VM_KEY) { PhoneUseViewModel(it.settings) }
+    val viewModel = appViewModel(key = PHONE_USE_VM_KEY) { PhoneUseViewModel(it.settings, PowerProbe(it.phoneServer, it.shellAccess.shizuku)) }
     val value by viewModel.value.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
+    val power by viewModel.power.collectAsStateWithLifecycle()
     val save = value?.let { SaveAction(isDirty, canSave = true) { viewModel.save(onBack) } }
 
     SettingsScaffold(stringResource(R.string.settings_phone_use), onBack, save = save?.takeIf { it.isDirty }) { padding ->
         val current = value ?: return@SettingsScaffold
         Column(Modifier.settingsPage(padding)) {
-            CardGroup(Modifier.padding(top = 8.dp)) {
+            PhonePowerCards(current, power, viewModel::choosePower, Modifier.padding(top = 8.dp))
+
+            CardGroup(Modifier.padding(top = 24.dp)) {
                 card { shape ->
                     SwitchCard(
                         icon = MaterialSymbols.Rounded.Layers,
@@ -224,7 +241,7 @@ private fun pageSummary(page: PhoneUsePage, settings: PhoneUseSettings): String 
 @Composable
 fun PhoneUsePageScreen(page: String, owner: ViewModelStoreOwner, onBack: () -> Unit, onDone: () -> Unit) {
     val phonePage = remember(page) { PhoneUsePage.valueOf(page) }
-    val viewModel = parentViewModel(owner, PHONE_USE_VM_KEY) { PhoneUseViewModel(it.settings) }
+    val viewModel = parentViewModel(owner, PHONE_USE_VM_KEY) { PhoneUseViewModel(it.settings, PowerProbe(it.phoneServer, it.shellAccess.shizuku)) }
     val value by viewModel.value.collectAsStateWithLifecycle()
     val isDirty by viewModel.isDirty.collectAsStateWithLifecycle()
     val save = value?.let { SaveAction(isDirty, canSave = true) { viewModel.save(onDone) } }

@@ -1,6 +1,10 @@
 package dev.huecoder.md3agent.subagents
 
-enum class SubagentRole(val key: String, val title: String, val summary: String, val readOnly: Boolean, val instructions: String) {
+import dev.huecoder.md3agent.data.settings.ToolFilter
+import dev.huecoder.md3agent.data.settings.ToolListMode
+import dev.huecoder.md3agent.tools.TodoWriteTool
+
+enum class SubagentRole(val key: String, val title: String, val summary: String, val readOnly: Boolean, val instructions: String, val filter: ToolFilter? = null) {
     GENERAL(
         key = "general",
         title = "Subagent",
@@ -26,6 +30,18 @@ enum class SubagentRole(val key: String, val title: String, val summary: String,
         instructions = "You are a reviewer with fresh eyes. You only read, you never change anything. Look for what is wrong, missing or unproven in the work you were given, " +
             "and check it against the source yourself instead of trusting its wording. Report each problem with the exact place, why it matters and how to fix it, " +
             "the most serious first. Leave out matters of taste. If the work holds up, say so plainly and name what you checked.",
+    ),
+    OPERATOR(
+        key = "operator",
+        title = "Phone operator",
+        summary = "works in one app of the phone on a screen of its own, in the background, for work done by tapping through an app",
+        readOnly = false,
+        instructions = "You operate one app on your own screen of the phone. Open the app your task names with open_app or a link with open_link, read the screen, act, and check what changed. " +
+            "Stay in that app: other helpers use other apps on their own screens. " +
+            "Do only what the task asks. If it only asks to look, change nothing: no switches, no checkboxes, no saving. " +
+            "After you type or press keys, read the field and compare it with what you meant before you go on. " +
+            "If the app asks for a sign-in, a code or a payment, call phone_handoff.",
+        filter = ToolFilter(ToolListMode.ONLY, setOf("phone_*", TodoWriteTool.NAME)),
     ),
     ;
 

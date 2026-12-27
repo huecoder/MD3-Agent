@@ -1,18 +1,12 @@
 package dev.huecoder.md3agent.system.control
 
-import android.accessibilityservice.AccessibilityService
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.os.Build
-import android.view.Display
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.ByteArrayOutputStream
-import kotlin.coroutines.resume
 
 sealed interface ScreenRegion {
     data object Full : ScreenRegion
@@ -26,12 +20,10 @@ sealed interface ScreenshotResult {
 }
 
 internal class PhoneScreenshots {
-    suspend fun capture(service: AccessibilityService, region: Rect?, marks: List<ScreenElement>): ScreenshotResult {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return ScreenshotResult.Failed(NEEDS_ANDROID_11)
-        val grabbed = when (val grab = grab(service)) {
+    suspend fun capture(host: PhoneHost, region: Rect?, marks: List<ScreenElement>): ScreenshotResult {
+        val grabbed = when (val grab = host.grab()) {
             is Grab.Image -> grab.bitmap
-            is Grab.Error -> return ScreenshotResult.Failed(failureText(grab.code))
-            Grab.Empty -> return ScreenshotResult.Failed(EMPTY_SCREENSHOT)
+            is Grab.Error -> return ScreenshotResult.Failed(grab.reason)
         }
         try {
             val bounds = Rect(0, 0, grabbed.width, grabbed.height).also { whole -> region?.let { if (!whole.intersect(it)) whole.setEmpty() } }
@@ -51,44 +43,6 @@ internal class PhoneScreenshots {
         } finally {
             grabbed.recycle()
         }
-    }
-
-    private suspend fun grab(service: AccessibilityService, attempt: Int = 0): Grab {
-        val grab = suspendCancellableCoroutine { continuation ->
-            service.takeScreenshot(
-                Display.DEFAULT_DISPLAY,
-                service.mainExecutor,
-                object : AccessibilityService.TakeScreenshotCallback {
-                    override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
-                        val hardware = Bitmap.wrapHardwareBuffer(screenshot.hardwareBuffer, screenshot.colorSpace)
-                        val software = hardware?.copy(Bitmap.Config.ARGB_8888, false)
-                        hardware?.recycle()
-                        screenshot.hardwareBuffer.close()
-                        when {
-                            !continuation.isActive -> software?.recycle()
-                            software == null -> continuation.resume(Grab.Empty)
-                            else -> continuation.resume(Grab.Image(software))
-                        }
-                    }
-
-                    override fun onFailure(errorCode: Int) {
-                        if (continuation.isActive) continuation.resume(Grab.Error(errorCode))
-                    }
-                },
-            )
-        }
-        val tooSoon = grab is Grab.Error && grab.code == AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT
-        if (!tooSoon || attempt >= MAX_RETRIES) return grab
-        delay(RETRY_DELAY_MS)
-        return grab(service, attempt + 1)
-    }
-
-    private fun failureText(code: Int): String = when (code) {
-        AccessibilityService.ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS -> "Phone control is not allowed to take screenshots"
-        AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT -> "Screenshots are limited to about one per second, try again"
-        AccessibilityService.ERROR_TAKE_SCREENSHOT_INVALID_DISPLAY -> "The display is not available for screenshots"
-        ERROR_SECURE_WINDOW -> "The app on screen blocks screenshots (secure window), rely on phone_screen text instead"
-        else -> "The system could not take a screenshot (code $code)"
     }
 
     private fun drawMarks(canvas: Canvas, width: Int, height: Int, elements: List<ScreenElement>, region: Rect, scale: Float) {
@@ -122,22 +76,11 @@ internal class PhoneScreenshots {
         }
     }
 
-    private sealed interface Grab {
-        class Image(val bitmap: Bitmap) : Grab
-        data class Error(val code: Int) : Grab
-        data object Empty : Grab
-    }
-
     private companion object {
-        const val NEEDS_ANDROID_11 = "Screenshots need Android 11 or newer, use phone_screen text instead"
-        const val EMPTY_SCREENSHOT = "The system returned an empty screenshot"
         const val AREA_OUTSIDE_SCREEN = "The requested area is outside the screen or too small"
-        const val ERROR_SECURE_WINDOW = 6
         const val MAX_SIDE_PX = 1600
         const val MIN_SIDE_PX = 8
         const val JPEG_QUALITY = 88
-        const val MAX_RETRIES = 2
-        const val RETRY_DELAY_MS = 1_100L
         const val BOX_STROKE_PX = 3f
         const val TAG_TEXT_PX = 26f
         const val TAG_PADDING_PX = 6f

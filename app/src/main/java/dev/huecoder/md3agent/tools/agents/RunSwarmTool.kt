@@ -3,7 +3,6 @@ package dev.huecoder.md3agent.tools.agents
 import dev.huecoder.md3agent.data.settings.ToolPermission
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.llm.ToolSpec
-import dev.huecoder.md3agent.subagents.SubagentPool
 import dev.huecoder.md3agent.subagents.SubagentRequest
 import dev.huecoder.md3agent.tools.ContextualTool
 import dev.huecoder.md3agent.tools.ToolArgumentException
@@ -19,10 +18,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-class RunSwarmTool : ContextualTool {
-    override val spec = ToolSpec(
+class RunSwarmTool(private val toolNames: () -> List<String> = { emptyList() }) : ContextualTool {
+    override val spec: ToolSpec get() = spec(ToolSettings())
+
+    override fun spec(settings: ToolSettings) = ToolSpec(
         name = NAME,
-        description = "Runs the same task over a list: one subagent per item, up to $MAX_ITEMS items, ${SubagentPool.DEFAULT_SIZE} at a time, the rest wait in a queue. " +
+        description = "Runs the same task over a list: one subagent per item, up to $MAX_ITEMS items, ${settings.subagents.atOnce} at a time, the rest wait in a queue. " +
             "It works in the background: the call returns at once, and all reports come together in one message when the last one is done. The user confirms the start. Call it only when the user asks for a swarm or for the same work over many things, and load the swarm skill first. " +
             "For a few different tasks make several ${RunSubagentTool.NAME} calls instead.\n" + RunSubagentTool.BRIEF_RULES,
         parameters = objectSchema(required = listOf("title", "task", "items")) {
@@ -31,6 +32,7 @@ class RunSwarmTool : ContextualTool {
             stringArrayProperty("items", "The list, one short entry per subagent, from $MIN_ITEMS to $MAX_ITEMS, without repeats")
             stringProperty("agent", "Agent to use for every item: general, researcher, reviewer or one of the user's agents. Default researcher")
             stringProperty("model", "Only when the user asks for a certain model: its name or id")
+            toolLimitProperties()
         },
     )
 
@@ -50,7 +52,8 @@ class RunSwarmTool : ContextualTool {
         }
         val agent = arguments.optionalString("agent") ?: DEFAULT_AGENT
         val model = arguments.optionalString("model")
-        val started = launcher.launch(items.map { SubagentRequest(title = it.take(RunSubagentTool.MAX_TITLE_CHARS), task = task.replace(PLACEHOLDER, it), agent = agent, model = model) })
+        val limits = toolLimits(arguments, toolNames())
+        val started = launcher.launch(items.map { SubagentRequest(title = it.take(RunSubagentTool.MAX_TITLE_CHARS), task = task.replace(PLACEHOLDER, it), agent = agent, model = model, limits = limits) })
         return ToolOutcome(
             "Swarm started, ${started.size} subagents:\n" + started.joinToString("\n") { "- ${it.id} \"${it.title}\"" } +
                 "\nAll reports come to you in one message when the last one is done. Go on with other parts of the task, or tell the user in one line that it is running and end your reply.",

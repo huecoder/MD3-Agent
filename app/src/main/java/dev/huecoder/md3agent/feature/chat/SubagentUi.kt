@@ -27,8 +27,8 @@ data class SubagentUi(
     val mood: OrbMood
         get() = when (state) {
             SubagentState.WORKING -> OrbMood.WORKING
-            SubagentState.STOPPED, SubagentState.FAILED -> OrbMood.SLEEPING
-            SubagentState.QUEUED, SubagentState.NEEDS_INPUT, SubagentState.DONE -> OrbMood.RESTING
+            SubagentState.DONE, SubagentState.STOPPED, SubagentState.FAILED -> OrbMood.SLEEPING
+            SubagentState.QUEUED, SubagentState.NEEDS_INPUT -> OrbMood.RESTING
         }
 
     val durationMs: Long? get() = if (isLive || startedAt == null || finishedAt == null) null else (finishedAt - startedAt).takeIf { it >= 0 }
@@ -68,9 +68,10 @@ object SubagentList {
     }
 
     fun current(messages: List<ChatItem>, subagents: List<SubagentUi>): List<SubagentUi> {
-        val reply = messages.lastOrNull() as? ChatItem.Reply
-        val order = reply?.callIds().orEmpty().toList()
-        return subagents.filter { it.isLive || (reply?.isActive == true && it.callId in order) }.sortedBy { order.indexOf(it.callId) }
+        val replies = messages.drop(messages.indexOfLast { it is ChatItem.User } + 1).filterIsInstance<ChatItem.Reply>()
+        val calls = replies.flatMapTo(HashSet()) { it.callIds() }
+        val since = replies.firstOrNull()?.startedAt
+        return subagents.filter { it.isLive || it.callId in calls || (since != null && it.finishedAt != null && it.finishedAt >= since) }
     }
 
     private fun stateOf(row: SubagentRow, live: LiveSubagent?, draft: StreamingDraft?, asked: Boolean): SubagentState = when {
@@ -89,6 +90,14 @@ object SubagentList {
             draft?.content?.isNotBlank() == true -> UiText.Resource(R.string.notification_live_writing)
             else -> UiText.Resource(R.string.chat_thinking)
         }
+    }
+}
+
+fun List<SubagentUi>.urgencyFirst(): List<SubagentUi> = sortedBy { helper ->
+    when {
+        helper.state == SubagentState.NEEDS_INPUT -> 0
+        helper.isLive -> 1
+        else -> 2
     }
 }
 

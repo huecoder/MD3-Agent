@@ -4,7 +4,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 
-data class LaunchableApp(val label: String, val packageName: String, val activity: String) {
+data class LaunchableApp(val label: String, val packageName: String, val activity: String, val launchMode: Int = 0) {
     val component: ComponentName get() = ComponentName(packageName, activity)
 }
 
@@ -16,6 +16,7 @@ object InstalledApps {
                 label = info.loadLabel(packages).toString(),
                 packageName = info.activityInfo.packageName,
                 activity = info.activityInfo.name,
+                launchMode = info.activityInfo.launchMode,
             )
         }
     }

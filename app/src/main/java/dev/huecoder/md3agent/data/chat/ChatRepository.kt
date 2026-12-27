@@ -78,7 +78,7 @@ class ChatRepository(
         return chat
     }
 
-    suspend fun createSubagent(title: String, selection: ModelSelection, agentId: String, tint: ChatTint, parentChatId: String, parentCallId: String?): ChatEntity {
+    suspend fun createSubagent(title: String, selection: ModelSelection, agentId: String, tint: ChatTint, parentChatId: String, parentCallId: String?, toolLimits: String? = null): ChatEntity {
         val now = clock()
         val chat = ChatEntity(
             id = UUID.randomUUID().toString(),
@@ -93,6 +93,7 @@ class ChatRepository(
             agentId = agentId,
             parentChatId = parentChatId,
             parentCallId = parentCallId,
+            toolLimits = toolLimits,
         )
         chatDao.insert(chat)
         return chat

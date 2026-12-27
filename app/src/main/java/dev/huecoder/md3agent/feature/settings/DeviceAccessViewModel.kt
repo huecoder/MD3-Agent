@@ -132,7 +132,7 @@ class DeviceAccessViewModel(
     }
 
     private fun phoneControlStatus(): AccessStatus = when {
-        phoneControl.isReady() -> AccessStatus.READY
+        phoneControl.hasOverlay() -> AccessStatus.READY
         phoneControl.isEnabledInSettings() -> AccessStatus.NOT_RUNNING
         else -> AccessStatus.NEEDS_PERMISSION
     }

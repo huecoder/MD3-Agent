@@ -9,6 +9,7 @@ import dev.huecoder.md3agent.conversation.UserQuestion
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.llm.ToolSpec
 import dev.huecoder.md3agent.system.control.PhoneControl
+import dev.huecoder.md3agent.system.control.PhoneDesk
 import dev.huecoder.md3agent.system.control.PhoneSay
 import dev.huecoder.md3agent.system.control.PhoneUseSounds
 import dev.huecoder.md3agent.system.control.WaitCondition
@@ -61,14 +62,11 @@ class PhoneHandoffTool(
         "When the screen needs the user, like a fingerprint or face prompt, a PIN, an unlock, a CAPTCHA, a code from a message or a payment confirmation, call $NAME instead of skipping it, guessing or asking in the chat. " +
             "Never enter passwords or codes for them. After Done, read the screen it returns and carry on."
 
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings): ToolOutcome = ToolOutcome.error("This tool only works inside a chat")
-
-    override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
+    override suspend fun execute(desk: PhoneDesk, arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
         if (!control.isReady()) return ToolOutcome.error(PhoneControl.NOT_CONNECTED)
-        control.session.begin(context.chatId)
         val reason = arguments.requireString(REASON).take(MAX_REASON_CHARS)
-        val locked = control.isLocked()
-        val timeout = (arguments.optionalInt(TIMEOUT)?.toLong() ?: DEFAULT_TIMEOUT_MS).coerceIn(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS)
+        val locked = desk === control.main && control.isLocked()
+        val timeout = (arguments.optionalInt(TIMEOUT)?.toLong() ?: if (desk === control.main) DEFAULT_TIMEOUT_MS else BACKGROUND_TIMEOUT_MS).coerceIn(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS)
         val done = appContext.getString(R.string.handoff_done)
         val cannot = appContext.getString(R.string.handoff_cannot)
         val question = UserQuestion(
@@ -79,18 +77,18 @@ class PhoneHandoffTool(
             allowCustom = false,
             handoff = true,
         )
-        control.say(PhoneSay.clean(arguments.optionalString(SAY)) ?: appContext.getString(R.string.phone_use_handoff_say))
+        desk.say(PhoneSay.clean(arguments.optionalString(SAY)) ?: appContext.getString(R.string.phone_use_handoff_say))
         if (settings.phoneUse.helpSound) sounds.alert((arguments.optionalBoolean(URGENT) ?: false) || locked)
-        control.session.waiting(true)
+        desk.session.waiting(true)
         try {
-            val resolution = withTimeoutOrNull(timeout) { waitForUser(context.chatId, question, done, watcher(arguments, locked, timeout)) }
+            val resolution = withTimeoutOrNull(timeout) { waitForUser(context.chatId, question, done, watcher(desk, arguments, locked, timeout)) }
             return when (resolution) {
-                Resolution.Finished -> finished()
+                Resolution.Finished -> finished(desk)
                 Resolution.Declined -> ToolOutcome.error(DECLINED)
                 null -> ToolOutcome.error(TIMED_OUT)
-            }
+            }.also { if (resolution != Resolution.Finished) control.screens.hold(context.chatId) }
         } finally {
-            control.session.waiting(false)
+            desk.session.waiting(false)
         }
     }
 
@@ -105,11 +103,11 @@ class PhoneHandoffTool(
         first
     }
 
-    private fun watcher(arguments: JsonObject, locked: Boolean, timeout: Long): (suspend () -> Unit)? {
+    private fun watcher(desk: PhoneDesk, arguments: JsonObject, locked: Boolean, timeout: Long): (suspend () -> Unit)? {
         if (locked) return { while (control.isLocked()) delay(UNLOCK_POLL_MS) }
         val condition = condition(arguments) ?: return null
         return {
-            if (control.awaitCondition(condition, timeout)?.met != true) awaitCancellation()
+            if (desk.awaitCondition(condition, timeout)?.met != true) awaitCancellation()
         }
     }
 
@@ -122,9 +120,9 @@ class PhoneHandoffTool(
         else -> throw ToolArgumentException("Unknown until '$name', use ${UNTIL_VALUES.joinToString()}")
     }
 
-    private suspend fun finished(): ToolOutcome {
+    private suspend fun finished(desk: PhoneDesk): ToolOutcome {
         delay(AFTER_HELP_SETTLE_MS)
-        val screen = control.read(null, false, null)?.text ?: return ToolOutcome("The user says they are done.")
+        val screen = desk.read(null, false, null)?.text ?: return ToolOutcome("The user says they are done.")
         return ToolOutcome("The user is done. The screen now:\n$screen")
     }
 
@@ -138,6 +136,7 @@ class PhoneHandoffTool(
         private const val TIMEOUT = "timeout_ms"
         private const val MAX_REASON_CHARS = 160
         private const val DEFAULT_TIMEOUT_MS = 120_000L
+        private const val BACKGROUND_TIMEOUT_MS = 300_000L
         private const val MIN_TIMEOUT_MS = 10_000L
         private const val MAX_TIMEOUT_MS = 600_000L
         private const val TIMEOUT_MARGIN_MS = 5_000L

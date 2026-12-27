@@ -4,7 +4,7 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 
-class ScreenSnapshot(
+class ScreenSnapshot internal constructor(
     val packageName: String?,
     val elements: List<ScreenElement>,
     val hidden: Int,
@@ -12,7 +12,7 @@ class ScreenSnapshot(
     val screenHeight: Int,
     val cutouts: List<ScreenBox>,
     val probe: ScreenProbe,
-    internal val nodes: Map<Int, AccessibilityNodeInfo>,
+    internal val nodes: Map<Int, UiNode>,
     val appLabel: String? = null,
     val webEmpty: Boolean = false,
     val keyboardTop: Int? = null,
@@ -46,9 +46,9 @@ object ScreenTree {
     private const val FINGERPRINT_PRIME = 31L
     private val WHITESPACE = Regex("""\s+""")
 
-    fun capture(root: AccessibilityNodeInfo?, screenWidth: Int, screenHeight: Int, cutouts: List<ScreenBox> = emptyList(), appLabel: String? = null, keyboardTop: Int? = null): ScreenSnapshot {
+    internal fun capture(root: UiNode?, screenWidth: Int, screenHeight: Int, cutouts: List<ScreenBox> = emptyList(), appLabel: String? = null, keyboardTop: Int? = null): ScreenSnapshot {
         val elements = mutableListOf<ScreenElement>()
-        val nodes = mutableMapOf<Int, AccessibilityNodeInfo>()
+        val nodes = mutableMapOf<Int, UiNode>()
         val labels = mutableListOf<String>()
         var hidden = 0
         var loading = false
@@ -77,18 +77,18 @@ object ScreenTree {
                 scrollable = node.isScrollable,
                 checked = if (node.isCheckable) node.isChecked else null,
                 focused = node.isFocused,
-                viewId = node.viewIdResourceName?.substringAfter(":id/"),
-                className = node.className?.toString().orEmpty(),
+                viewId = node.viewId?.substringAfter(":id/"),
+                className = node.className,
                 partial = clipped != full,
                 scrollMoves = if (node.isScrollable) scrollMovesOf(node) else "",
             )
             nodes[number] = node
         }
-        val packageName = root?.packageName?.toString()
+        val packageName = root?.packageName
         return ScreenSnapshot(packageName, elements, hidden, screenWidth, screenHeight, cutouts, ScreenProbe(packageName, fingerprint, labels, loading), nodes, appLabel, webEmpty, keyboardTop)
     }
 
-    fun probe(root: AccessibilityNodeInfo?, screenWidth: Int, screenHeight: Int): ScreenProbe {
+    internal fun probe(root: UiNode?, screenWidth: Int, screenHeight: Int): ScreenProbe {
         val labels = mutableListOf<String>()
         var loading = false
         var fingerprint = FINGERPRINT_SEED
@@ -98,11 +98,11 @@ object ScreenTree {
             if (label.isNotEmpty()) labels += label
             fingerprint = mix(fingerprint, label.hashCode(), clipped.left, clipped.top, clipped.right, clipped.bottom, flagsOf(node))
         }
-        return ScreenProbe(root?.packageName?.toString(), fingerprint, labels, loading)
+        return ScreenProbe(root?.packageName, fingerprint, labels, loading)
     }
 
-    fun insideWeb(node: AccessibilityNodeInfo): Boolean {
-        var current: AccessibilityNodeInfo? = node
+    internal fun insideWeb(node: UiNode): Boolean {
+        var current: UiNode? = node
         var depth = 0
         while (current != null && depth < MAX_PAGE_DEPTH) {
             if (isWebHost(current)) return true
@@ -112,23 +112,23 @@ object ScreenTree {
         return false
     }
 
-    fun pageText(root: AccessibilityNodeInfo?): String {
+    internal fun pageText(root: UiNode?): String {
         val page = root?.let(::webHostIn) ?: root ?: return ""
         val lines = mutableListOf<StringBuilder>()
         var lastTop = Int.MIN_VALUE
         var lastBottom = Int.MIN_VALUE
         var lastPiece = ""
-        fun add(node: AccessibilityNodeInfo) {
+        fun add(node: UiNode) {
             val text = labelOf(node, Int.MAX_VALUE)
             if (text.isEmpty() || text == lastPiece) return
-            val bounds = Rect().also(node::getBoundsInScreen)
+            val bounds = node.bounds
             val sameRow = lines.isNotEmpty() && bounds.top < lastBottom && bounds.bottom > lastTop
             if (sameRow) lines.last().append(' ').append(text) else lines += StringBuilder(text)
             lastTop = bounds.top
             lastBottom = bounds.bottom
             lastPiece = text
         }
-        fun go(node: AccessibilityNodeInfo, depth: Int) {
+        fun go(node: UiNode, depth: Int) {
             if (depth > MAX_PAGE_DEPTH) return
             tableRows(node)?.let { rows ->
                 rows.forEach { lines += StringBuilder(it) }
@@ -137,88 +137,88 @@ object ScreenTree {
                 lastPiece = ""
                 return
             }
-            val children = (0 until node.childCount).mapNotNull(node::getChild)
+            val children = node.children
             if (children.isEmpty()) add(node) else children.forEach { go(it, depth + 1) }
         }
         go(page, 0)
         return lines.joinToString("\n")
     }
 
-    private fun tableRows(table: AccessibilityNodeInfo): List<String>? {
-        val info = table.collectionInfo ?: return null
-        if (info.rowCount < 2 || info.columnCount < 2) return null
+    private fun tableRows(table: UiNode): List<String>? {
+        val info = table.grid ?: return null
+        if (info.rows < 2 || info.columns < 2) return null
         val cells = sortedMapOf<Int, MutableMap<Int, String>>()
-        fun visit(node: AccessibilityNodeInfo, depth: Int) {
+        fun visit(node: UiNode, depth: Int) {
             if (depth > MAX_PAGE_DEPTH) return
-            val item = node.collectionItemInfo
+            val item = node.cell
             if (item != null && depth > 0) {
                 val text = leafText(node, depth)
-                if (text.isNotEmpty()) cells.getOrPut(item.rowIndex) { mutableMapOf() }.merge(item.columnIndex, text) { old, new -> "$old $new" }
+                if (text.isNotEmpty()) cells.getOrPut(item.row) { mutableMapOf() }.merge(item.column, text) { old, new -> "$old $new" }
                 return
             }
-            for (index in 0 until node.childCount) node.getChild(index)?.let { visit(it, depth + 1) }
+            node.children.forEach { visit(it, depth + 1) }
         }
         visit(table, 0)
         if (cells.isEmpty()) return null
-        val columns = maxOf(info.columnCount, cells.values.maxOf { row -> row.keys.max() + 1 })
+        val columns = maxOf(info.columns, cells.values.maxOf { row -> row.keys.max() + 1 })
         return cells.values.map { row -> (0 until columns).joinToString(" | ") { row[it].orEmpty() }.trimEnd(' ', '|') }
     }
 
-    private fun leafText(node: AccessibilityNodeInfo, depth: Int): String {
+    private fun leafText(node: UiNode, depth: Int): String {
         val pieces = mutableListOf<String>()
-        fun go(current: AccessibilityNodeInfo, level: Int) {
+        fun go(current: UiNode, level: Int) {
             if (level > MAX_PAGE_DEPTH) return
             if (current.childCount == 0) {
                 labelOf(current, Int.MAX_VALUE).takeIf { it.isNotEmpty() && it != pieces.lastOrNull() }?.let(pieces::add)
                 return
             }
-            for (index in 0 until current.childCount) current.getChild(index)?.let { go(it, level + 1) }
+            current.children.forEach { go(it, level + 1) }
         }
         go(node, depth)
         return pieces.joinToString(" ")
     }
 
-    private fun webHostIn(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+    private fun webHostIn(root: UiNode): UiNode? {
         val queue = ArrayDeque(listOf(root))
         var seen = 0
         while (queue.isNotEmpty() && seen < MAX_WEB_SEARCH) {
             val node = queue.removeFirst()
             seen++
             if (isWebHost(node) && node.childCount > 0) return node
-            for (index in 0 until node.childCount) node.getChild(index)?.let(queue::addLast)
+            queue.addAll(node.children)
         }
         return null
     }
 
-    fun findAnywhere(root: AccessibilityNodeInfo?, text: String): List<AccessibilityNodeInfo> =
-        root?.findAccessibilityNodeInfosByText(text).orEmpty()
+    internal fun findAnywhere(root: UiNode?, text: String): List<UiNode> =
+        root?.findText(text).orEmpty()
 
-    private fun walk(root: AccessibilityNodeInfo?, screen: Rect, visit: (AccessibilityNodeInfo, Rect, Rect) -> Unit) {
-        fun go(node: AccessibilityNodeInfo) {
-            if (!node.isVisibleToUser) return
-            val full = Rect().also(node::getBoundsInScreen)
+    private fun walk(root: UiNode?, screen: Rect, visit: (UiNode, Rect, Rect) -> Unit) {
+        fun go(node: UiNode) {
+            if (!node.isVisible) return
+            val full = node.bounds
             val clipped = Rect(full)
             if (!clipped.intersect(screen) || clipped.isEmpty) return
             visit(node, full, clipped)
-            for (index in 0 until node.childCount) node.getChild(index)?.let(::go)
+            node.children.forEach(::go)
         }
         root?.let(::go)
     }
 
-    private fun isProgress(node: AccessibilityNodeInfo): Boolean = node.className?.toString()?.endsWith(PROGRESS_CLASS) == true
+    private fun isProgress(node: UiNode): Boolean = node.className.endsWith(PROGRESS_CLASS)
 
-    private fun isWebHost(node: AccessibilityNodeInfo): Boolean {
-        val name = node.className?.toString().orEmpty()
+    private fun isWebHost(node: UiNode): Boolean {
+        val name = node.className
         return name.endsWith(WEB_CLASS) || name.endsWith(GECKO_CLASS)
     }
 
     private fun mix(seed: Long, vararg parts: Int): Long = parts.fold(seed) { acc, part -> acc * FINGERPRINT_PRIME + part }
 
-    private fun flagsOf(node: AccessibilityNodeInfo): Int =
+    private fun flagsOf(node: UiNode): Int =
         (if (node.isChecked) 1 else 0) or (if (node.isFocused) 2 else 0) or (if (node.isSelected) 4 else 0) or (if (node.isEnabled) 8 else 0)
 
-    private fun scrollMovesOf(node: AccessibilityNodeInfo): String {
-        val ids = node.actionList.map { it.id }.toSet()
+    private fun scrollMovesOf(node: UiNode): String {
+        val ids = node.actions
         val moves = listOfNotNull(
             "down".takeIf { AccessibilityAction.ACTION_SCROLL_DOWN.id in ids },
             "up".takeIf { AccessibilityAction.ACTION_SCROLL_UP.id in ids },
@@ -232,16 +232,16 @@ object ScreenTree {
         ).joinToString(MOVES_SEPARATOR)
     }
 
-    fun labelOf(node: AccessibilityNodeInfo, limit: Int = MAX_LABEL_CHARS): String {
+    internal fun labelOf(node: UiNode, limit: Int = MAX_LABEL_CHARS): String {
         val parts = listOfNotNull(node.text, node.contentDescription, node.hintText.takeIf { node.text.isNullOrEmpty() })
-            .map { it.toString().trim() }
+            .map(String::trim)
             .filter { it.isNotEmpty() }
             .distinct()
         return parts.joinToString(ScreenElement.LABEL_SEPARATOR).replace(WHITESPACE, " ").take(limit)
     }
 
-    private fun roleOf(node: AccessibilityNodeInfo): String {
-        val className = node.className?.toString()?.substringAfterLast('.').orEmpty()
+    private fun roleOf(node: UiNode): String {
+        val className = node.className.substringAfterLast('.')
         return when {
             node.isEditable -> "Input"
             node.isCheckable && className.contains("Switch", ignoreCase = true) -> "Switch"

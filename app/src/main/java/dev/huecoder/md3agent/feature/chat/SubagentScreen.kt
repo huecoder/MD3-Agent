@@ -40,6 +40,8 @@ import com.composables.icons.materialsymbols.rounded.Arrow_back
 import com.composables.icons.materialsymbols.roundedfilled.Stop
 import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.R
+import dev.huecoder.md3agent.feature.phoneuse.OwnScreenActivity
+import dev.huecoder.md3agent.feature.phoneuse.OwnScreenPill
 import dev.huecoder.md3agent.data.settings.AgentProfile
 import dev.huecoder.md3agent.feature.chat.lightbox.LightboxHost
 import dev.huecoder.md3agent.data.files.LibraryLocation
@@ -60,7 +62,9 @@ fun SubagentScreen(
     onOpenChat: (String) -> Unit,
     onOpenFolder: (LibraryLocation) -> Unit,
 ) {
-    val container = (LocalContext.current.applicationContext as App).container
+    val context = LocalContext.current
+    val container = (context.applicationContext as App).container
+    val openScreens by container.phoneControl.screens.open.collectAsStateWithLifecycle()
     val viewModel = appViewModel(key = "subagent-$chatId") { app ->
         val space = app.chatSpace(incognito)
         ChatViewModel(
@@ -105,6 +109,11 @@ fun SubagentScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         prompt?.let { asked -> PromptPanel(asked, onAnswer = { viewModel.answerPrompt(asked, it) }, modifier = Modifier.background(MaterialTheme.colorScheme.surface)) }
+                        OwnScreenPill(
+                            count = if (chatId in openScreens) 1 else 0,
+                            onClick = { context.startActivity(OwnScreenActivity.intent(context, state.parentChatId ?: chatId, incognito, chatId)) },
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
                         if (isLive && prompt == null) StopSubagentButton(viewModel::stopSelf)
                     }
                     SubagentHeader(state, isLive, onBack, Modifier.align(Alignment.TopCenter))

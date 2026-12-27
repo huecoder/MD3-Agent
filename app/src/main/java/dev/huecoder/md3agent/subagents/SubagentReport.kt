@@ -10,7 +10,14 @@ enum class SubagentStatus(val wire: String) {
     RUNNING("running"),
 }
 
-class SubagentRequest(val title: String, val task: String, val agent: String? = null, val model: String? = null, val resumeId: String? = null)
+class SubagentRequest(
+    val title: String,
+    val task: String,
+    val agent: String? = null,
+    val model: String? = null,
+    val resumeId: String? = null,
+    val limits: ToolLimits = ToolLimits(),
+)
 
 class SubagentReport(
     val id: String,
@@ -54,6 +61,8 @@ interface SubagentLauncher {
     suspend fun launch(requests: List<SubagentRequest>): List<SubagentReport>
 
     suspend fun check(id: String?, steps: Int): String?
+
+    suspend fun picture(id: String): Attachment?
 
     fun stop(id: String): Boolean
 }

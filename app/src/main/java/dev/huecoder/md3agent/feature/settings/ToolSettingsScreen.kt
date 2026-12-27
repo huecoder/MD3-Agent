@@ -29,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Search
-import dev.huecoder.md3agent.feature.models.ModelPickerSheet
 import dev.huecoder.md3agent.ui.components.SearchOverlay
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.CustomSearch
@@ -38,6 +37,7 @@ import dev.huecoder.md3agent.data.settings.FetchSettings
 import dev.huecoder.md3agent.data.settings.HeaderEntry
 import dev.huecoder.md3agent.data.settings.SearchBackend
 import dev.huecoder.md3agent.data.settings.SearchSettings
+import dev.huecoder.md3agent.data.settings.SubagentSettings
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.ui.components.rememberSectionFolds
 import dev.huecoder.md3agent.ui.components.SaveAction
@@ -58,7 +58,7 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
         val draft = current.trimmed()
         SaveAction(isDirty = draft != saved, canSave = current.search.isComplete() && current.fetch.isComplete()) {
             scope.launch {
-                container.settings.updateTools { persisted -> draft.copy(access = persisted.access, phoneUse = persisted.phoneUse) }
+                container.settings.updateTools { persisted -> draft.copy(access = persisted.access, phoneUse = persisted.phoneUse, subagents = persisted.subagents) }
                 saved = draft
                 onBack()
             }
@@ -68,13 +68,13 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
     val folds = rememberSectionFolds(*ToolCategory.entries.map { it.name }.toTypedArray())
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
-    var pickingModel by rememberSaveable { mutableStateOf(false) }
     val anchors = remember { SectionAnchors() }
     val scroll = rememberScrollState()
     val spyThreshold = with(LocalDensity.current) { SPY_OFFSET.toPx() }
     val currentGroup by remember { derivedStateOf { anchors.selected(scroll, spyThreshold) } }
     val mcpStates by container.mcp.states.collectAsStateWithLifecycle()
-    val allTools = remember(mcpStates) { container.tools.all }
+    val subagentsOn = tools?.subagents?.enabled != false
+    val allTools = remember(mcpStates, subagentsOn) { container.tools.all.filter { subagentsOn || it.spec.name !in SubagentSettings.TOOLS } }
 
     Box(Modifier.fillMaxSize()) {
     SettingsScaffold(
@@ -105,9 +105,6 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
                     folds = folds,
                     sectionModifier = { category -> anchors.anchor(category) },
                 ) { category ->
-                    if (category == ToolCategory.SUBAGENTS) {
-                        CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { subagentCards(current.subagents, onPickModel = { pickingModel = true }) { tools = current.copy(subagents = it) } }
-                    }
                     if (category == ToolCategory.WEB) {
                         CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { searchServiceCards(current.search, folds) { tools = current.copy(search = it) } }
                         CardGroup(Modifier.padding(top = SERVICE_GROUP_GAP)) { fetchServiceCards(current.fetch) { tools = current.copy(fetch = it) } }
@@ -116,17 +113,6 @@ fun ToolSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
-    }
-
-    val edited = tools
-    if (pickingModel && edited != null) {
-        ModelPickerSheet(
-            model = edited.subagents.model,
-            agentId = null,
-            onSelectModel = { tools = edited.copy(subagents = edited.subagents.copy(model = it)) },
-            onSelectAgent = null,
-            onDismiss = { pickingModel = false },
-        )
     }
 
     SearchOverlay(

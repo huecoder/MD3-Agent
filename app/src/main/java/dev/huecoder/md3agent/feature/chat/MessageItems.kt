@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -221,7 +222,9 @@ private fun ReplyFooter(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val end = reply.end
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val hasText = end != null && end.fullText.isNotEmpty()
+    val hasActions = hasText || isSpeaking || (end != null && end.isLatest && onRegenerate != null)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = if (hasActions) Modifier.offset(x = -(ActionTouchSize - ActionIconSize) / 2) else Modifier) {
         if (end != null && end.fullText.isNotEmpty()) {
             ActionIcon(MaterialSymbols.Rounded.Content_copy, stringResource(R.string.chat_copy)) { scope.launch { clipboard.copyText(end.fullText) } }
         }
@@ -235,7 +238,7 @@ private fun ReplyFooter(
         if (end != null && end.isLatest && onRegenerate != null) {
             ActionIcon(MaterialSymbols.Rounded.Refresh, stringResource(R.string.chat_regenerate), onClick = onRegenerate)
         }
-        if (end != null && onFork != null) {
+        if (hasActions && onFork != null) {
             ActionIcon(MaterialSymbols.Rounded.Call_split, stringResource(R.string.chat_fork), onClick = onFork)
         }
         val shownUsage = reply.usage?.takeIf { showUsage }
@@ -249,7 +252,7 @@ private fun ReplyFooter(
                 meta.joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = if (end == null) 0.dp else 6.dp),
+                modifier = Modifier.padding(start = if (hasActions) 6.dp else 0.dp),
             )
         }
     }

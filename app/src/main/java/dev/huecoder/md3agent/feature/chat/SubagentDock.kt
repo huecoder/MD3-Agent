@@ -1,5 +1,11 @@
 package dev.huecoder.md3agent.feature.chat
 
+import dev.huecoder.md3agent.system.control.OwnScreen
+import dev.huecoder.md3agent.feature.phoneuse.ScreenThumb
+import dev.huecoder.md3agent.feature.phoneuse.AppIcon
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.draw.clip
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -54,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.rounded.Stop_circle
 import com.composables.icons.materialsymbols.roundedfilled.Stop
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.ui.components.SubagentAvatar
@@ -61,7 +68,16 @@ import dev.huecoder.md3agent.ui.haptics.clickHaptics
 import dev.huecoder.md3agent.ui.text.asString
 import dev.huecoder.md3agent.ui.theme.LayoutMotion
 
-class SubagentActions(val onOpen: (String) -> Unit, val onStop: (String) -> Unit, val onStopAll: () -> Unit)
+class SubagentActions(
+    val onOpen: (String) -> Unit,
+    val onStop: (String) -> Unit,
+    val onStopAll: () -> Unit,
+    val screens: Map<String, OwnScreen> = emptyMap(),
+    val lastFrames: Map<String, Bitmap> = emptyMap(),
+    val onShowScreen: (String?) -> Unit = {},
+) {
+    fun hasScreen(id: String): Boolean = id in screens || id in lastFrames
+}
 
 @Composable
 fun FloatingSubagents(subagents: List<SubagentUi>, expanded: Boolean, onExpand: () -> Unit, actions: SubagentActions, modifier: Modifier = Modifier) {
@@ -114,19 +130,24 @@ fun SubagentDock(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SharedTransitionScope.DockPill(subagents: List<SubagentUi>, container: Color, visibility: AnimatedVisibilityScope) {
-    val working = subagents.count { it.isLive }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.height(PILL_HEIGHT).padding(start = 4.dp, end = 12.dp),
     ) {
-        OrbStack(subagents.sortedByDescending { it.isLive }.take(MAX_PILL_ORBS), PILL_ORB, container) { id -> Modifier.sharedElement(rememberSharedContentState(id), visibility) }
-        Text(
-            stringResource(if (working > 0) R.string.subagents_title else R.string.chat_tool_status_done),
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-        )
-        if (working > 0) Text("$working", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OrbStack(subagents.take(MAX_PILL_ORBS), PILL_ORB, container) { id -> Modifier.sharedElement(rememberSharedContentState(id), visibility) }
+        Text(subagents.countText(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun List<SubagentUi>.countText(): String {
+    val finished = count { !it.isLive }
+    return when {
+        any { it.state == SubagentState.NEEDS_INPUT } -> stringResource(R.string.subagents_need_help)
+        size == 1 -> stringResource(if (finished == 0) R.string.subagents_working else R.string.chat_tool_status_done)
+        finished == size -> stringResource(R.string.subagents_all_done, size)
+        else -> "$finished / $size"
     }
 }
 
@@ -146,13 +167,22 @@ internal fun OrbStack(subagents: List<SubagentUi>, size: Dp, ring: Color, orbMod
 private fun SharedTransitionScope.DockPanel(subagents: List<SubagentUi>, actions: SubagentActions, visibility: AnimatedVisibilityScope) {
     Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(PANEL_HEADER).padding(start = 18.dp, end = 8.dp)) {
-            Text(stringResource(R.string.subagents_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(
+                "${stringResource(R.string.subagents_title)} · ${subagents.count { !it.isLive }} / ${subagents.size}",
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (subagents.any { actions.hasScreen(it.id) }) {
+                TextButton(onClick = { actions.onShowScreen(null) }) { Text(stringResource(R.string.own_screens_all)) }
+            }
             if (subagents.any { it.isLive }) {
-                TextButton(onClick = actions.onStopAll) { Text(stringResource(R.string.subagents_stop_all)) }
+                IconButton(onClick = actions.onStopAll) { Icon(MaterialSymbols.Rounded.Stop_circle, contentDescription = stringResource(R.string.subagents_stop_all)) }
             }
         }
         Column(Modifier.heightIn(max = PANEL_LIST_MAX).verticalScroll(rememberScrollState())) {
-            subagents.forEach { subagent ->
+            subagents.urgencyFirst().forEach { subagent ->
                 key(subagent.id) {
                     SubagentLine(subagent, actions, Modifier.sharedElement(rememberSharedContentState(subagent.id), visibility))
                 }
@@ -170,18 +200,24 @@ private fun SubagentLine(subagent: SubagentUi, actions: SubagentActions, orbModi
             .fillMaxWidth()
             .height(LINE_HEIGHT)
             .clickable(role = Role.Button) { actions.onOpen(subagent.id) }
-            .padding(start = 16.dp, end = 8.dp),
+            .padding(start = 16.dp, end = 12.dp),
     ) {
         SubagentAvatar(subagent.mood, orbModifier, LINE_ORB, subagent.tint)
         Column(Modifier.weight(1f)) {
             Text(subagent.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                subagent.statusText(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                actions.screens[subagent.id]?.let { screen ->
+                    val app by screen.app.collectAsStateWithLifecycle()
+                    app?.let { AppIcon(it, STATUS_ICON) }
+                }
+                Text(
+                    subagent.statusText(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (subagent.state == SubagentState.NEEDS_INPUT) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (subagent.isLive) {
             IconButton(onClick = { actions.onStop(subagent.id) }) {
@@ -191,6 +227,15 @@ private fun SubagentLine(subagent: SubagentUi, actions: SubagentActions, orbModi
                     }
                 }
             }
+        }
+        if (actions.hasScreen(subagent.id)) {
+            val label = stringResource(R.string.own_screen_title)
+            ScreenThumb(
+                actions.screens[subagent.id],
+                actions.lastFrames[subagent.id],
+                isLive = subagent.isLive,
+                modifier = Modifier.size(THUMB_WIDTH, THUMB_HEIGHT).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = label, role = Role.Button) { actions.onShowScreen(subagent.id) },
+            )
         }
     }
 }
@@ -217,12 +262,15 @@ internal fun SubagentTrace(subagents: List<SubagentUi>, onClick: () -> Unit, mod
 @Composable
 internal fun SubagentNoticeRow(notice: ChatItem.SubagentNotice, links: SubagentLinks?, modifier: Modifier = Modifier) {
     val group = links?.groups?.get(notice.id).orEmpty()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val open = { links?.onOpenGroup?.invoke(notice.id) ?: Unit }
+    Column(modifier) {
         if (notice.attachments.isNotEmpty()) AttachmentStrip(notice.attachments)
-        when (group.size) {
-            0 -> SubagentChip(emptyList(), notice.title, onClick = {}, Modifier)
-            1 -> SubagentChip(group, "${group.single().title} · ${group.single().statusText()}", onClick = { links?.onOpenGroup?.invoke(notice.id) }, Modifier)
-            else -> SubagentTrace(group, onClick = { links?.onOpenGroup?.invoke(notice.id) })
+        when {
+            group.isEmpty() -> SubagentChip(emptyList(), notice.title, onClick = {}, Modifier)
+            group.size > MAX_NOTICE_LINES -> SubagentTrace(group, onClick = open)
+            else -> group.forEach { subagent ->
+                key(subagent.id) { SubagentChip(listOf(subagent), "${subagent.title} · ${subagent.statusText()}", onClick = open, Modifier) }
+            }
         }
     }
 }
@@ -231,11 +279,11 @@ internal fun SubagentNoticeRow(notice: ChatItem.SubagentNotice, links: SubagentL
 private fun SubagentChip(orbs: List<SubagentUi>, label: String, onClick: () -> Unit, modifier: Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier.heightIn(min = CHIP_HEIGHT).clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick),
     ) {
-        OrbStack(orbs, PILL_ORB, MaterialTheme.colorScheme.surface)
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        OrbStack(orbs, CHIP_ORB, MaterialTheme.colorScheme.surface)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -247,10 +295,15 @@ private val PILL_ORB = 20.dp
 private val PANEL_CORNER = 26.dp
 private val PANEL_HEADER = 48.dp
 private val PANEL_LIST_MAX = 300.dp
-private val LINE_HEIGHT = 60.dp
+private val LINE_HEIGHT = 64.dp
+private val THUMB_WIDTH = 34.dp
+private val THUMB_HEIGHT = 52.dp
+private val STATUS_ICON = 14.dp
 private val LINE_ORB = 36.dp
 private val STOP_SIZE = 34.dp
 private val STOP_ICON = 20.dp
-private val CHIP_HEIGHT = 36.dp
+private val CHIP_HEIGHT = 28.dp
+private val CHIP_ORB = 18.dp
+private const val MAX_NOTICE_LINES = 5
 private const val MAX_PILL_ORBS = 3
 private const val ORB_OVERLAP = 0.3f

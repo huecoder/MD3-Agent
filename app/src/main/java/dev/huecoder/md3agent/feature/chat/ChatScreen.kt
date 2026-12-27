@@ -1,6 +1,8 @@
 package dev.huecoder.md3agent.feature.chat
 
 import android.Manifest
+import dev.huecoder.md3agent.feature.phoneuse.OwnScreenPill
+import dev.huecoder.md3agent.feature.phoneuse.OwnScreenActivity
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -131,6 +133,12 @@ fun ChatScreen(
         return
     }
     val subagents by viewModel.subagents.collectAsStateWithLifecycle()
+    val screenContext = LocalContext.current
+    val phoneScreens = remember(screenContext) { (screenContext.applicationContext as App).container.phoneControl.screens }
+    val openScreens by phoneScreens.open.collectAsStateWithLifecycle()
+    val lastFrames by phoneScreens.lastFrames.collectAsStateWithLifecycle()
+    val mainScreen = if (state.chatId in openScreens) 1 else 0
+    val showScreen: (String?) -> Unit = { selected -> state.chatId?.let { screenContext.startActivity(OwnScreenActivity.intent(screenContext, it, state.incognito, selected)) } }
     var openedSubagents by rememberSaveable { mutableStateOf<String?>(null) }
     val error by viewModel.errors.collectAsStateWithLifecycle()
     val speechError by viewModel.speechError.collectAsStateWithLifecycle()
@@ -341,7 +349,7 @@ fun ChatScreen(
                                     onToggleSpeech = viewModel::toggleSpeech,
                                     onSend = viewModel::send,
                                     onApproval = viewModel::respondToApproval,
-                                    bottomPadding = composerHeight + COMPOSER_GAP + if (currentSubagents.isEmpty()) 0.dp else PILL_HEIGHT + DOCK_GAP,
+                                    bottomPadding = composerHeight + COMPOSER_GAP + if (currentSubagents.isEmpty() && mainScreen == 0) 0.dp else PILL_HEIGHT + DOCK_GAP,
                                     topPadding = headerClearance,
                                     scrollButtonPadding = composerHeight,
                                     focusItemId = state.focusItemId,
@@ -439,9 +447,16 @@ fun ChatScreen(
                                 subagents = dockedSubagents,
                                 expanded = openedSubagents != null,
                                 onExpand = { openedSubagents = CURRENT_SUBAGENTS },
-                                actions = SubagentActions(onOpen = openSubagent, onStop = viewModel::stopSubagent, onStopAll = viewModel::stopSubagents),
+                                actions = SubagentActions(onOpen = openSubagent, onStop = viewModel::stopSubagent, onStopAll = viewModel::stopSubagents, screens = openScreens, lastFrames = lastFrames, onShowScreen = showScreen),
                                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = composerHeight + DOCK_GAP),
                             )
+                            if (dockedSubagents.isEmpty()) {
+                                OwnScreenPill(
+                                    count = mainScreen,
+                                    onClick = { showScreen(null) },
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = composerHeight + DOCK_GAP),
+                                )
+                            }
                             if (compactHeader) topBar(Modifier.align(Alignment.TopCenter))
                         }
                     }

@@ -62,7 +62,13 @@ import dev.huecoder.md3agent.net.HttpClientProvider
 import dev.huecoder.md3agent.prompt.DeviceInfoProvider
 import dev.huecoder.md3agent.prompt.SystemPromptRenderer
 import dev.huecoder.md3agent.tools.ReadScreenTool
+import android.graphics.Bitmap
+import dev.huecoder.md3agent.data.attachments.Attachment
+import dev.huecoder.md3agent.subagents.ScreenKeeper
+import dev.huecoder.md3agent.subagents.SubagentPermissions
+import java.io.ByteArrayOutputStream
 import dev.huecoder.md3agent.system.control.PhoneControl
+import dev.huecoder.md3agent.system.server.PhoneServerLink
 import dev.huecoder.md3agent.system.control.PhoneUseSounds
 import dev.huecoder.md3agent.tools.phone.PhoneActionTool
 import dev.huecoder.md3agent.tools.phone.PhoneScreenTool
@@ -202,7 +208,8 @@ class AppContainer(context: Context) {
     )
 
     val python = PythonRuntime(appContext)
-    val phoneControl = PhoneControl(appContext, assistant) {
+    val phoneServer = PhoneServerLink(appContext, shellAccess.shizuku)
+    val phoneControl = PhoneControl(appContext, assistant, phoneServer, applicationScope) {
         when {
             shellAccess.shizuku.status() == AccessStatus.READY -> shellAccess.shizuku
             shellAccess.root.status() == AccessStatus.READY -> shellAccess.root
@@ -225,7 +232,7 @@ class AppContainer(context: Context) {
             ReadScreenTool(screenContext),
             PhoneScreenTool(phoneControl, attachments),
             PhoneScreenshotTool(phoneControl, attachments),
-            PhoneActionTool(phoneControl, attachments),
+            PhoneActionTool(phoneControl, attachments, prompts, appContext),
             PhoneHandoffTool(phoneControl, prompts, phoneSounds, appContext),
             ShowUiTool(),
             ShowChartTool(),
@@ -233,8 +240,8 @@ class AppContainer(context: Context) {
             AskUserTool(prompts),
             UseSkillTool(skills),
             TodoWriteTool(),
-            RunSubagentTool { agentSettings.value },
-            RunSwarmTool(),
+            RunSubagentTool({ agentSettings.value }, ::givableTools),
+            RunSwarmTool(::givableTools),
             CheckSubagentsTool(),
             StopSubagentTool(),
             MemorySaveTool(memories),
@@ -243,7 +250,7 @@ class AppContainer(context: Context) {
             MemorySearchTool(memories),
             RunCommandTool(shellAccess),
             StopCommandTool(),
-            RunPythonTool(python, shellAccess.workspace, phoneControl),
+            RunPythonTool(python, shellAccess.workspace, phoneControl::scripted),
             ListFilesTool(deviceFiles),
             ReadFileTool(deviceFiles, attachments),
             WriteFileTool(deviceFiles, fileHistory),
@@ -262,6 +269,8 @@ class AppContainer(context: Context) {
         sources = listOf(mcp),
         overflow = ToolOutputOverflow(File(shellAccess.workspace, ToolOutputOverflow.DIRECTORY)),
     )
+
+    private fun givableTools(): List<String> = tools.all.map { it.spec.name }.filter(SubagentPermissions::canGive)
 
     private suspend fun saveMcpSession(serverId: String, session: McpOAuthSession) = settings.updateTools { tools ->
         tools.copy(mcpServers = tools.mcpServers.map { if (it.id == serverId) it.copy(oauth = session) else it })
@@ -303,17 +312,29 @@ class AppContainer(context: Context) {
             settings.settings.map { it.tools.mcpServers }.distinctUntilChanged().collect(mcp::sync)
         }
         applicationScope.launch {
-            settings.settings.map { it.tools.phoneUse }.distinctUntilChanged().collect { phoneControl.session.settings.value = it }
+            settings.settings.map { it.tools.subagents.atOnce }.distinctUntilChanged().collect { phoneControl.screens.limit = it + 1 }
+        }
+        applicationScope.launch {
+            settings.settings.map { it.tools.phoneUse }.distinctUntilChanged().collect { phoneUse ->
+                phoneControl.session.settings.value = phoneUse
+                if (!phoneUse.hasBackground || phoneUse.power != phoneServer.power) phoneControl.screens.closeAll()
+                phoneServer.use(phoneUse.power)
+            }
         }
         applicationScope.launch {
             conversations.drafts.collect { drafts ->
                 drafts.forEach { (chatId, draft) ->
                     val awaiting = draft.toolCalls.firstOrNull { it.id == draft.awaitingCallId }
-                    if (awaiting != null && awaiting.drivesPhone()) phoneControl.session.begin(chatId)
+                    if (awaiting != null && !phoneControl.isSentToBackground(chatId) && awaiting.drivesPhone(phoneControl.session.settings.value)) phoneControl.session.begin(chatId)
                 }
                 val active = phoneControl.session.chatId.value
                 if (active != null && active !in drafts) phoneControl.session.end()
+                phoneControl.forgetSentToBackground(keep = drafts.keys + incognitoConversations.drafts.value.keys)
             }
+        }
+        listOf(chatSpace(incognito = false), chatSpace(incognito = true)).forEach { space ->
+            space.runner.subagents.lastPicture = { chatId -> lastPicture(chatId, space.attachments) }
+            applicationScope.launch { ScreenKeeper(phoneControl.screens, space.runner, space.chats).run() }
         }
         listOf(conversations, incognitoConversations).forEach { runner ->
             applicationScope.launch {
@@ -325,7 +346,15 @@ class AppContainer(context: Context) {
         applicationScope.launch(Dispatchers.IO) { incognitoDirectory.deleteRecursively() }
     }
 
+    private suspend fun lastPicture(chatId: String, store: AttachmentStore): Attachment? {
+        val screens = phoneControl.screens
+        val frame = screens.open.value[chatId]?.preview() ?: screens.lastFrames.value[chatId] ?: return null
+        val jpeg = ByteArrayOutputStream().also { frame.compress(Bitmap.CompressFormat.JPEG, PICTURE_QUALITY, it) }.toByteArray()
+        return store.importBytes("screen.jpg", jpeg, forModel = true)
+    }
+
     private companion object {
+        const val PICTURE_QUALITY = 85
         const val FILE_STAGING_DIR = "file-staging"
         const val UPLOADS_DIR = "uploads"
         const val REVISIONS_DIR = "revisions"

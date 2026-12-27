@@ -42,6 +42,17 @@ class ChatTimelineTest {
     )
 
     @Test
+    fun `reports that come one after another are one block`() {
+        fun report(id: String) = row(MessageRole.USER, "report").copy(contextNote = """<subagent id="$id" title="t">""")
+        val messages = listOf(row(MessageRole.USER, "go"), report("a"), report("b"), row(MessageRole.ASSISTANT, "ok"), report("c"))
+
+        val notices = ChatTimeline.build(messages, draft = null).filterIsInstance<ChatItem.SubagentNotice>()
+
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), notices.map { it.subagentIds })
+        assertEquals(messages[1].id, notices.first().id)
+    }
+
+    @Test
     fun `a multi-round reply is one item ending with suggestions, with show_ui hidden`() {
         val messages = listOf(
             row(MessageRole.USER, "найди"),

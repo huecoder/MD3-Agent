@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.subagents
 
+import dev.huecoder.md3agent.data.settings.ToolFilter
 import dev.huecoder.md3agent.data.settings.ToolPermission
 import dev.huecoder.md3agent.data.settings.ToolSettings
 import dev.huecoder.md3agent.mcp.McpTool
@@ -50,13 +51,17 @@ object SubagentPermissions {
         MemorySearchTool.NAME, ListRemindersTool.NAME, UseSkillTool.NAME, TodoWriteTool.NAME,
     )
 
-    fun settle(registry: ToolRegistry, caller: ToolSettings, own: ToolSettings, readOnly: Boolean): ToolSettings {
+    fun settle(registry: ToolRegistry, caller: ToolSettings, own: ToolSettings, readOnly: Boolean, filters: List<ToolFilter> = emptyList()): ToolSettings {
         val permissions = registry.all.associate { tool ->
-            val allowed = tool.spec.name !in WITHHELD && (!readOnly || reads(tool))
+            val name = tool.spec.name
+            val given = name !in WITHHELD || (name == PhoneHandoffTool.NAME && caller.phoneUse.hasBackground)
+            val allowed = given && (!readOnly || reads(tool)) && filters.all { it.allows(name) }
             tool.spec.name to if (allowed) minOf(registry.permission(tool, caller), registry.permission(tool, own)) else ToolPermission.OFF
         }
-        return caller.copy(permissions = permissions)
+        return caller.copy(permissions = permissions, phoneUse = caller.phoneUse.copy(backgroundOnly = caller.phoneUse.hasBackground))
     }
+
+    fun canGive(toolName: String): Boolean = toolName !in WITHHELD
 
     private fun reads(tool: Tool): Boolean = tool.spec.name in READING || (tool is McpTool && tool.remote.readOnly)
 }

@@ -6,8 +6,10 @@ import dev.huecoder.md3agent.subagents.SubagentProgress
 import dev.huecoder.md3agent.tools.ContextualTool
 import dev.huecoder.md3agent.tools.ToolContext
 import dev.huecoder.md3agent.tools.ToolOutcome
+import dev.huecoder.md3agent.tools.booleanProperty
 import dev.huecoder.md3agent.tools.integerProperty
 import dev.huecoder.md3agent.tools.objectSchema
+import dev.huecoder.md3agent.tools.optionalBoolean
 import dev.huecoder.md3agent.tools.optionalInt
 import dev.huecoder.md3agent.tools.optionalString
 import dev.huecoder.md3agent.tools.stringProperty
@@ -23,6 +25,7 @@ class CheckSubagentsTool : ContextualTool {
         parameters = objectSchema(required = emptyList()) {
             stringProperty("id", "Id of one subagent to look into, leave out for all")
             integerProperty("steps", "With id: how many of its latest steps to show, default ${SubagentProgress.DEFAULT_STEPS}", minimum = 1, maximum = SubagentProgress.MAX_STEPS)
+            booleanProperty("picture", "With id: attach a picture of its screen, to see for yourself what it sees. Costs tokens, so only when it matters")
         },
     )
 
@@ -31,8 +34,10 @@ class CheckSubagentsTool : ContextualTool {
     override suspend fun execute(arguments: JsonObject, settings: ToolSettings, context: ToolContext): ToolOutcome {
         val launcher = context.subagents ?: return ToolOutcome.error(RunSubagentTool.UNAVAILABLE)
         val steps = (arguments.optionalInt("steps") ?: SubagentProgress.DEFAULT_STEPS).coerceIn(1, SubagentProgress.MAX_STEPS)
-        val report = launcher.check(arguments.optionalString("id"), steps) ?: return ToolOutcome.error("No subagent with this id in this chat. Call $NAME without id to list them")
-        return ToolOutcome(report)
+        val id = arguments.optionalString("id")
+        val report = launcher.check(id, steps) ?: return ToolOutcome.error("No subagent with this id in this chat. Call $NAME without id to list them")
+        val picture = if (id != null && arguments.optionalBoolean("picture") == true) launcher.picture(id) else null
+        return ToolOutcome(report, attachments = listOfNotNull(picture))
     }
 
     companion object {

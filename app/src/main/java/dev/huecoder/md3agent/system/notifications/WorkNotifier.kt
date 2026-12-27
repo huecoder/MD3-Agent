@@ -220,7 +220,7 @@ class WorkNotifier(
     private fun overlayWillAsk(): Boolean {
         if (settings.approvals != ApprovalSurface.OVERLAY) return false
         val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        return container.phoneControl.isReady() && !locked
+        return container.phoneControl.hasOverlay() && !locked
     }
 
     private suspend fun titleOf(chatId: String): String =

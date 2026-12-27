@@ -129,10 +129,12 @@ object ChatTimeline {
             } else {
                 flushReply(isLatest = false)
                 val reporters = SubagentReport.idsIn(row.contextNote)
-                items += if (reporters.isNotEmpty()) {
-                    ChatItem.SubagentNotice(row.id, row.content, reporters, Attachment.decode(row.attachmentsJson))
-                } else {
-                    ChatItem.User(row.id, row.content, Attachment.decode(row.attachmentsJson), versions[row.id])
+                val attachments = Attachment.decode(row.attachmentsJson)
+                val earlier = items.lastOrNull() as? ChatItem.SubagentNotice
+                when {
+                    reporters.isEmpty() -> items += ChatItem.User(row.id, row.content, attachments, versions[row.id])
+                    earlier == null -> items += ChatItem.SubagentNotice(row.id, row.content, reporters, attachments)
+                    else -> items[items.lastIndex] = earlier.copy(subagentIds = (earlier.subagentIds + reporters).distinct(), attachments = earlier.attachments + attachments)
                 }
             }
         }

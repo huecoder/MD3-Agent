@@ -188,6 +188,7 @@ class PhoneUseOverlay(private val service: AccessibilityService, private val con
             onDrag = ::movePanel,
             onDragEnd = ::savePanelPosition,
             onInputFocus = ::setPanelFocusable,
+            onBackground = ::sendToBackground,
         )
         private val bubbleActions = BubbleActions(
             onOpen = { updatePanel { it.copy(minimized = false) } },
@@ -443,6 +444,12 @@ class PhoneUseOverlay(private val service: AccessibilityService, private val con
                         },
                     ),
                 )
+            }
+        }
+
+        private fun sendToBackground() {
+            container.applicationScope.launch {
+                runCatching { container.phoneControl.sendToBackground(chatId) }.exceptionOrNull()?.let { session.say(it.message.orEmpty()) }
             }
         }
 

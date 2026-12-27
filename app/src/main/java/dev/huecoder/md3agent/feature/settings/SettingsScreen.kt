@@ -71,6 +71,7 @@ data class SettingsDestinations(
     val notifications: () -> Unit,
     val assistantInvoke: () -> Unit,
     val phoneUse: () -> Unit,
+    val subagents: () -> Unit,
     val mcp: () -> Unit,
     val skills: () -> Unit,
     val usage: () -> Unit,
@@ -92,6 +93,7 @@ data class SettingsDestinations(
         SettingsPage.USAGE -> usage()
         SettingsPage.BACKUP -> backup()
         SettingsPage.PHONE_USE -> phoneUse()
+        SettingsPage.SUBAGENTS -> subagents()
         SettingsPage.ACCESS -> access()
         SettingsPage.ASSISTANT_INVOKE -> assistantInvoke()
         SettingsPage.NOTIFICATIONS -> notifications()
@@ -191,6 +193,7 @@ private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: Too
     SettingsPage.USAGE -> stringResource(R.string.settings_usage_summary)
     SettingsPage.BACKUP -> stringResource(R.string.settings_backup_summary)
     SettingsPage.PHONE_USE -> null
+    SettingsPage.SUBAGENTS -> stringResource(R.string.phone_power_off).takeUnless { settings.tools.subagents.enabled }
     SettingsPage.ACCESS -> accessSummary(settings, isAssistant)
     SettingsPage.ASSISTANT_INVOKE -> null
     SettingsPage.NOTIFICATIONS -> null

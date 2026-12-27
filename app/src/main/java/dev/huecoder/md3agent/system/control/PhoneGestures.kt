@@ -7,38 +7,37 @@ import android.graphics.Path
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-class PhoneGestures {
-    suspend fun tap(service: AccessibilityService, x: Int, y: Int): Boolean =
-        dispatch(service, GestureDescription.Builder().addStroke(point(x, y, 0, TAP_MS)).build())
+internal class PhoneGestures(private val service: AccessibilityService) {
+    suspend fun tap(x: Int, y: Int): Boolean =
+        dispatch(GestureDescription.Builder().addStroke(point(x, y, 0, TAP_MS)).build())
 
-    suspend fun longPress(service: AccessibilityService, x: Int, y: Int): Boolean =
-        dispatch(service, GestureDescription.Builder().addStroke(point(x, y, 0, LONG_PRESS_MS)).build())
+    suspend fun longPress(x: Int, y: Int): Boolean =
+        dispatch(GestureDescription.Builder().addStroke(point(x, y, 0, LONG_PRESS_MS)).build())
 
-    suspend fun doubleTap(service: AccessibilityService, x: Int, y: Int): Boolean =
+    suspend fun doubleTap(x: Int, y: Int): Boolean =
         dispatch(
-            service,
             GestureDescription.Builder()
                 .addStroke(point(x, y, 0, TAP_MS))
                 .addStroke(point(x, y, TAP_MS + DOUBLE_TAP_GAP_MS, TAP_MS))
                 .build(),
         )
 
-    suspend fun swipe(service: AccessibilityService, from: ScreenPoint, to: ScreenPoint, durationMs: Long): Boolean =
-        dispatch(service, GestureDescription.Builder().addStroke(StrokeDescription(line(from, to), 0, durationMs)).build())
+    suspend fun swipe(from: ScreenPoint, to: ScreenPoint, durationMs: Long): Boolean =
+        dispatch(GestureDescription.Builder().addStroke(StrokeDescription(line(from, to), 0, durationMs)).build())
 
-    suspend fun swipeAndHold(service: AccessibilityService, from: ScreenPoint, to: ScreenPoint, durationMs: Long): Boolean {
+    suspend fun swipeAndHold(from: ScreenPoint, to: ScreenPoint, durationMs: Long): Boolean {
         val travel = StrokeDescription(line(from, to), 0, durationMs, true)
-        if (!dispatch(service, GestureDescription.Builder().addStroke(travel).build())) return false
+        if (!dispatch(GestureDescription.Builder().addStroke(travel).build())) return false
         val hold = travel.continueStroke(Path().apply { moveTo(to.x.toFloat(), to.y.toFloat()) }, 0, HOLD_MS, false)
-        return dispatch(service, GestureDescription.Builder().addStroke(hold).build())
+        return dispatch(GestureDescription.Builder().addStroke(hold).build())
     }
 
-    suspend fun path(service: AccessibilityService, points: List<ScreenPoint>, durationMs: Long): Boolean {
+    suspend fun path(points: List<ScreenPoint>, durationMs: Long): Boolean {
         val route = Path().apply {
             moveTo(points.first().x.toFloat(), points.first().y.toFloat())
             points.drop(1).forEach { lineTo(it.x.toFloat(), it.y.toFloat()) }
         }
-        return dispatch(service, GestureDescription.Builder().addStroke(StrokeDescription(route, 0, durationMs)).build())
+        return dispatch(GestureDescription.Builder().addStroke(StrokeDescription(route, 0, durationMs)).build())
     }
 
     private fun point(x: Int, y: Int, startMs: Long, durationMs: Long) =
@@ -49,7 +48,7 @@ class PhoneGestures {
         lineTo(to.x.toFloat(), to.y.toFloat())
     }
 
-    private suspend fun dispatch(service: AccessibilityService, gesture: GestureDescription): Boolean =
+    private suspend fun dispatch(gesture: GestureDescription): Boolean =
         suspendCancellableCoroutine { continuation ->
             val callback = object : AccessibilityService.GestureResultCallback() {
                 override fun onCompleted(gestureDescription: GestureDescription?) {
