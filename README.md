@@ -39,14 +39,16 @@
 
 ## Features
 
-- **Phone use**: lets models operate your phone with screenshots and pauses for user input.
+- **Phone use**: lets models operate your phone with screenshots and pauses for user input, through accessibility, Shizuku, or root.
+- **Background screens**: on Android 13+ with Shizuku or root, agents work in apps on their own screen while you keep using the phone.
+- **Subagents**: helpers that work in parallel, each with its own context, tools, and screen.
 - **Models**: ChatGPT sign-in or API keys for OpenAI, Anthropic, Gemini, and OpenAI-compatible servers.
 - **Assistant & voice**: assistant overlay, offline speech recognition, and cloud voice.
 - **Agent runtime**: context compaction, tool permissions, lock-screen protection, file diffs with revert, background commands, and retries.
 - **Extensions**: MCP servers, Skills, bundled Python, and shell access.
 
 <details>
-<summary>Built-in tools (35)</summary>
+<summary>Built-in tools (39)</summary>
 
 | Tool | Description | Default |
 |---|---|---|
@@ -64,6 +66,9 @@
 | `ask_user` | Multiple-choice prompt | Auto |
 | `use_skill` | Load an installed skill | Auto |
 | `todo_write` | Task list | Auto |
+| `run_subagent` | Hand a task to a subagent | Auto |
+| `run_swarm` | Run one task over a list | Ask |
+| `check_subagents`, `stop_subagent` | Check or stop subagents | Auto |
 | `memory_save`, `memory_update`, `memory_delete`, `memory_search` | Long-term memory | Auto |
 | `run_command` | Shell command | Ask |
 | `stop_command` | Stop background command | Auto |
