@@ -292,6 +292,8 @@ class ChatRepository(
 
     fun saveDraft(chatId: String?, text: String, attached: List<Attachment>) = drafts.write(chatId, text, attached)
 
+    suspend fun forgetReasoning(chatId: String) = messageDao.clearReasoningTraces(chatId)
+
     suspend fun recoverInterruptedStreams() = messageDao.markInterruptedStreams()
 
     private fun newMessage(

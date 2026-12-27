@@ -90,12 +90,28 @@ class NativeChatFormatsTest {
         server.enqueue(sse("""{"type":"message_stop"}"""))
         val options = CompletionOptions(reasoningEffort = ReasoningEffort.MEDIUM)
 
-        client.stream(provider(ApiFormat.ANTHROPIC), "claude-x", toolHistory.take(2), options = options).toList()
-        client.stream(provider(ApiFormat.ANTHROPIC), "claude-x", toolHistory, options = options).toList()
+        client.stream(provider(ApiFormat.ANTHROPIC), "claude-haiku-4-5", toolHistory.take(2), options = options).toList()
+        client.stream(provider(ApiFormat.ANTHROPIC), "claude-haiku-4-5", toolHistory, options = options).toList()
 
         val fresh = sentBody().second
         assertEquals("8192", fresh["thinking"]!!.jsonObject["budget_tokens"]!!.jsonPrimitive.content)
         assertNull(sentBody().second["thinking"])
+    }
+
+    @Test
+    fun `newer claude models get adaptive thinking with an effort, also inside a tool loop`() = runTest {
+        val options = CompletionOptions(reasoningEffort = ReasoningEffort.HIGH)
+        val adaptive = listOf("claude-opus-5-6", "claude-sonnet-4-6", "claude-fable-5-2", "anthropic/claude-opus-4.8")
+        val budgeted = listOf("claude-opus-4-5-20251101", "claude-sonnet-4-20250514", "claude-3-7-sonnet-latest")
+        (adaptive + budgeted).forEach { model ->
+            server.enqueue(sse("""{"type":"message_stop"}"""))
+            client.stream(provider(ApiFormat.ANTHROPIC), model, if (model in adaptive) toolHistory else toolHistory.take(2), options = options).toList()
+            val body = sentBody().second
+            val thinking = body["thinking"]!!.jsonObject
+            assertEquals(model, if (model in adaptive) "adaptive" else "enabled", thinking["type"]!!.jsonPrimitive.content)
+            assertEquals(model, "high".takeIf { model in adaptive }, body["output_config"]?.jsonObject?.get("effort")?.jsonPrimitive?.content)
+            assertEquals(model, model in budgeted, "budget_tokens" in thinking)
+        }
     }
 
     @Test
@@ -104,7 +120,7 @@ class NativeChatFormatsTest {
         server.enqueue(sse("""{"candidates":[{"finishReason":"STOP"}]}"""))
         val options = CompletionOptions(reasoningEffort = ReasoningEffort.MAX)
 
-        client.stream(provider(ApiFormat.ANTHROPIC), "claude-x", toolHistory.take(2), options = options).toList()
+        client.stream(provider(ApiFormat.ANTHROPIC), "claude-haiku-4-5", toolHistory.take(2), options = options).toList()
         client.stream(provider(ApiFormat.GEMINI), "gemini-2.5-pro", toolHistory.take(2), options = options).toList()
 
         assertEquals("32000", sentBody().second["thinking"]!!.jsonObject["budget_tokens"]!!.jsonPrimitive.content)

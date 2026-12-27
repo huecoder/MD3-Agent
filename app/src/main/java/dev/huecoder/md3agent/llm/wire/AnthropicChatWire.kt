@@ -7,11 +7,11 @@ import dev.huecoder.md3agent.llm.ProviderEndpoint
 import dev.huecoder.md3agent.llm.ReasoningBlock
 import dev.huecoder.md3agent.llm.ReasoningTrace
 import dev.huecoder.md3agent.llm.TokenUsage
+import dev.huecoder.md3agent.llm.isOfficialAnthropic
+import dev.huecoder.md3agent.llm.isOpenRouter
 import dev.huecoder.md3agent.llm.models.ReasoningEffort
-import dev.huecoder.md3agent.llm.promptFingerprint
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -23,27 +23,35 @@ import okhttp3.RequestBody.Companion.toRequestBody
 object AnthropicChatWire : ChatWire {
     private const val MESSAGES_PATH = "messages"
     private const val OUTPUT_TOKENS = 8_000
+    private const val ADAPTIVE_OUTPUT_TOKENS = 32_000
     private const val ROLE_USER = "user"
     private const val ROLE_ASSISTANT = "assistant"
     private const val THINKING = "thinking"
     private const val REDACTED_THINKING = "redacted_thinking"
+    private const val CLAUDE = "claude"
+    private val BUDGET_THINKING = Regex("claude-3|(?:opus|sonnet|haiku)-4(?![.-][6-9](?!\\d))")
 
     override fun request(endpoint: ProviderEndpoint, chat: ChatRequest): Request = endpoint
         .authorizedRequest(MESSAGES_PATH)
         .header("Accept", "text/event-stream")
-        .post(body(chat).toString().toRequestBody(JSON_MEDIA_TYPE))
+        .post(body(chat, longPrompt = chat.options.longLivedPrompt && endpoint.provider.run { isOfficialAnthropic || isOpenRouter }).toString().toRequestBody(JSON_MEDIA_TYPE))
         .build()
 
     override fun newStream(): ChatStream = AnthropicStream()
 
     private class Message(val role: String, val blocks: MutableList<JsonObject>)
 
-    private fun body(chat: ChatRequest): JsonObject = buildJsonObject {
-        val replay = canReplay(chat)
-        val budget = chat.options.reasoningEffort?.let(::thinkingBudget)?.takeUnless { midToolLoop(chat.turns) && !continuesThinking(chat.turns, replay) }
+    private fun body(chat: ChatRequest, longPrompt: Boolean): JsonObject = buildJsonObject {
+        val turns = chat.replayableTurns(ApiFormat.ANTHROPIC)
+        val adaptive = thinksAdaptively(chat.model)
+        val budget = chat.options.reasoningEffort?.let(::thinkingBudget)?.takeUnless { adaptive || (midToolLoop(turns) && !continuesThinking(turns)) }
         put("model", chat.model)
         put("stream", true)
-        put("max_tokens", OUTPUT_TOKENS + (budget ?: 0))
+        put("max_tokens", if (adaptive) ADAPTIVE_OUTPUT_TOKENS else OUTPUT_TOKENS + (budget ?: 0))
+        chat.options.reasoningEffort?.takeIf { adaptive }?.let(::adaptiveEffort)?.let { effort ->
+            putJsonObject("thinking") { put("type", "adaptive"); put("display", "summarized") }
+            putJsonObject("output_config") { put("effort", effort) }
+        }
         budget?.let { putJsonObject("thinking") { put("type", "enabled"); put("budget_tokens", it) } }
         val system = chat.turns.filter { it.role == ChatTurn.Role.SYSTEM }.joinToString("\n\n") { it.content }
         if (system.isNotBlank()) {
@@ -51,11 +59,11 @@ object AnthropicChatWire : ChatWire {
                 addJsonObject {
                     put("type", "text")
                     put("text", system)
-                    putCacheControl()
+                    put("cache_control", cacheControl(longPrompt))
                 }
             }
         }
-        put("messages", JsonArray(messages(chat.turns, replay).map { message ->
+        put("messages", JsonArray(messages(turns).map { message ->
             buildJsonObject {
                 put("role", message.role)
                 put("content", JsonArray(message.blocks))
@@ -74,15 +82,18 @@ object AnthropicChatWire : ChatWire {
         }
     }
 
-    private fun canReplay(chat: ChatRequest): Boolean {
-        val fingerprint = promptFingerprint(chat.turns, chat.tools)
-        return chat.turns.mapNotNull { it.reasoning }.all { it.matches(ApiFormat.ANTHROPIC, chat.model, fingerprint) }
+    private fun thinksAdaptively(model: String): Boolean = model.contains(CLAUDE, ignoreCase = true) && !BUDGET_THINKING.containsMatchIn(model.lowercase())
+
+    private fun adaptiveEffort(effort: ReasoningEffort): String? = when (effort) {
+        ReasoningEffort.NONE -> null
+        ReasoningEffort.MINIMAL -> ReasoningEffort.LOW.wireName
+        else -> effort.wireName
     }
 
-    private fun messages(turns: List<ChatTurn>, replay: Boolean): List<Message> {
+    private fun messages(turns: List<ChatTurn>): List<Message> {
         val messages = mutableListOf<Message>()
         turns.filter { it.role != ChatTurn.Role.SYSTEM }.forEach { turn ->
-            val blocks = blocksOf(turn, turn.reasoning.takeIf { replay }).ifEmpty { return@forEach }
+            val blocks = blocksOf(turn, turn.reasoning).ifEmpty { return@forEach }
             if (turn.cacheBreakpoint) blocks[blocks.lastIndex] = blocks.last().withCacheControl()
             val role = if (turn.role == ChatTurn.Role.ASSISTANT) ROLE_ASSISTANT else ROLE_USER
             val previous = messages.lastOrNull()
@@ -134,8 +145,8 @@ object AnthropicChatWire : ChatWire {
     private fun midToolLoop(turns: List<ChatTurn>): Boolean =
         turns.lastOrNull { it.role == ChatTurn.Role.ASSISTANT }?.toolCalls?.isNotEmpty() == true
 
-    private fun continuesThinking(turns: List<ChatTurn>, replay: Boolean): Boolean =
-        replay && turns.lastOrNull { it.role == ChatTurn.Role.ASSISTANT }?.reasoning?.leading()?.isNotEmpty() == true
+    private fun continuesThinking(turns: List<ChatTurn>): Boolean =
+        turns.lastOrNull { it.role == ChatTurn.Role.ASSISTANT }?.reasoning?.leading()?.isNotEmpty() == true
 
     private fun thinkingBudget(effort: ReasoningEffort): Int? = when (effort) {
         ReasoningEffort.NONE -> null
@@ -147,11 +158,7 @@ object AnthropicChatWire : ChatWire {
         ReasoningEffort.MAX -> 32_000
     }
 
-    private fun JsonObject.withCacheControl() = JsonObject(this + ("cache_control" to cacheControl))
-
-    private fun JsonObjectBuilder.putCacheControl() = put("cache_control", cacheControl)
-
-    private val cacheControl = buildJsonObject { put("type", "ephemeral") }
+    private fun JsonObject.withCacheControl() = JsonObject(this + ("cache_control" to cacheControl()))
 
     private class OpenBlock(val type: String, var text: String, var signature: String, val data: String) {
         fun finish(): JsonObject = buildJsonObject {

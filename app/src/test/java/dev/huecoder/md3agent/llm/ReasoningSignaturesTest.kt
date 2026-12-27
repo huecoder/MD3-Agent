@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReasoningSignaturesTest {
-    private val model = "claude-x"
+    private val model = "claude-haiku-4-5"
     private val tool = ToolSpec("read_screen", "Reads the screen", Json.parseToJsonElement("""{"type":"object","properties":{}}""").jsonObject)
     private val call = ToolCall("t1", "read_screen", "{}")
     private val thinking = block("""{"type":"thinking","thinking":"plan","signature":"SIG-A"}""")

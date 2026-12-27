@@ -1,6 +1,7 @@
 package dev.huecoder.md3agent.llm.wire
 
 import dev.huecoder.md3agent.data.settings.ApiFormat
+import dev.huecoder.md3agent.data.settings.ProviderProfile
 import dev.huecoder.md3agent.llm.ChatTurn
 import dev.huecoder.md3agent.llm.CompletionEvent
 import dev.huecoder.md3agent.llm.ProviderEndpoint
@@ -8,7 +9,8 @@ import dev.huecoder.md3agent.llm.ProviderException
 import dev.huecoder.md3agent.llm.ReasoningBlock
 import dev.huecoder.md3agent.llm.ReasoningTrace
 import dev.huecoder.md3agent.llm.TokenUsage
-import dev.huecoder.md3agent.llm.promptFingerprint
+import dev.huecoder.md3agent.llm.isOfficialOpenAi
+import dev.huecoder.md3agent.llm.isOpenRouter
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -22,6 +24,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 object OpenAiResponsesWire : ChatWire {
     private const val RESPONSES_PATH = "responses"
     private const val ENCRYPTED_REASONING = "reasoning.encrypted_content"
+    private const val SESSION_HEADER = "session-id"
     private const val SUMMARY_AUTO = "auto"
     private const val IMAGE_GENERATION = "image_generation"
     private const val INSTRUCTIONS_SEPARATOR = "\n\n"
@@ -33,23 +36,28 @@ object OpenAiResponsesWire : ChatWire {
     override fun request(endpoint: ProviderEndpoint, chat: ChatRequest): Request = endpoint
         .authorizedRequest(RESPONSES_PATH)
         .header("Accept", "text/event-stream")
-        .post(body(chat).toString().toRequestBody(JSON_MEDIA_TYPE))
+        .apply { chat.options.sessionId?.takeIf { endpoint.provider.chatGptAuth != null }?.let { header(SESSION_HEADER, it) } }
+        .post(body(chat, endpoint.provider).toString().toRequestBody(JSON_MEDIA_TYPE))
         .build()
 
     override fun newStream(): ChatStream = ResponsesStream()
 
-    private fun body(chat: ChatRequest): JsonObject = buildJsonObject {
+    private fun body(chat: ChatRequest, provider: ProviderProfile): JsonObject = buildJsonObject {
         val effort = chat.options.reasoningEffort
         put("model", chat.model)
         put("stream", true)
         put("store", false)
         val instructions = chat.turns.filter { it.role == ChatTurn.Role.SYSTEM }.joinToString(INSTRUCTIONS_SEPARATOR) { it.content }
-        if (instructions.isNotBlank()) put("instructions", instructions)
-        val fingerprint = promptFingerprint(chat.turns, chat.tools)
-        val replay = chat.turns.mapNotNull { it.reasoning }.all { it.matches(ApiFormat.OPENAI_RESPONSES, chat.model, fingerprint) }
+        val cachesInput = provider.isOfficialOpenAi
+        if (instructions.isNotBlank() && !cachesInput) put("instructions", instructions)
+        chat.options.sessionId?.let { session ->
+            if (provider.chatGptAuth != null) put("prompt_cache_key", session)
+            if (provider.isOpenRouter) put("session_id", session)
+        }
         putJsonArray("input") {
-            chat.turns.filter { it.role != ChatTurn.Role.SYSTEM }.forEach { turn ->
-                inputItems(turn, turn.reasoning.takeIf { replay }).forEach { add(it) }
+            if (instructions.isNotBlank() && cachesInput) add(developerMessage(instructions))
+            chat.replayableTurns(ApiFormat.OPENAI_RESPONSES).filter { it.role != ChatTurn.Role.SYSTEM }.forEach { turn ->
+                inputItems(turn, turn.reasoning).forEach { add(it) }
             }
         }
         if (chat.tools.isNotEmpty() || chat.options.nativeImageTool) {
@@ -87,6 +95,17 @@ object OpenAiResponsesWire : ChatWire {
         ChatTurn.Role.USER -> listOf(userMessage(turn))
         ChatTurn.Role.ASSISTANT -> assistantItems(turn, trace)
         ChatTurn.Role.SYSTEM -> emptyList()
+    }
+
+    private fun developerMessage(text: String): JsonObject = buildJsonObject {
+        put("type", "message")
+        put("role", "developer")
+        putJsonArray("content") {
+            addJsonObject {
+                put("type", "input_text")
+                put("text", text)
+            }
+        }
     }
 
     private fun userMessage(turn: ChatTurn): JsonObject = buildJsonObject {

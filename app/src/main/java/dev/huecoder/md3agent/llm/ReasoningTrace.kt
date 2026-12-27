@@ -38,4 +38,4 @@ private const val PART_SEPARATOR = "\u0001"
 private const val FIELD_SEPARATOR = "\u0000"
 private const val HEX = 16
 private const val BAD_REQUEST = 400
-private val REJECTION_MARKERS = listOf("thinking", "signature", "reasoning")
+private val REJECTION_MARKERS = listOf("thinking", "signature", "reasoning", "bound to a different conversation")

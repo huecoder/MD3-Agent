@@ -28,6 +28,8 @@ data class CompletionOptions(
     val output: ModelOutput = ModelOutput.TEXT,
     val explicitCaching: Boolean = false,
     val nativeImageTool: Boolean = false,
+    val sessionId: String? = null,
+    val longLivedPrompt: Boolean = false,
 )
 
 data class ToolSpec(val name: String, val description: String, val parameters: JsonObject)

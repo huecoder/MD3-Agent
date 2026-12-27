@@ -51,7 +51,7 @@ class McpToolbox(
 
     override fun tools(): List<Tool> {
         val seen = mutableSetOf<String>()
-        return _states.value.values.filterIsInstance<McpServerState.Ready>().flatMap { it.tools }.filter { seen.add(it.spec.name) }
+        return _states.value.values.filterIsInstance<McpServerState.Ready>().flatMap { ready -> ready.tools.sortedBy { it.spec.name } }.filter { seen.add(it.spec.name) }
     }
 
     @Synchronized

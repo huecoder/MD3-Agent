@@ -308,6 +308,9 @@ abstract class MessageDao {
     )
     abstract fun observeUsage(since: Long): Flow<List<UsageRow>>
 
+    @Query("UPDATE messages SET reasoningTraceJson = NULL WHERE chatId = :chatId")
+    abstract suspend fun clearReasoningTraces(chatId: String)
+
     @Query("UPDATE messages SET status = 'CANCELLED' WHERE status = 'STREAMING'")
     abstract suspend fun markInterruptedStreams()
 }

@@ -47,7 +47,7 @@ class ReasoningReplayTest {
     }
 
     @Test
-    fun `only the tool rounds after the last user message carry their trace`() {
+    fun `every tool round keeps its trace so the sent history never changes`() {
         val turns = TurnAssembler.assemble(
             "sys",
             listOf(
@@ -63,7 +63,7 @@ class ReasoningReplayTest {
         )
 
         val assistants = turns.filter { it.role == dev.huecoder.md3agent.llm.ChatTurn.Role.ASSISTANT }
-        assertNull(assistants[0].reasoning)
+        assertEquals(trace, assistants[0].reasoning)
         assertNull(assistants[1].reasoning)
         assertEquals(trace, assistants[2].reasoning)
     }

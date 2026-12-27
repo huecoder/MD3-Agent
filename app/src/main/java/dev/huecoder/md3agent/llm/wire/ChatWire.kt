@@ -7,11 +7,14 @@ import dev.huecoder.md3agent.llm.CompletionOptions
 import dev.huecoder.md3agent.llm.ProviderEndpoint
 import dev.huecoder.md3agent.llm.ProviderException
 import dev.huecoder.md3agent.llm.ToolSpec
+import dev.huecoder.md3agent.llm.promptFingerprint
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 
@@ -21,6 +24,16 @@ data class ChatRequest(
     val tools: List<ToolSpec>,
     val options: CompletionOptions,
 )
+
+internal fun ChatRequest.replayableTurns(format: ApiFormat): List<ChatTurn> {
+    val fingerprint = promptFingerprint(turns, tools)
+    return turns.map { turn -> if (turn.reasoning?.matches(format, model, fingerprint) == false) turn.copy(reasoning = null) else turn }
+}
+
+internal fun cacheControl(longLived: Boolean = false): JsonObject = buildJsonObject {
+    put("type", "ephemeral")
+    if (longLived) put("ttl", "1h")
+}
 
 interface ChatWire {
     fun request(endpoint: ProviderEndpoint, chat: ChatRequest): Request

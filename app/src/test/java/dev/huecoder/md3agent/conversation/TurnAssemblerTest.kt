@@ -78,6 +78,21 @@ class TurnAssemblerTest {
     }
 
     @Test
+    fun `the end of the previous request is marked next to the prompt and the newest turn`() {
+        val turns = assemble(
+            listOf(
+                row(MessageRole.USER, "one"),
+                row(MessageRole.ASSISTANT, "answer"),
+                row(MessageRole.USER, "two"),
+                row(MessageRole.ASSISTANT, "answer"),
+                row(MessageRole.USER, "three"),
+            ),
+        )
+
+        assertEquals(listOf(0, 3, 5), turns.indices.filter { turns[it].cacheBreakpoint })
+    }
+
+    @Test
     fun `nothing is added when there is no cut off answer`() {
         val history = listOf(row(MessageRole.USER, "привет"))
 

@@ -67,13 +67,13 @@ internal object ModelHeuristics {
         "dall-e|imagen|(?<![a-z])flux|seedream|stable-diffusion|sdxl|sd3|midjourney|recraft|ideogram|cogview|hidream|qwen-image|hunyuan-image|kolors|playground-v",
     )
     private val REASONING = Regex(
-        "(?<![a-z0-9])o[1-9](?![0-9])|gpt-5|gpt-oss|thinking|reason|(?<![a-z0-9])r1(?![0-9])|qwq|qvq|magistral|" +
-            "claude-(3[.-]7|opus-4|sonnet-4|haiku-4|(opus|sonnet|haiku)-[5-9]|[4-9])|gemini-(2[.]5|[3-9])|grok-(3-mini|[4-9])|" +
+        "(?<![a-z0-9])o[1-9](?![0-9])|gpt-[5-9]|gpt-oss|thinking|reason|(?<![a-z0-9])r1(?![0-9])|qwq|qvq|magistral|" +
+            "claude-(3[.-]7|fable|mythos|opus-4|sonnet-4|haiku-4|(opus|sonnet|haiku)-[5-9]|[4-9])|gemini-(2[.]5|[3-9])|grok-(3-mini|[4-9])|" +
             "kimi-k2[.-]?(5|thinking)|glm-(4[.][5-9]|[5-9])|qwen3|qwen-?[4-9]|deepseek-(v3[.][1-9]|v[4-9])|minimax-m|" +
             "nemotron.*(super|ultra|nano)|mimo|step-?3|seed-?[1-9]|muse-spark|phi-4-(mini-)?reasoning",
     )
     private val VISION = Regex(
-        "gpt-4o|gpt-4[.]1|gpt-4-turbo|gpt-5|(?<![a-z0-9])o[34](?![0-9])|claude-(3|sonnet|opus|haiku|[4-9])|gemini|gemma-?[3-9]|" +
+        "gpt-4o|gpt-4[.]1|gpt-4-turbo|gpt-[5-9]|(?<![a-z0-9])o[34](?![0-9])|claude-(3|sonnet|opus|haiku|fable|mythos|[4-9])|gemini|gemma-?[3-9]|" +
             "llama-?4|llama-3[.]2-.*vision|pixtral|mistral-(small|medium)-3|(?<![a-z])vl(?![a-z])|vision|qvq|omni|kimi-k2[.]5|" +
             "grok-[4-9]|glm-[0-9.]+v|muse|step-?3|seed-?1[.][5-9]|nova-(lite|pro|premier)|phi-4-multimodal|minimax-(m2[.]5|vl)",
     )
