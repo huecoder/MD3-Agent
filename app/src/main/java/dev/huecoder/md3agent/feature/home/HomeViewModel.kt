@@ -83,7 +83,7 @@ private data class Filters(val filter: ChatFilter, val selection: Set<String>)
 class HomeViewModel(
     private val chats: ChatRepository,
     private val settings: SettingsRepository,
-    runner: ConversationRunner,
+    private val runner: ConversationRunner,
     initialFilter: ChatFilter = ChatFilter.All,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) : ViewModel() {
@@ -176,10 +176,17 @@ class HomeViewModel(
 
     fun unarchive(chatIds: Set<String>) = update(chatIds) { chats.unarchive(it) }
 
-    fun deleteForever(chatIds: Set<String>) = update(chatIds) { chats.deleteForever(it) }
+    fun deleteForever(chatIds: Set<String>) = update(chatIds) {
+        stopReplies(it)
+        chats.deleteForever(it)
+    }
 
     fun emptyTrash() {
-        viewModelScope.launch { chats.emptyTrash() }
+        val trashed = state.value.visibleIds
+        viewModelScope.launch {
+            stopReplies(trashed)
+            chats.emptyTrash()
+        }
     }
 
     fun undo(notice: HomeNotice) = when (notice) {
@@ -212,6 +219,11 @@ class HomeViewModel(
             }.getOrNull()
             _notices.send(if (ids.isNullOrEmpty()) HomeNotice.TransferFailed else HomeNotice.Imported(ids.toSet()))
         }
+    }
+
+    private suspend fun stopReplies(chatIds: Collection<String>) = chatIds.forEach {
+        runner.subagents.stopAll(it)
+        runner.cancelAndWait(it)
     }
 
     private fun update(chatIds: Set<String>, change: suspend (Set<String>) -> Unit) {
