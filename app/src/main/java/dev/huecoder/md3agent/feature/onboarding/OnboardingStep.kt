@@ -2,20 +2,20 @@ package dev.huecoder.md3agent.feature.onboarding
 
 import dev.huecoder.md3agent.data.settings.ModePreset
 
-enum class OnboardingStep(val calm: Boolean) {
-    WELCOME(calm = false),
-    ABOUT(calm = true),
-    GOALS(calm = true),
-    EXPERIENCE(calm = true),
-    PLACES(calm = true),
-    MODE(calm = true),
-    AGENTS(calm = false),
-    ABILITIES(calm = true),
-    PROVIDER(calm = true),
-    ASSISTANT(calm = true),
-    PERMISSIONS(calm = true),
-    FIRST_AGENT(calm = true),
-    DONE(calm = true),
+enum class OnboardingStep {
+    WELCOME,
+    ABOUT,
+    GOALS,
+    EXPERIENCE,
+    PLACES,
+    MODE,
+    AGENTS,
+    ABILITIES,
+    PROVIDER,
+    ASSISTANT,
+    PERMISSIONS,
+    FIRST_AGENT,
+    DONE,
 }
 
 data class FlowFacts(

@@ -24,10 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.feature.onboarding.pages.AbilitiesPage
 import dev.huecoder.md3agent.feature.onboarding.pages.AboutPage
@@ -42,9 +39,6 @@ import dev.huecoder.md3agent.feature.onboarding.pages.ModePage
 import dev.huecoder.md3agent.feature.onboarding.pages.PlacesPage
 import dev.huecoder.md3agent.feature.onboarding.pages.ProviderPage
 import dev.huecoder.md3agent.feature.onboarding.pages.WelcomePage
-import dev.huecoder.md3agent.feature.onboarding.scene.BackdropCanvas
-import dev.huecoder.md3agent.feature.onboarding.scene.BackdropScene
-import dev.huecoder.md3agent.feature.onboarding.scene.ScenePlan
 import dev.huecoder.md3agent.ui.components.appViewModel
 import dev.huecoder.md3agent.ui.haptics.rememberHaptics
 import dev.huecoder.md3agent.ui.locale.AppLocale
@@ -78,23 +72,15 @@ fun OnboardingScreen(retake: Boolean, onCustomProvider: () -> Unit, onFinished: 
 private fun OnboardingContent(state: OnboardingState, viewModel: OnboardingViewModel, retake: Boolean, onCustomProvider: () -> Unit, onFinished: (openChat: Boolean) -> Unit) {
     val steps = state.steps
     val pager = rememberPagerState { steps.size }
-    val scene = remember { BackdropScene() }
-    val poses = remember(steps) { steps.mapIndexed { index, step -> ScenePlan.pose(index, step.calm) } }
     val currentSteps by rememberUpdatedState(steps)
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     val animations = remember { ValueAnimator.areAnimatorsEnabled() }
-    val lifecycleOwner = LocalLifecycleOwner.current
     val page = pager.currentPage.coerceIn(steps.indices)
     val step = steps[page]
     var departing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(pager) { snapshotFlow { pager.currentPage + pager.currentPageOffsetFraction }.collect { scene.position = it } }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { currentSteps.getOrNull(it)?.let(viewModel::markShown) } }
-    LaunchedEffect(animations, scene, scene.stage) {
-        if (!animations || scene.stage == null) return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { scene.run() }
-    }
 
     fun go(target: Int) {
         if (target !in steps.indices || target == pager.currentPage) return
@@ -130,7 +116,6 @@ private fun OnboardingContent(state: OnboardingState, viewModel: OnboardingViewM
     )
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        BackdropCanvas(scene, poses, Modifier.fillMaxSize())
         DeliberateTouch {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 if (step != OnboardingStep.DONE) SkipButton(onSkip = ::skip)
@@ -147,7 +132,7 @@ private fun OnboardingContent(state: OnboardingState, viewModel: OnboardingViewM
                     }
                 }
                 OnboardingBar(
-                    progress = { ((scene.position + 1f) / steps.size).coerceIn(0f, 1f) },
+                    progress = { ((pager.currentPage + pager.currentPageOffsetFraction + 1f) / steps.size).coerceIn(0f, 1f) },
                     leading = when {
                         page > 0 -> BarLeading.BACK
                         retake -> BarLeading.NONE
