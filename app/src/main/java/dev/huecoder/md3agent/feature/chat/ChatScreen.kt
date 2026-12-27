@@ -181,7 +181,11 @@ fun ChatScreen(
     }
     val subagentGroups = remember(state.messages, subagents) { SubagentList.groups(state.messages, subagents) }
     val currentSubagents = remember(state.messages, subagents) { SubagentList.current(state.messages, subagents) }
-    val dockedSubagents = openedSubagents?.let { group -> if (group == CURRENT_SUBAGENTS) currentSubagents else subagentGroups[group].orEmpty() } ?: currentSubagents
+    val dockedSubagents = when (val group = openedSubagents) {
+        null, CURRENT_SUBAGENTS -> currentSubagents
+        ALL_SUBAGENTS -> subagents.asReversed()
+        else -> subagentGroups[group].orEmpty()
+    }
     if (dockedSubagents.isEmpty()) openedSubagents = null
     val openSubagent = { id: String -> onOpenSubagent(id, state.incognito) }
     val subagentLinks = remember(subagentGroups, subagents) {
@@ -329,6 +333,8 @@ fun ChatScreen(
                             onLookChange = viewModel::setLook,
                             modifier = barModifier,
                             onToggleIncognito = { incognito = !incognito }.takeIf { chatId == null && !state.isStarted },
+                            subagents = subagents,
+                            onOpenSubagents = { openedSubagents = ALL_SUBAGENTS },
                         )
                     }
                     Scaffold(
@@ -704,6 +710,7 @@ fun EmptyConversation(
 }
 
 private const val CURRENT_SUBAGENTS = "current"
+private const val ALL_SUBAGENTS = "all"
 private val DOCK_GAP = 4.dp
 
 private class VersionJump(val targetId: String, val offset: Int)

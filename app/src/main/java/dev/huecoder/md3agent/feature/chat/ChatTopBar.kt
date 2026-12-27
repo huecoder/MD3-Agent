@@ -36,6 +36,7 @@ import com.composables.icons.materialsymbols.rounded.Edit
 import com.composables.icons.materialsymbols.rounded.More_vert
 import com.composables.icons.materialsymbols.rounded.Palette
 import com.composables.icons.materialsymbols.rounded.Smart_toy
+import com.composables.icons.materialsymbols.rounded.Workspaces
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.chat.ChatLook
 import dev.huecoder.md3agent.data.settings.ChatHeaderStyle
@@ -59,6 +60,8 @@ class ChatMenuActions(
     val look: () -> Unit,
     val delete: () -> Unit,
     val toggleIncognito: (() -> Unit)? = null,
+    val subagents: List<SubagentUi> = emptyList(),
+    val openSubagents: () -> Unit = {},
 ) {
     companion object {
         val None = ChatMenuActions({}, {}, {}, {}, {})
@@ -77,6 +80,8 @@ fun ChatTopBar(
     onLookChange: (ChatLook) -> Unit,
     modifier: Modifier = Modifier,
     onToggleIncognito: (() -> Unit)? = null,
+    subagents: List<SubagentUi> = emptyList(),
+    onOpenSubagents: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<ChatDialog?>(null) }
     val actions = ChatMenuActions(
@@ -86,6 +91,8 @@ fun ChatTopBar(
         look = { dialog = ChatDialog.LOOK },
         delete = { dialog = ChatDialog.DELETE },
         toggleIncognito = onToggleIncognito,
+        subagents = subagents,
+        openSubagents = onOpenSubagents,
     )
     when (state.header) {
         ChatHeaderStyle.COMPACT -> CompactChatHeader(
@@ -224,6 +231,18 @@ internal fun ColumnScope.ChatMenuItems(state: ChatUiState, actions: ChatMenuActi
         leadingIcon = { Icon(MaterialSymbols.Rounded.Smart_toy, contentDescription = null) },
         onClick = { dismiss(); actions.pickModel() },
     )
+    if (actions.subagents.isNotEmpty()) {
+        DropdownMenuItem(
+            text = {
+                Column {
+                    Text(stringResource(R.string.subagents_title))
+                    Text(actions.subagents.countText(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            },
+            leadingIcon = { Icon(MaterialSymbols.Rounded.Workspaces, contentDescription = null) },
+            onClick = { dismiss(); actions.openSubagents() },
+        )
+    }
     DropdownMenuItem(
         text = { Text(stringResource(R.string.home_rename)) },
         leadingIcon = { Icon(MaterialSymbols.Rounded.Edit, contentDescription = null) },
