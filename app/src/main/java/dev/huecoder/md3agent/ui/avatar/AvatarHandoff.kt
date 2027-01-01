@@ -15,8 +15,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -30,8 +32,8 @@ class AvatarHandoff {
     private val progress = Animatable(0f)
     private val squash = Animatable(0f)
     private var start: Rect? = null
-    private var homeBounds: Rect? = null
-    private var target: Rect? by mutableStateOf(null)
+    private var home: LayoutCoordinates? = null
+    private var target: LayoutCoordinates? by mutableStateOf(null)
 
     var phase: Phase by mutableStateOf(Phase.IDLE)
         private set
@@ -40,8 +42,7 @@ class AvatarHandoff {
     val greetingAlpha: Float get() = greeting.value
 
     suspend fun play() {
-        val from = homeBounds ?: return
-        start = from
+        if (home.liveBounds() == null) return
         greeting.snapTo(1f)
         progress.snapTo(0f)
         squash.snapTo(0f)
@@ -50,10 +51,12 @@ class AvatarHandoff {
             greeting.animateTo(0f, tween(FADE_MS))
             phase = Phase.WAITING
             squash.animateTo(CROUCH, tween(CROUCH_MS))
-            val landing = withTimeoutOrNull(TARGET_TIMEOUT_MS) { snapshotFlow { target }.filterNotNull().first() } ?: return
+            withTimeoutOrNull(TARGET_TIMEOUT_MS) { snapshotFlow { target }.filterNotNull().first() } ?: return
+            val landing = target.liveBounds() ?: return
             if (landing.width <= 0f) return
             phase = Phase.JUMPING
             squash.animateTo(0f, tween(CROUCH_MS))
+            start = home.liveBounds() ?: return
             progress.animateTo(1f, tween(JUMP_MS, easing = JumpEasing))
             phase = Phase.LANDED
             squash.animateTo(0f, LANDING_SPEC, initialVelocity = LANDING_KICK)
@@ -63,26 +66,32 @@ class AvatarHandoff {
     }
 
     fun avatarModifier(): Modifier = Modifier
-        .onGloballyPositioned { homeBounds = it.boundsInRoot() }
+        .onGloballyPositioned { home = it }
         .graphicsLayer { applyFlight() }
 
-    fun targetModifier(): Modifier = Modifier.onGloballyPositioned { target = it.boundsInRoot() }
+    fun targetModifier(): Modifier = Modifier.onGloballyPositioned { target = it }
 
     private fun GraphicsLayerScope.applyFlight() {
-        val from = start ?: return
-        val to = target
+        if (phase == Phase.IDLE) return
         val travel = progress.value
-        if (to != null && travel > 0f) {
+        val squeeze = squash.value
+        var shrink = 1f
+        val from = start
+        val to = target.liveBounds()
+        val current = home.liveBounds()
+        if (from != null && to != null && current != null && travel > 0f) {
             val arc = from.height * ARC_HEIGHTS * 4f * travel * (1f - travel)
             val center = lerp(from.center, to.center, travel) - Offset(0f, arc)
-            translationX = center.x - from.center.x
-            translationY = center.y - from.center.y
+            translationX = center.x - current.center.x
+            translationY = center.y - current.center.y
+            shrink = lerp(1f, to.width / from.width, travel)
         }
-        val shrink = if (to == null) 1f else lerp(1f, to.width / from.width, travel)
-        val squeeze = squash.value
         scaleX = shrink * (1f + squeeze * SQUASH_SPREAD)
         scaleY = shrink * (1f - squeeze)
     }
+
+    private fun LayoutCoordinates?.liveBounds(): Rect? =
+        this?.takeIf { it.isAttached }?.let { Rect(it.positionInRoot(), it.size.toSize()) }
 
     private fun reset() {
         phase = Phase.IDLE
