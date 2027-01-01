@@ -76,7 +76,9 @@ class MemoryViewModel(
         _probe.value = EmbeddingProbe.Idle
     }
 
-    fun selectKind(kind: EmbeddingKind) = edit { it.copy(embeddingKind = kind) }
+    fun selectKind(kind: EmbeddingKind) = edit {
+        if (it.embeddingKind == kind) it else it.copy(embeddingKind = kind, embeddingModel = "")
+    }
 
     fun loadModels(force: Boolean = false) {
         val current = draft.current?.trimmed()?.takeIf { it.canListModels } ?: return

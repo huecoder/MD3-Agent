@@ -166,13 +166,17 @@ data class MemorySettings(
         get() = canListModels && model.isNotBlank()
 
     val model: String
-        get() = embeddingModel.trim().ifEmpty { if (embeddingKind == EmbeddingKind.GEMINI) GEMINI_MODEL else "" }
+        get() {
+            val chosen = embeddingModel.trim()
+            if (embeddingKind != EmbeddingKind.GEMINI) return chosen
+            return chosen.takeUnless { '/' in it.removePrefix("models/") }.orEmpty().ifEmpty { GEMINI_MODEL }
+        }
 
     val embeddingSignature: String
         get() = "$embeddingKind:$model"
 
     val baseUrl: String
-        get() = embeddingBaseUrl.trim().ifEmpty { if (embeddingKind == EmbeddingKind.GEMINI) GEMINI_BASE_URL else "" }
+        get() = if (embeddingKind == EmbeddingKind.GEMINI) GEMINI_BASE_URL else embeddingBaseUrl.trim()
 
     fun asEndpointProfile() = ProviderProfile(
         id = ENDPOINT_ID,
