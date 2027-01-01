@@ -29,12 +29,10 @@ import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
 import com.mikepenz.markdown.compose.components.MarkdownComponents
 import com.mikepenz.markdown.compose.components.markdownComponents
-import com.mikepenz.markdown.compose.elements.highlightedCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownImage
 import com.mikepenz.markdown.compose.elements.MarkdownParagraph
 import com.mikepenz.markdown.compose.extendedspans.ExtendedSpans
 import com.mikepenz.markdown.compose.extendedspans.RoundedCornerSpanPainter
-import com.mikepenz.markdown.compose.elements.highlightedCodeFence
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
@@ -138,8 +136,8 @@ private val roundedSpans: @Composable () -> ExtendedSpans = {
 }
 
 private val appMarkdownComponents: MarkdownComponents = markdownComponents(
-    codeFence = highlightedCodeFence,
-    codeBlock = highlightedCodeBlock,
+    codeFence = { model -> HighlightedCodeFence(model) },
+    codeBlock = { model -> HighlightedCodeBlock(model) },
     image = { model -> InTextPicture(model) },
     paragraph = { model -> FormulaParagraph(model) },
     table = { model -> ChatTable(model) },
