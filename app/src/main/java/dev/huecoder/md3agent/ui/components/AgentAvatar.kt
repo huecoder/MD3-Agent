@@ -27,6 +27,7 @@ fun AgentAvatar(
     knockout: KnockoutStage? = null,
     watchingBelow: Boolean = false,
     lookAt: Offset = Offset.Zero,
+    wandering: Boolean = false,
 ) {
     if (look.isSubagent) {
         SubagentAvatar(if (isWorking) OrbMood.WORKING else OrbMood.RESTING, modifier, size, look.tint)
@@ -47,6 +48,7 @@ fun AgentAvatar(
         knockout = knockout,
         watchingBelow = watchingBelow,
         lookAt = lookAt,
+        wandering = wandering,
     )
 }
 

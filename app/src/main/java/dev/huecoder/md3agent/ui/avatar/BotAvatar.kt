@@ -52,11 +52,15 @@ fun BotAvatar(
     knockout: KnockoutStage? = null,
     watchingBelow: Boolean = false,
     lookAt: Offset = Offset.Zero,
+    wandering: Boolean = false,
+    happy: Boolean = false,
+    turn: () -> Float = { 0f },
 ) {
     val shapes = remember(restShape, workingShapes) { BotShapes.of(restShape, workingShapes) }
     val motion = remember(shapes) { BotMotion(shapes, startWorking = isWorking) }
     val punch = remember { BotPunch() }
     val face = remember { BotFace() }
+    val petting = remember { BotPetting() }
     val listening = remember { BotListening() }
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
@@ -68,12 +72,13 @@ fun BotAvatar(
 
     LaunchedEffect(motion, isWorking) { if (isWorking) motion.work() else motion.rest() }
     LaunchedEffect(motion) { motion.blinkForever() }
-    LaunchedEffect(face, punch, knockout, punchable) {
-        if (!punchable && knockout == null) return@LaunchedEffect
+    val isHappy by rememberUpdatedState(happy)
+    LaunchedEffect(face, punch, knockout) {
         face.follow {
             when {
                 knockout?.isDazed == true -> EyeGlyph.Cross
                 punch.isSqueezing -> EyeGlyph.Squint
+                isHappy -> EyeGlyph.Happy
                 else -> EyeGlyph.Plain
             }
         }
@@ -95,6 +100,11 @@ fun BotAvatar(
             if (watchingBelow) motion.watchBelow() else motion.lookTo(lookAt, GazeSprings.Home)
         }
     }
+    if (wandering && !isListening) {
+        LaunchedEffect(motion, typing) {
+            motion.wander { typing != null && SystemClock.uptimeMillis() - typing.lastKeyAt < TYPING_FOCUS_MS }
+        }
+    }
 
     val touch = if (punchable) {
         Modifier.pointerInput(punch) {
@@ -111,6 +121,8 @@ fun BotAvatar(
                     }
                     return@awaitEachGesture
                 }
+                val touchKind = with(petting) { follow(down, half, scope, onStroke = haptics::tick) }
+                if (touchKind != TouchKind.TAP) return@awaitEachGesture
                 val landed = punch.hit(direction, SystemClock.uptimeMillis(), scope)
                 scope.launch { motion.brace() }
                 if (landed.isKnockout && stage != null && centerInRoot.isSpecified) {
@@ -149,18 +161,22 @@ fun BotAvatar(
         val recoil = punch.recoil.value * side
         translate(recoil.x, recoil.y) {
             squashed(punch.axis, punch.squash.value) {
-                rotate(motion.rotation.value) { drawBody(motion, side, bodyColor) }
+                if (petting.isMoving) {
+                    drawPath(motion.morph.asCubics(motion.progress.value).toJellyPath(petting, side, motion.rotation.value), bodyColor)
+                } else {
+                    rotate(motion.rotation.value) { drawBody(motion, side, bodyColor) }
+                }
                 val look = if (knockout?.isDazed == true) Offset.Zero else motion.gaze.value + punch.gazeKick.value
                 val (left, right) = BotGeometry.eyes(
-                    orientation = knockout?.orientation ?: Orientation.Identity,
-                    blink = motion.blink.value,
+                    orientation = turnedBy(turn()) ?: knockout?.orientation ?: Orientation.Identity,
+                    blink = maxOf(motion.blink.value, petting.lids * PETTED_LIDS),
                     safeRadius = shapes.safeRadius,
                     gaze = BotGeometry.gazeTowards(look.x, look.y),
                     wobble = motion.wobble,
                     glyph = face.glyph,
                     scale = face.scale.value,
                 )
-                listOfNotNull(left, right).forEach { drawPath(it.toPath(side, center.x, center.y), eyeColor) }
+                listOfNotNull(left, right).forEach { drawPath(it.toJellyPath(petting, side, center), eyeColor) }
             }
         }
     }
@@ -182,6 +198,10 @@ private fun DrawScope.drawBody(motion: BotMotion, side: Float, color: Color) {
     drawPath(path, color)
 }
 
+private fun turnedBy(radians: Float): Orientation? = if (radians == 0f) null else Orientation.around(Vec3.Down, radians)
+
+private const val TYPING_FOCUS_MS = 3_000L
+private const val PETTED_LIDS = 0.94f
 private const val BULGE = 0.45f
 private val PHYSICS_METER = 64.dp
 private val LISTENING_GAZE = Offset(0f, -0.35f)

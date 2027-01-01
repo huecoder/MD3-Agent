@@ -696,6 +696,7 @@ fun EmptyConversation(
             typing = typing,
             listeningLevel = listeningLevel,
             knockout = knockout,
+            wandering = interactive,
         )
         Text(
             rememberGreeting(),

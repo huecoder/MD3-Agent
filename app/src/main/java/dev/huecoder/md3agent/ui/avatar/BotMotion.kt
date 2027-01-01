@@ -78,6 +78,8 @@ class BotMotion(private val shapes: BotShapes, startWorking: Boolean) {
 
     suspend fun lookTo(target: Offset, spec: AnimationSpec<Offset>) = eyes.lookTo(target, spec)
 
+    suspend fun wander(isBusy: () -> Boolean) = eyes.wander { phase != Phase.RESTING || isBusy() }
+
     suspend fun blinkForever() = eyes.blinkForever()
 
     private suspend fun finishCurrent() {

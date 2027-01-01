@@ -37,6 +37,16 @@ class EyeMotion {
         }
     }
 
+    suspend fun wander(isBusy: () -> Boolean) {
+        while (true) {
+            delay(Random.nextLong(WANDER_MIN_MS, WANDER_MAX_MS))
+            if (isBusy()) continue
+            val quick = Random.nextFloat() < SACCADE_CHANCE
+            val target = if (Random.nextFloat() < HOME_CHANCE) Offset.Zero else Offset(Random.nextFloat() * 2f - 1f, (Random.nextFloat() * 2f - 1f) * VERTICAL_RANGE)
+            lookTo(target, if (quick) GazeSprings.Saccade else GazeSprings.Glance)
+        }
+    }
+
     suspend fun blinkForever() {
         while (true) {
             delay(Random.nextLong(BLINK_MIN_GAP_MS, BLINK_MAX_GAP_MS))
@@ -57,6 +67,9 @@ class EyeMotion {
         const val WOBBLE_SPEED = 6f
         const val VERTICAL_RANGE = 0.8f
         const val SACCADE_CHANCE = 0.3f
+        const val WANDER_MIN_MS = 900L
+        const val WANDER_MAX_MS = 2_600L
+        const val HOME_CHANCE = 0.35f
         const val GAZE_HOLD_MIN_MS = 300L
         const val GAZE_HOLD_MAX_MS = 1_400L
         const val BLINK_MIN_GAP_MS = 2_200L

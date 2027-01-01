@@ -6,18 +6,23 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
+import dev.huecoder.md3agent.ui.haptics.rememberHaptics
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -93,9 +98,18 @@ fun SubagentOrb(
     ring: Color = Color.Unspecified,
 ) {
     val motion = remember { OrbMotion() }
+    val petting = remember { BotPetting() }
+    val haptics = rememberHaptics()
+    val scope = rememberCoroutineScope()
     LaunchedEffect(motion, mood) { motion.settleInto(mood) }
     LaunchedEffect(motion) { motion.eyes.blinkForever() }
-    Canvas(modifier.size(size)) {
+    val touch = Modifier.pointerInput(petting) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            with(petting) { follow(down, this@pointerInput.size.width / 2f, scope, sharesTouch = true, onStroke = haptics::tick) }
+        }
+    }
+    Canvas(modifier.size(size).then(touch)) {
         val side = this.size.minDimension
         val body = side * BODY_SHARE
         val radius = body / 2f
@@ -104,17 +118,17 @@ fun SubagentOrb(
             if (ring.isSpecified) drawCircle(ring, radius + side * RING_SHARE)
             val squash = motion.squash.value
             scale(1f + squash * BULGE, 1f - squash, pivot = Offset(center.x, center.y + radius)) {
-                drawCircle(bodyColor, radius)
+                if (petting.isMoving) drawPath(jellyCircle(petting, radius, center), bodyColor) else drawCircle(bodyColor, radius)
                 val gaze = motion.eyes.gaze.value * (1f - sleeping)
                 val (left, right) = BotGeometry.eyes(
                     orientation = Orientation.around(Vec3.Down, motion.turn.value),
-                    blink = maxOf(motion.eyes.blink.value, sleeping),
+                    blink = maxOf(motion.eyes.blink.value, sleeping, petting.lids * PETTED_LIDS),
                     safeRadius = EYE_SPHERE,
                     gaze = BotGeometry.gazeTowards(gaze.x, gaze.y),
                     wobble = motion.eyes.wobble,
                     shape = OrbEyes,
                 )
-                listOfNotNull(left, right).forEach { drawPath(it.toPath(body, center.x, center.y), eyeColor) }
+                listOfNotNull(left, right).forEach { drawPath(it.toJellyPath(petting, body, center), eyeColor) }
             }
         }
     }
@@ -123,6 +137,7 @@ fun SubagentOrb(
 internal const val ORB_EYE_SCALE = 1.4f
 internal val OrbEyes = EyeShape.Agent.enlarged(ORB_EYE_SCALE)
 internal const val EYE_SPHERE = 0.49f
+private const val PETTED_LIDS = 0.94f
 private const val BODY_SHARE = 0.92f
 private const val HOP_SHARE = 0.07f
 private const val RING_SHARE = 0.075f
