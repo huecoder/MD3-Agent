@@ -99,7 +99,7 @@ internal fun MediaTile(
             model = image.file,
             contentDescription = image.name,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().padding(inset).clip(MaterialTheme.shapes.medium),
+            modifier = Modifier.fillMaxSize().padding(inset).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh),
         )
         if (selecting) SelectionMark(selected, Modifier.align(Alignment.TopStart).padding(MARK_MARGIN))
     }

@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.feature.home
 
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -27,7 +28,7 @@ fun Modifier.dragToSelect(
     isSelectable: (Any) -> Boolean,
     onRange: (anchor: String, current: String) -> Unit,
     onEnd: () -> Unit,
-): Modifier = dragSelect(list, scope, { list.keyAt(it.y) }, isSelectable, onRange, onEnd)
+): Modifier = dragSelect(list, { list.layoutInfo.orientation }, scope, { list.keyAt(it) }, isSelectable, onRange, onEnd)
 
 fun Modifier.dragToSelect(
     grid: LazyGridState,
@@ -35,10 +36,11 @@ fun Modifier.dragToSelect(
     isSelectable: (Any) -> Boolean,
     onRange: (anchor: String, current: String) -> Unit,
     onEnd: () -> Unit,
-): Modifier = dragSelect(grid, scope, { grid.keyAt(it) }, isSelectable, onRange, onEnd)
+): Modifier = dragSelect(grid, { Orientation.Vertical }, scope, { grid.keyAt(it) }, isSelectable, onRange, onEnd)
 
 private fun Modifier.dragSelect(
     scrollable: ScrollableState,
+    orientation: () -> Orientation,
     scope: CoroutineScope,
     keyAt: (Offset) -> Any?,
     isSelectable: (Any) -> Boolean,
@@ -53,7 +55,13 @@ private fun Modifier.dragSelect(
         val letGo = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitReleaseOrSlide(down) }
         if (letGo != null) return@awaitEachGesture
 
+        val horizontal = orientation() == Orientation.Horizontal
         var finger = down.position
+        fun speed(): Float {
+            val position = if (horizontal) finger.x else finger.y
+            val length = if (horizontal) size.width else size.height
+            return edgeSpeed(position, length.toFloat(), edge, maxSpeed)
+        }
         var autoScroll: Job? = null
         fun extendTo(position: Offset) {
             val key = keyAt(position)?.takeIf(isSelectable) as? String ?: return
@@ -67,11 +75,10 @@ private fun Modifier.dragSelect(
                 change.consume()
                 finger = change.position
                 extendTo(finger)
-                val speed = edgeSpeed(finger.y, size.height.toFloat(), edge, maxSpeed)
-                if (speed != 0f && autoScroll?.isActive != true) {
+                if (speed() != 0f && autoScroll?.isActive != true) {
                     autoScroll = scope.launch {
                         while (isActive) {
-                            val current = edgeSpeed(finger.y, size.height.toFloat(), edge, maxSpeed)
+                            val current = speed()
                             if (current == 0f) break
                             scrollable.scrollBy(current)
                             extendTo(finger)
@@ -94,15 +101,16 @@ private suspend fun AwaitPointerEventScope.awaitReleaseOrSlide(down: PointerInpu
     }
 }
 
-private fun edgeSpeed(y: Float, height: Float, edge: Float, maxSpeed: Float): Float = when {
-    y < edge -> -maxSpeed * (1f - (y / edge).coerceIn(0f, 1f))
-    y > height - edge -> maxSpeed * (1f - ((height - y) / edge).coerceIn(0f, 1f))
+private fun edgeSpeed(position: Float, length: Float, edge: Float, maxSpeed: Float): Float = when {
+    position < edge -> -maxSpeed * (1f - (position / edge).coerceIn(0f, 1f))
+    position > length - edge -> maxSpeed * (1f - ((length - position) / edge).coerceIn(0f, 1f))
     else -> 0f
 }
 
-private fun LazyListState.keyAt(y: Float): Any? {
-    val contentY = (y + layoutInfo.viewportStartOffset).toInt()
-    return layoutInfo.visibleItemsInfo.firstOrNull { contentY in it.offset until it.offset + it.size }?.key
+private fun LazyListState.keyAt(position: Offset): Any? {
+    val along = if (layoutInfo.orientation == Orientation.Horizontal) position.x else position.y
+    val content = (along + layoutInfo.viewportStartOffset).toInt()
+    return layoutInfo.visibleItemsInfo.firstOrNull { content in it.offset until it.offset + it.size }?.key
 }
 
 private fun LazyGridState.keyAt(position: Offset): Any? {

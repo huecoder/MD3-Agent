@@ -1,7 +1,14 @@
 package dev.huecoder.md3agent.feature.files
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,9 +31,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +56,7 @@ import dev.huecoder.md3agent.data.files.LibraryRoot
 import dev.huecoder.md3agent.data.files.ViewableFile
 import dev.huecoder.md3agent.feature.chat.lightbox.LightboxHost
 import dev.huecoder.md3agent.feature.chat.lightbox.LocalLightbox
+import dev.huecoder.md3agent.feature.home.dragToSelect
 import dev.huecoder.md3agent.feature.main.MainNavBarClearance
 import dev.huecoder.md3agent.feature.main.MainTab
 import dev.huecoder.md3agent.feature.main.ScrollToTopOnReselect
@@ -105,10 +115,10 @@ fun FilesScreen(onOpenFolder: (LibraryRoot) -> Unit, onOpenMedia: () -> Unit) {
                 item(key = "media-header") {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         SectionHeader(stringResource(R.string.files_media), Modifier.weight(1f), topPadding = 8.dp)
-                        if (!media.isNullOrEmpty()) TextButton(onClick = onOpenMedia) { Text(stringResource(R.string.files_media_all)) }
+                        if (media?.isEmpty() != true) TextButton(onClick = onOpenMedia) { Text(stringResource(R.string.files_media_all)) }
                     }
                 }
-                item(key = "media-strip") { MediaStrip(media, selection, viewModel::toggle) }
+                item(key = "media-strip") { MediaStrip(media, selection, viewModel::toggle, viewModel::selectRange, viewModel::endRange) }
                 item(key = "folders-header") { SectionHeader(stringResource(R.string.files_folders)) }
                 item(key = "mine") {
                     RootRow(MaterialSymbols.Rounded.Folder, R.string.files_root_mine, R.string.files_root_mine_summary, index = 0) { onOpenFolder(LibraryRoot.MINE) }
@@ -130,10 +140,20 @@ fun FilesScreen(onOpenFolder: (LibraryRoot) -> Unit, onOpenMedia: () -> Unit) {
 }
 
 @Composable
-private fun MediaStrip(media: List<ViewableFile>?, selection: Set<String>, onToggle: (ViewableFile) -> Unit) {
+private fun MediaStrip(
+    media: List<ViewableFile>?,
+    selection: Set<String>,
+    onToggle: (ViewableFile) -> Unit,
+    onSelectRange: (anchor: String, current: String) -> Unit,
+    onRangeEnd: () -> Unit,
+) {
+    if (media == null) {
+        MediaStripSkeleton()
+        return
+    }
     val lightbox = LocalLightbox.current
-    val recent = media.orEmpty().take(STRIP_SIZE)
-    if (media != null && recent.isEmpty()) {
+    val recent = media.take(STRIP_SIZE)
+    if (recent.isEmpty()) {
         Text(
             stringResource(R.string.files_media_empty),
             style = MaterialTheme.typography.bodyMedium,
@@ -142,16 +162,41 @@ private fun MediaStrip(media: List<ViewableFile>?, selection: Set<String>, onTog
         )
         return
     }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val stripState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    LazyRow(
+        state = stripState,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.dragToSelect(stripState, scope, isSelectable = { true }, onRange = onSelectRange, onEnd = onRangeEnd),
+    ) {
         itemsIndexed(recent, key = { _, image -> image.file.path }) { index, image ->
             MediaTile(
                 image = image,
                 selected = image.file.path in selection,
                 selecting = selection.isNotEmpty(),
-                onClick = { if (selection.isEmpty()) lightbox?.show(media.orEmpty(), index) else onToggle(image) },
+                onClick = { if (selection.isEmpty()) lightbox?.show(media, index) else onToggle(image) },
                 onLongClick = { onToggle(image) },
                 modifier = Modifier.size(THUMB_SIZE),
             )
+        }
+    }
+}
+
+@Composable
+private fun MediaStripSkeleton() {
+    val pulse = rememberInfiniteTransition(label = "skeleton").animateFloat(
+        initialValue = 1f,
+        targetValue = SKELETON_DIM,
+        animationSpec = infiniteRepeatable(tween(SKELETON_PULSE_MS), RepeatMode.Reverse),
+        label = "pulse",
+    )
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        userScrollEnabled = false,
+        modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = pulse.value },
+    ) {
+        items(STRIP_SIZE) {
+            Box(Modifier.size(THUMB_SIZE).background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium))
         }
     }
 }
@@ -169,4 +214,6 @@ private fun RootRow(icon: ImageVector, title: Int, summary: Int, index: Int, onC
 
 private const val STRIP_SIZE = 15
 private const val ROOT_COUNT = 2
+private const val SKELETON_DIM = 0.45f
+private const val SKELETON_PULSE_MS = 700
 private val THUMB_SIZE = 96.dp
