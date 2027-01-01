@@ -14,7 +14,7 @@ body:
     attributes:
       label: App version
       description: Settings, About.
-      placeholder: "1.0.0"
+      placeholder: "1.0.1"
     validations:
       required: true
   - type: input
