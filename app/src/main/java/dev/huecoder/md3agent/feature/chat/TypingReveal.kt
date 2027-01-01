@@ -1,10 +1,13 @@
 package dev.huecoder.md3agent.feature.chat
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -16,7 +19,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
 import com.mikepenz.markdown.model.MarkdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotator
-import com.mikepenz.markdown.model.parseMarkdown
 import dev.huecoder.md3agent.data.settings.TypingMode
 import dev.huecoder.md3agent.data.settings.TypingStyle
 import dev.huecoder.md3agent.ui.markdown.MarkdownBlocks
@@ -40,9 +42,18 @@ fun ReplyText(text: String, isStreaming: Boolean, style: TypingStyle, modifier: 
     val blocks = remember(shown) { MarkdownBlocks.split(shown) }
     val color = MaterialTheme.colorScheme.onSurface
     MarkdownBlocksContent(blocks, reply, modifier) { block ->
-        val parsed = remember(block.markdown) { parseMarkdown(block.markdown) }
-        val annotator = if (tail == 0 || isStopped) PlainAnnotator else fadeAnnotator(frontier - block.start, tail, color, cuts)
-        MarkdownContent(parsed, annotator, reply)
+        val live = remember { LiveMarkdown() }
+        val fades = tail > 0 && !isStopped
+        val settleBefore = if (fades) (frontier - tail).toInt() - block.start else Int.MAX_VALUE
+        Column(Modifier.fillMaxWidth()) {
+            live.update(block.markdown, settleBefore).forEach { segment ->
+                key(segment.start) {
+                    val annotator = if (fades && !segment.isSettled) fadeAnnotator(frontier - block.start - segment.start, tail, color, cuts) else PlainAnnotator
+                    val look = remember(segment.state, if (segment.isSettled && segment.isPlain) reply.marks else reply) { reply }
+                    MarkdownContent(segment.state, annotator, look)
+                }
+            }
+        }
     }
 }
 

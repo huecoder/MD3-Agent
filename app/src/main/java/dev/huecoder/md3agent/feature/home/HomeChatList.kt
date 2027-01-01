@@ -188,9 +188,10 @@ private fun ChatRow(
 @Composable
 private fun previewOf(entry: ChatEntry): AnnotatedString? {
     val draft = entry.draft
-    if (draft == null) return entry.chat.lastMessage?.let(ChatPreview::of)?.takeIf { it.isNotEmpty() }?.let(::AnnotatedString)
+    val source = if (draft == null) entry.chat.lastMessage else draft.text
+    val content = remember(source) { source?.let(ChatPreview::of).orEmpty() }
+    if (draft == null) return content.takeIf { it.isNotEmpty() }?.let(::AnnotatedString)
     val label = stringResource(R.string.home_draft_label)
-    val content = ChatPreview.of(draft.text)
     val labelColor = MaterialTheme.colorScheme.error
     return buildAnnotatedString {
         withStyle(SpanStyle(color = labelColor)) { append(label) }

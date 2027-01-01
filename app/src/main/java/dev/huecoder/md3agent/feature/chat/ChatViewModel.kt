@@ -49,6 +49,7 @@ import dev.huecoder.md3agent.ui.text.UiText
 import dev.huecoder.md3agent.voice.ReplySpeaker
 import dev.huecoder.md3agent.voice.SpeechSynthesizer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,6 +62,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -170,9 +172,11 @@ class ChatViewModel(
                     ChatUiState(agentId = agent.id, agentName = agent.name).withChatSettings(current.chat).withSelection(chosen ?: current.activeSelection, current.chat)
                 }
             } else {
-                combine(chats.observeChat(id), chats.observeBranch(id), runner.drafts, appSettings, pendingFocus) { chat, branch, drafts, current, focus ->
+                val rounds = RoundCache()
+                val draft = runner.drafts.map { it[id] }.distinctUntilChanged().paced(DRAFT_INTERVAL_MS)
+                combine(chats.observeChat(id), chats.observeBranch(id), draft, appSettings, pendingFocus) { chat, branch, live, current, focus ->
                     val agent = current.agents.forChat(chat?.agentId)
-                    buildState(id, chat, branch, drafts[id], focus)
+                    buildState(id, chat, branch, live, focus, rounds)
                         .copy(agentId = agent.id, agentName = agent.name)
                         .withChatSettings(current.chat)
                         .copy(canSpeak = current.voice.hasProviders)
@@ -186,6 +190,7 @@ class ChatViewModel(
             val shown = ChatTimeline.paginate(state.messages, pages, state.focusItemId)
             state.copy(messages = if (state.isCompacting) shown + ChatItem.Compaction(COMPACTING_ID, null, null) else shown)
         }
+        .flowOn(Dispatchers.Default)
         .combine(offerDismissed) { state, dismissed -> state.withOffer(dismissed) }
         .combine(pending) { state, attached -> state.copy(pendingAttachments = attached.items, isImporting = attached.importing > 0, incognito = incognito) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ChatUiState(chatId = initialChatId))
@@ -203,10 +208,11 @@ class ChatViewModel(
 
     val subagents: StateFlow<List<SubagentUi>> = chatId
         .flatMapLatest { id ->
-            if (id == null) flowOf(emptyList()) else combine(chats.observeSubagents(id), runner.subagents.live, runner.drafts, prompts.pending) { rows, live, drafts, asked ->
+            if (id == null) flowOf(emptyList()) else combine(chats.observeSubagents(id), runner.subagents.live, runner.drafts.paced(DRAFT_INTERVAL_MS), prompts.pending) { rows, live, drafts, asked ->
                 SubagentList.build(rows, live, drafts, asked.keys)
             }
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val isLiveSubagent: StateFlow<Boolean> = combine(chatId, runner.subagents.live, runner.drafts) { id, live, drafts -> id != null && (id in live || id in drafts) }
@@ -543,8 +549,8 @@ class ChatViewModel(
         _speechError.value = null
     }
 
-    private fun buildState(id: String, chat: ChatEntity?, branch: ChatBranch, draft: StreamingDraft?, focus: String?): ChatUiState {
-        val items = ChatTimeline.build(branch.messages, draft, branch.versions)
+    private fun buildState(id: String, chat: ChatEntity?, branch: ChatBranch, draft: StreamingDraft?, focus: String?, rounds: RoundCache): ChatUiState {
+        val items = ChatTimeline.build(branch.messages, draft, branch.versions, rounds)
         return ChatUiState(
             chatId = id,
             title = chat?.title?.let(UiText::Raw) ?: ChatUiState.NEW_CHAT_TITLE,
@@ -591,6 +597,7 @@ class ChatViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val DRAFT_INTERVAL_MS = 32L
         const val COMPACTING_ID = "compacting"
         const val AFTER_EDIT = "after-edit"
         const val SCREENSHOT_NAME = "screenshot.jpg"

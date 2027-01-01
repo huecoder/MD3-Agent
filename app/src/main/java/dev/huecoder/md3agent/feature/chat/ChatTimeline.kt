@@ -108,7 +108,8 @@ object ChatTimeline {
         return items.lastOrNull { item -> createdAt[item.id]?.let { it <= target } == true }?.id
     }
 
-    fun build(messages: List<MessageEntity>, draft: StreamingDraft?, versions: Map<String, MessageVersions> = emptyMap()): List<ChatItem> {
+    fun build(messages: List<MessageEntity>, draft: StreamingDraft?, versions: Map<String, MessageVersions> = emptyMap(), cache: RoundCache = RoundCache()): List<ChatItem> {
+        cache.startPass()
         val results = messages.filter { it.role == MessageRole.TOOL }.associateBy { it.toolCallId }
         val visible = messages.filter { it.role == MessageRole.USER || it.role == MessageRole.ASSISTANT || it.role == MessageRole.COMPACTION }
         val items = mutableListOf<ChatItem>()
@@ -116,7 +117,7 @@ object ChatTimeline {
 
         fun flushReply(isLatest: Boolean) {
             if (pendingRounds.isEmpty()) return
-            items += reply(pendingRounds.toList(), results, draft, isLatest)
+            items += reply(pendingRounds.toList(), results, draft, isLatest, cache)
             pendingRounds.clear()
         }
 
@@ -153,14 +154,16 @@ object ChatTimeline {
         return if (start == 0) items else listOf(ChatItem.LoadEarlier) + items.drop(start)
     }
 
-    private fun reply(rounds: List<MessageEntity>, results: Map<String?, MessageEntity>, draft: StreamingDraft?, isLatest: Boolean): ChatItem.Reply {
+    private fun reply(rounds: List<MessageEntity>, results: Map<String?, MessageEntity>, draft: StreamingDraft?, isLatest: Boolean, cache: RoundCache): ChatItem.Reply {
         val live = draft?.takeIf { d -> rounds.any { it.id == d.messageId } }
-        val views = rounds.map { RoundView.of(it, live) }
+        val views = rounds.map { row ->
+            if (live?.messageId == row.id) RoundView.of(row, live).settle(results, live) else cache.of(row, results) { RoundView.of(row, null).settle(results, null) }
+        }
         val isActive = draft != null && isLatest
         val usages = rounds.mapNotNull { row ->
             if (row.promptTokens != null && row.completionTokens != null) TokenUsage(row.promptTokens, row.completionTokens, row.cachedTokens ?: 0) else null
         } + listOfNotNull(live?.usage)
-        val parts = views.flatMap { it.parts(results, live?.takeIf { d -> d.messageId == it.row.id }) }.mergeAdjacentWork()
+        val parts = views.flatMap { it.parts }.mergeAdjacentWork()
         return ChatItem.Reply(
             id = rounds.first().id,
             parts = parts,
@@ -169,14 +172,19 @@ object ChatTimeline {
             startedAt = rounds.first().createdAt,
             finishedAt = if (isActive) null else rounds.last().finishedAt,
             usage = usages.reduceOrNull(TokenUsage::plus),
-            end = if (isActive) null else replyEnd(rounds, isLatest),
+            end = if (isActive) null else replyEnd(rounds, views.flatMap { it.storedCalls }, isLatest),
             anchor = rounds.first(),
             retry = live?.retry?.let { RetryNotice(it.attempt, it.limit, it.resumesAt, errorText(it.error)) },
         )
     }
 
+    class Round internal constructor(internal val parts: List<ReplyPart>, internal val storedCalls: List<ToolCall>)
+
     private class RoundView(val row: MessageEntity, val content: String, val reasoning: String, val calls: List<ToolCall>) {
-        fun parts(results: Map<String?, MessageEntity>, live: StreamingDraft?): List<ReplyPart> = buildList {
+        fun settle(results: Map<String?, MessageEntity>, live: StreamingDraft?): Round =
+            Round(parts(results, live), if (live == null) calls else TurnAssembler.decodeToolCalls(row.toolCallsJson))
+
+        private fun parts(results: Map<String?, MessageEntity>, live: StreamingDraft?): List<ReplyPart> = buildList {
             val isLive = live != null
             if (reasoning.isNotEmpty()) {
                 add(ReplyPart.Work(listOf(WorkStep.Thought(reasoning, isStreaming = isLive && content.isBlank() && calls.isEmpty()))))
@@ -259,8 +267,7 @@ object ChatTimeline {
         return ToolCallUi(id, name, parseArguments(arguments), status, result?.content, Attachment.decode(result?.attachmentsJson))
     }
 
-    private fun replyEnd(rows: List<MessageEntity>, isLatest: Boolean): ReplyEnd {
-        val calls = rows.flatMap { TurnAssembler.decodeToolCalls(it.toolCallsJson) }
+    private fun replyEnd(rows: List<MessageEntity>, calls: List<ToolCall>, isLatest: Boolean): ReplyEnd {
         val ui = calls.lastOrNull { it.name == ShowUiTool.NAME }?.let { ReplyUi.parse(it.arguments) } ?: ReplyUi(emptyList(), emptyList())
         return ReplyEnd(
             ui = ui,

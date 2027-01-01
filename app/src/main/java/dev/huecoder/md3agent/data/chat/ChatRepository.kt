@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
@@ -54,7 +55,7 @@ class ChatRepository(
     fun observeChat(chatId: String): Flow<ChatEntity?> = chatDao.observe(chatId)
 
     fun observeBranch(chatId: String): Flow<ChatBranch> =
-        combine(messageDao.observePath(chatId), messageDao.observeUserNodes(chatId)) { messages, userNodes ->
+        combine(messageDao.observePath(chatId).distinctUntilChanged(), messageDao.observeUserNodes(chatId).distinctUntilChanged()) { messages, userNodes ->
             ChatBranch(messages, MessageBranches.versions(userNodes))
         }
 

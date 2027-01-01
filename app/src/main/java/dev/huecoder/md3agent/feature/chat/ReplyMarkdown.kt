@@ -32,7 +32,7 @@ class ReplyMarkdown internal constructor(
     val markdown: String,
     val footnotes: List<Footnote>,
     val targets: FootnoteTargets,
-    private val marks: InlineMarks,
+    internal val marks: InlineMarks,
     private val references: ReferenceContent,
 ) {
     val inlineContent: MarkdownInlineContent =

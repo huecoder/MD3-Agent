@@ -78,7 +78,7 @@ fun MarkdownBlocksContent(
     modifier: Modifier = Modifier,
     text: @Composable (MarkdownBlock.Text) -> Unit,
 ) {
-    CompositionLocalProvider(LocalMathContent provides reply.math) {
+    CompositionLocalProvider(LocalMathContent provides reply.math.takeIf { it.hasFormulas }) {
         Column(modifier.fillMaxWidth().then(reply.math.measure), verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
             Blocks(blocks, text)
             if (reply.footnotes.isNotEmpty()) FootnotesView(reply)

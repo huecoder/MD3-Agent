@@ -12,7 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -35,7 +35,7 @@ import org.intellij.markdown.MarkdownTokenTypes
 import ru.noties.jlatexmath.JLatexMathDrawable
 import kotlin.math.min
 
-val LocalMathContent = staticCompositionLocalOf<MathContent?> { null }
+val LocalMathContent = compositionLocalOf<MathContent?> { null }
 
 @Stable
 class MathContent internal constructor(
@@ -45,6 +45,8 @@ class MathContent internal constructor(
     private val formulas: List<MathFormula>,
     private val heights: List<TextUnit>,
 ) {
+    val hasFormulas: Boolean get() = formulas.isNotEmpty()
+
     fun lineHeightFor(markdown: String, base: TextUnit): TextUnit {
         if (base.isUnspecified) return base
         val tallest = MathExtractor.slotPattern.findAll(markdown)

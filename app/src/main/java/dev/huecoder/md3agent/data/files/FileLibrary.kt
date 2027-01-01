@@ -62,18 +62,25 @@ class FileLibrary(
     }
 
     suspend fun media(): List<ViewableFile> = withContext(Dispatchers.IO) {
-        mediaCandidates()
+        val candidates = mediaCandidates()
+        val bySize = candidates.groupingBy { it.file.file.length() }.eachCount()
+        candidates
             .sortedByDescending { it.modifiedAt }
-            .distinctBy { contentHash(it.file.file) ?: it.file.file.path }
+            .distinctBy { candidate ->
+                val file = candidate.file.file
+                val hasSameSize = (bySize[file.length()] ?: 0) > 1
+                (if (hasSameSize) contentHash(file) else null) ?: file.path
+            }
             .map { it.file }
     }
 
     suspend fun deleteMedia(targets: Collection<ViewableFile>) = withContext(Dispatchers.IO) {
         val paths = targets.map { it.file.path }.toSet()
         val hashes = targets.mapNotNull { contentHash(it.file) }.toSet()
+        val sizes = targets.map { it.file.length() }.toSet()
         val failures = mediaCandidates()
             .map { it.file.file }
-            .filter { file -> file.path in paths || contentHash(file) in hashes }
+            .filter { file -> file.path in paths || (file.length() in sizes && contentHash(file) in hashes) }
             .mapNotNull { file -> removeTree(file) }
         failures.firstOrNull()?.let { throw it }
     }

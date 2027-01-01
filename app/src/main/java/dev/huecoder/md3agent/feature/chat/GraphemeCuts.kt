@@ -8,8 +8,11 @@ class GraphemeCuts {
     fun floor(text: String, offset: Int): Int {
         if (offset <= 0) return 0
         if (offset >= text.length) return text.length
-        iterator.setText(text)
-        return if (iterator.isBoundary(offset)) offset else iterator.preceding(offset)
+        val from = text.lastIndexOf('\n', offset - 1) + 1
+        if (from == offset) return offset
+        iterator.setText(text.substring(from, minOf(text.length, offset + LOOKAHEAD_CHARS)))
+        val local = offset - from
+        return from + if (iterator.isBoundary(local)) local else iterator.preceding(local)
     }
 
     fun forEach(text: String, start: Int, end: Int, action: (from: Int, to: Int) -> Unit) {
@@ -21,5 +24,9 @@ class GraphemeCuts {
             action(from, to)
             from = to
         }
+    }
+
+    private companion object {
+        const val LOOKAHEAD_CHARS = 32
     }
 }
