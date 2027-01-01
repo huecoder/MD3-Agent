@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_prompt_title">MD3 Agent đã có mặt trên Telegram!</string>
+    <string name="telegram_prompt_body">Các bản cập nhật và bản beta sẽ được đăng trên kênh.</string>
+    <string name="telegram_prompt_open">Mở kênh</string>
+</resources>

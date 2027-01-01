@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_prompt_title">MD3 Agent теперь в Telegram!</string>
+    <string name="telegram_prompt_body">В канале будут обновления и бета-версии.</string>
+    <string name="telegram_prompt_open">Открыть канал</string>
+</resources>

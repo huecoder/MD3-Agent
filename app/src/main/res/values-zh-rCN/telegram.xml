@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_prompt_title">MD3 Agent 上线 Telegram 了!</string>
+    <string name="telegram_prompt_body">更新和测试版会在频道中发布.</string>
+    <string name="telegram_prompt_open">打开频道</string>
+</resources>

@@ -69,6 +69,7 @@ fun MainScreen(
         .collectAsStateWithLifecycle(initialValue = true)
     val recapSeason by produceState<RecapSeason?>(null, container) { value = container.recap.seasonToShow() }
     val recapSeenYear by remember(container) { container.settings.settings.map { it.ui.recapSeenYear } }.collectAsStateWithLifecycle(initialValue = null)
+    val telegramPromptSeen by remember(container) { container.settings.settings.map { it.ui.telegramPromptSeen } }.collectAsStateWithLifecycle(initialValue = true)
     val pager = rememberPagerState { MainTab.entries.size }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -108,6 +109,9 @@ fun MainScreen(
     BackHandler(enabled = tab != MainTab.CHATS) { open(MainTab.CHATS) }
 
     updateOffer?.let { offer -> UpdatePromptDialog(offer, updatePrompt::dismiss) { updatePrompt.install(offer) } }
+    if (updateOffer == null && !telegramPromptSeen && homeState.hasChats) {
+        TelegramPromptDialog(onDone = { scope.launch { container.settings.updateInterface { it.copy(telegramPromptSeen = true) } } })
+    }
 
     CompositionLocalProvider(LocalTabReselects provides reselects) {
         ModalNavigationDrawer(

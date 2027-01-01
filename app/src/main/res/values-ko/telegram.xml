@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_prompt_title">MD3 Agent 텔레그램 채널이 열렸어요!</string>
+    <string name="telegram_prompt_body">채널에 업데이트와 베타 버전을 올릴게요.</string>
+    <string name="telegram_prompt_open">채널 열기</string>
+</resources>

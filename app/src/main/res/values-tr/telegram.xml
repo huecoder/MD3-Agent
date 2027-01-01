@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_prompt_title">MD3 Agent artık Telegram\'da!</string>
+    <string name="telegram_prompt_body">Güncellemeler ve beta sürümler kanalda paylaşılacak.</string>
+    <string name="telegram_prompt_open">Kanalı aç</string>
+</resources>
