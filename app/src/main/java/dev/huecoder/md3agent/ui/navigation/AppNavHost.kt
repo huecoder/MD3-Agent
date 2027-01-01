@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.huecoder.md3agent.feature.chat.ChatScreen
+import dev.huecoder.md3agent.feature.recap.RecapScreen
 import dev.huecoder.md3agent.feature.chat.SubagentScreen
 import dev.huecoder.md3agent.feature.main.MainScreen
 import dev.huecoder.md3agent.feature.mode.ModeScreen
@@ -134,6 +135,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                         ChatFilter.All -> Unit
                     }
                 },
+                onOpenRecap = { navController.navigate(RecapRoute) },
                 settingsDestinations = SettingsDestinations(
                     models = { navController.navigate(ModelsRoute) },
                     appearance = { navController.navigate(AppearanceRoute) },
@@ -159,6 +161,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 ),
             )
         }
+        screen<RecapRoute>(backMotion) { RecapScreen(onClose = { navController.popBackStack<RecapRoute>(inclusive = true) }) }
         screen<ChatCollectionRoute>(backMotion) { entry ->
             val route = entry.toRoute<ChatCollectionRoute>()
             HomeScreen(

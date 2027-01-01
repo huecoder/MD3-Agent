@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_close">Kapat</string>
+    <string name="recap_next">İleri</string>
+    <string name="recap_open">Aç</string>
+    <string name="recap_share">Paylaş</string>
+    <string name="recap_save">Kaydet</string>
+    <string name="recap_saved">Galeriye kaydedildi</string>
+    <string name="recap_gift">Yılının özeti</string>
+    <string name="recap_cover_your">Senin</string>
+    <string name="recap_cover_note">Birlikte yaptığımız her şey</string>
+    <string name="recap_tokens_used">Token\nharcandı</string>
+    <string name="recap_tokens">token</string>
+    <string name="recap_tokens_written">Ajanlar %1$s yazdı. Bu da</string>
+    <string name="recap_book_war_and_peace">%1$s × Savaş\nve Barış!</string>
+    <string name="recap_book_little_prince">%1$s × Küçük\nPrens!</string>
+    <string name="recap_book_page">Neredeyse\nbir sayfa!</string>
+    <string name="recap_agents_title">En iyi ajanlar</string>
+    <string name="recap_messages_title">Sohbetlerimizde</string>
+    <string name="recap_messages_user">senden mesaj</string>
+    <string name="recap_messages_agent">ajanlardan mesaj</string>
+    <string name="recap_turns">birlikte tur</string>
+    <string name="recap_met_on">Tanıştığımız gün</string>
+    <string name="recap_together_for">Birlikte geçen süre</string>
+    <string name="recap_words_user">En çok kullandığın kelimeler</string>
+    <string name="recap_words_agent">Ajanların en çok kullandıkları</string>
+    <string name="recap_model_title">Yılın modeli</string>
+    <string name="recap_deeds_title">Senin için yapılanlar</string>
+    <string name="recap_type_title">Bu yıl sen</string>
+    <string name="recap_surprise">Bir de\nsana bir\nşey var…</string>
+    <string name="recap_thanks">Teşekkür\nederiz</string>
+    <string name="recap_thanks_note">MD3 Agent kullandığın için!</string>
+    <string name="recap_card_title">%1$s yılım</string>
+    <string name="recap_card_tokens">token</string>
+    <string name="recap_card_replies">ajan yanıtı</string>
+    <string name="recap_card_messages">mesajın</string>
+    <string name="recap_card_days">gün birlikte</string>
+    <string name="recap_card_type">Tip:</string>
+    <string name="recap_card_made">Şununla yapıldı:</string>
+    <string name="recap_kind_night_owl">Gece kuşu</string>
+    <string name="recap_kind_night_owl_about">En iyi fikirler herkes uyuduktan sonra aklına gelir.</string>
+    <string name="recap_kind_early_bird">Erkenci kuş</string>
+    <string name="recap_kind_early_bird_about">Kahvaltıdan önce çoğu kişinin tüm gün yaptığından fazlasını yaparsın.</string>
+    <string name="recap_kind_builder">Çalışkan üretici</string>
+    <string name="recap_kind_builder_about">Sen istersin, dosyalar ortaya çıkar. Bu yıl sadece konuşmadın, ürettin.</string>
+    <string name="recap_kind_researcher">Meraklı kaşif</string>
+    <string name="recap_kind_researcher_about">İlk yanıtla yetinmez, hep daha fazlasını araştırırsın.</string>
+    <string name="recap_kind_commander">Telefon komutanı</string>
+    <string name="recap_kind_commander_about">Emri sen verirsin, telefon koşturur.</string>
+    <string name="recap_kind_planner">Sakin planlayıcı</string>
+    <string name="recap_kind_planner_about">Hiçbir şey gözünden kaçmaz. Önemli her şey için bir hatırlatıcı var.</string>
+    <string name="recap_kind_thinker">Derin düşünür</string>
+    <string name="recap_kind_thinker_about">İyi sorular sorar ve yanıtları dinlersin.</string>
+    <plurals name="recap_chats">
+        <item quantity="one">%1$s sohbet</item>
+        <item quantity="other">%1$s sohbet</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <plurals name="recap_files">
+        <item quantity="one">dosya oluşturuldu</item>
+        <item quantity="other">dosya oluşturuldu</item>
+    </plurals>
+    <plurals name="recap_searches">
+        <item quantity="one">arama</item>
+        <item quantity="other">arama</item>
+    </plurals>
+    <plurals name="recap_reminders">
+        <item quantity="one">hatırlatıcı</item>
+        <item quantity="other">hatırlatıcı</item>
+    </plurals>
+    <plurals name="recap_phone_actions">
+        <item quantity="one">telefonunda işlem</item>
+        <item quantity="other">telefonunda işlem</item>
+    </plurals>
+</resources>

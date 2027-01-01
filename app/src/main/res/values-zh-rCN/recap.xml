@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_close">关闭</string>
+    <string name="recap_next">下一页</string>
+    <string name="recap_open">打开</string>
+    <string name="recap_share">分享</string>
+    <string name="recap_save">保存</string>
+    <string name="recap_saved">已保存到相册</string>
+    <string name="recap_gift">你的年度回顾</string>
+    <string name="recap_cover_your">你的</string>
+    <string name="recap_cover_note">我们一起做过的一切</string>
+    <string name="recap_tokens_used">消耗\n令牌</string>
+    <string name="recap_tokens">令牌</string>
+    <string name="recap_tokens_written">智能体写了 %1$s，相当于</string>
+    <string name="recap_book_war_and_peace">%1$s × 战争\n与和平！</string>
+    <string name="recap_book_little_prince">%1$s × 小\n王子！</string>
+    <string name="recap_book_page">差不多\n一页！</string>
+    <string name="recap_agents_title">最佳智能体</string>
+    <string name="recap_messages_title">在我们的聊天里</string>
+    <string name="recap_messages_user">条来自你的消息</string>
+    <string name="recap_messages_agent">条来自智能体的消息</string>
+    <string name="recap_turns">轮对话</string>
+    <string name="recap_met_on">我们相识于</string>
+    <string name="recap_together_for">我们已经相伴</string>
+    <string name="recap_words_user">你最常用的词</string>
+    <string name="recap_words_agent">智能体最常用的词</string>
+    <string name="recap_model_title">年度模型</string>
+    <string name="recap_deeds_title">为你完成</string>
+    <string name="recap_type_title">今年的你是</string>
+    <string name="recap_surprise">还有\n一样东西\n送给你…</string>
+    <string name="recap_thanks">谢谢你</string>
+    <string name="recap_thanks_note">使用 MD3 Agent！</string>
+    <string name="recap_card_title">我的 %1$s</string>
+    <string name="recap_card_tokens">令牌</string>
+    <string name="recap_card_replies">条智能体回复</string>
+    <string name="recap_card_messages">条你的消息</string>
+    <string name="recap_card_days">天相伴</string>
+    <string name="recap_card_type">用户类型：</string>
+    <string name="recap_card_made">制作工具：</string>
+    <string name="recap_kind_night_owl">夜猫子</string>
+    <string name="recap_kind_night_owl_about">大家都睡了，你的好点子才刚刚出现。</string>
+    <string name="recap_kind_early_bird">早起鸟</string>
+    <string name="recap_kind_early_bird_about">早餐之前你做的事，比很多人一整天还多。</string>
+    <string name="recap_kind_builder">勤劳创造者</string>
+    <string name="recap_kind_builder_about">你一开口，文件就出现了。这一年你在创造，而不只是谈论。</string>
+    <string name="recap_kind_researcher">好奇探索者</string>
+    <string name="recap_kind_researcher_about">你从不满足于第一个答案，总想再查一查。</string>
+    <string name="recap_kind_commander">手机指挥官</string>
+    <string name="recap_kind_commander_about">你下命令，手机替你跑腿。</string>
+    <string name="recap_kind_planner">从容规划者</string>
+    <string name="recap_kind_planner_about">什么都逃不过你，重要的事都有提醒。</string>
+    <string name="recap_kind_thinker">深度思考者</string>
+    <string name="recap_kind_thinker_about">你提出好问题，也认真听答案。</string>
+    <plurals name="recap_chats">
+        <item quantity="other">%1$s 个聊天</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="recap_files">
+        <item quantity="other">个文件已创建</item>
+    </plurals>
+    <plurals name="recap_searches">
+        <item quantity="other">次搜索</item>
+    </plurals>
+    <plurals name="recap_reminders">
+        <item quantity="other">个提醒</item>
+    </plurals>
+    <plurals name="recap_phone_actions">
+        <item quantity="other">次手机操作</item>
+    </plurals>
+</resources>

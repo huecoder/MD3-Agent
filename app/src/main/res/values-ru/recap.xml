@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_close">Закрыть</string>
+    <string name="recap_next">Дальше</string>
+    <string name="recap_open">Открыть</string>
+    <string name="recap_share">Поделиться</string>
+    <string name="recap_save">Сохранить</string>
+    <string name="recap_saved">Сохранено в галерею</string>
+    <string name="recap_gift">Итоги твоего года</string>
+    <string name="recap_cover_your">Твой</string>
+    <string name="recap_cover_note">Всё, что мы сделали вместе</string>
+    <string name="recap_tokens_used">Токенов\nушло</string>
+    <string name="recap_tokens">токенов</string>
+    <string name="recap_tokens_written">Агенты написали %1$s. Это</string>
+    <string name="recap_book_war_and_peace">%1$s x Война\nи мир!</string>
+    <string name="recap_book_little_prince">%1$s x Маленький\nпринц!</string>
+    <string name="recap_book_page">Почти\nстраница!</string>
+    <string name="recap_agents_title">Лучшие агенты</string>
+    <string name="recap_messages_title">В наших чатах</string>
+    <string name="recap_messages_user">сообщений от тебя</string>
+    <string name="recap_messages_agent">сообщений от агентов</string>
+    <string name="recap_turns">ходов вместе</string>
+    <string name="recap_met_on">Мы познакомились</string>
+    <string name="recap_together_for">Мы вместе уже</string>
+    <string name="recap_words_user">Твои любимые слова</string>
+    <string name="recap_words_agent">Любимые слова агентов</string>
+    <string name="recap_model_title">Модель года</string>
+    <string name="recap_deeds_title">Сделано для тебя</string>
+    <string name="recap_type_title">В этом году ты</string>
+    <string name="recap_surprise">А ещё\nу меня кое-что\nдля тебя…</string>
+    <string name="recap_thanks">Спасибо\nтебе</string>
+    <string name="recap_thanks_note">за то, что ты с MD3 Agent!</string>
+    <string name="recap_card_title">Мой %1$s</string>
+    <string name="recap_card_tokens">токенов</string>
+    <string name="recap_card_replies">ответов агентов</string>
+    <string name="recap_card_messages">твоих сообщений</string>
+    <string name="recap_card_days">дней вместе</string>
+    <string name="recap_card_type">Тип:</string>
+    <string name="recap_card_made">Сделано в:</string>
+    <string name="recap_kind_night_owl">Ночная сова</string>
+    <string name="recap_kind_night_owl_about">Лучшие идеи приходят к тебе, когда все остальные уже спят.</string>
+    <string name="recap_kind_early_bird">Ранняя пташка</string>
+    <string name="recap_kind_early_bird_about">До завтрака у тебя готово больше, чем у многих за весь день.</string>
+    <string name="recap_kind_builder">Мастер на все руки</string>
+    <string name="recap_kind_builder_about">Ты просишь, и появляются файлы. В этом году ты не просто говоришь, а создаёшь.</string>
+    <string name="recap_kind_researcher">Любопытный исследователь</string>
+    <string name="recap_kind_researcher_about">Первого ответа тебе мало, всегда хочется проверить и узнать больше.</string>
+    <string name="recap_kind_commander">Командир телефона</string>
+    <string name="recap_kind_commander_about">Ты отдаёшь приказ, а телефон бегает сам.</string>
+    <string name="recap_kind_planner">Спокойный планировщик</string>
+    <string name="recap_kind_planner_about">Ничего не теряется: на всё важное есть напоминание.</string>
+    <string name="recap_kind_thinker">Глубокий мыслитель</string>
+    <string name="recap_kind_thinker_about">Ты задаёшь хорошие вопросы и слушаешь ответы.</string>
+    <plurals name="recap_chats">
+        <item quantity="one">%1$s чат</item>
+        <item quantity="few">%1$s чата</item>
+        <item quantity="many">%1$s чатов</item>
+        <item quantity="other">%1$s чата</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="recap_files">
+        <item quantity="one">файл создан</item>
+        <item quantity="few">файла создано</item>
+        <item quantity="many">файлов создано</item>
+        <item quantity="other">файла создано</item>
+    </plurals>
+    <plurals name="recap_searches">
+        <item quantity="one">поиск</item>
+        <item quantity="few">поиска</item>
+        <item quantity="many">поисков</item>
+        <item quantity="other">поиска</item>
+    </plurals>
+    <plurals name="recap_reminders">
+        <item quantity="one">напоминание</item>
+        <item quantity="few">напоминания</item>
+        <item quantity="many">напоминаний</item>
+        <item quantity="other">напоминания</item>
+    </plurals>
+    <plurals name="recap_phone_actions">
+        <item quantity="one">действие на телефоне</item>
+        <item quantity="few">действия на телефоне</item>
+        <item quantity="many">действий на телефоне</item>
+        <item quantity="other">действия на телефоне</item>
+    </plurals>
+</resources>

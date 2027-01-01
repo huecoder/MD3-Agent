@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_close">Tutup</string>
+    <string name="recap_next">Lanjut</string>
+    <string name="recap_open">Buka</string>
+    <string name="recap_share">Bagikan</string>
+    <string name="recap_save">Simpan</string>
+    <string name="recap_saved">Disimpan ke galeri</string>
+    <string name="recap_gift">Kilas balik tahunmu</string>
+    <string name="recap_cover_your">Tahunmu</string>
+    <string name="recap_cover_note">Semua yang kita lakukan bersama</string>
+    <string name="recap_tokens_used">Token\nterpakai</string>
+    <string name="recap_tokens">token</string>
+    <string name="recap_tokens_written">Agen menulis %1$s. Itu sama dengan</string>
+    <string name="recap_book_war_and_peace">%1$s × Perang\ndan Damai!</string>
+    <string name="recap_book_little_prince">%1$s × Pangeran\nCilik!</string>
+    <string name="recap_book_page">Hampir\nsatu halaman!</string>
+    <string name="recap_agents_title">Agen terbaik</string>
+    <string name="recap_messages_title">Di obrolan kita</string>
+    <string name="recap_messages_user">pesan darimu</string>
+    <string name="recap_messages_agent">pesan dari agen</string>
+    <string name="recap_turns">giliran bersama</string>
+    <string name="recap_met_on">Kita bertemu pada</string>
+    <string name="recap_together_for">Kita sudah bersama selama</string>
+    <string name="recap_words_user">Kata yang paling sering kamu pakai</string>
+    <string name="recap_words_agent">Kata favorit para agen</string>
+    <string name="recap_model_title">Model tahun ini</string>
+    <string name="recap_deeds_title">Dikerjakan untukmu</string>
+    <string name="recap_type_title">Tahun ini kamu adalah</string>
+    <string name="recap_surprise">Masih ada\nsesuatu\nuntukmu…</string>
+    <string name="recap_thanks">Terima\nkasih</string>
+    <string name="recap_thanks_note">sudah memakai MD3 Agent!</string>
+    <string name="recap_card_title">%1$s-ku</string>
+    <string name="recap_card_tokens">token terpakai</string>
+    <string name="recap_card_replies">balasan agen</string>
+    <string name="recap_card_messages">pesanmu</string>
+    <string name="recap_card_days">hari bersama</string>
+    <string name="recap_card_type">Tipe:</string>
+    <string name="recap_card_made">Dibuat dengan:</string>
+    <string name="recap_kind_night_owl">Burung hantu</string>
+    <string name="recap_kind_night_owl_about">Ide terbaikmu datang saat semua orang sudah tidur.</string>
+    <string name="recap_kind_early_bird">Si bangun pagi</string>
+    <string name="recap_kind_early_bird_about">Sebelum sarapan kamu sudah menyelesaikan lebih banyak dari orang lain seharian.</string>
+    <string name="recap_kind_builder">Si pembuat</string>
+    <string name="recap_kind_builder_about">Kamu meminta, berkas pun muncul. Tahun ini kamu membuat, bukan sekadar bicara.</string>
+    <string name="recap_kind_researcher">Penjelajah penasaran</string>
+    <string name="recap_kind_researcher_about">Jawaban pertama tidak pernah cukup, kamu selalu ingin mencari tahu.</string>
+    <string name="recap_kind_commander">Komandan ponsel</string>
+    <string name="recap_kind_commander_about">Kamu memberi perintah, ponsel yang berjalan.</string>
+    <string name="recap_kind_planner">Perencana tenang</string>
+    <string name="recap_kind_planner_about">Tidak ada yang terlewat. Semua hal penting punya pengingat.</string>
+    <string name="recap_kind_thinker">Pemikir dalam</string>
+    <string name="recap_kind_thinker_about">Kamu mengajukan pertanyaan bagus dan mendengarkan jawabannya.</string>
+    <plurals name="recap_chats">
+        <item quantity="other">%1$s obrolan</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="recap_files">
+        <item quantity="other">berkas dibuat</item>
+    </plurals>
+    <plurals name="recap_searches">
+        <item quantity="other">pencarian</item>
+    </plurals>
+    <plurals name="recap_reminders">
+        <item quantity="other">pengingat</item>
+    </plurals>
+    <plurals name="recap_phone_actions">
+        <item quantity="other">tindakan di ponselmu</item>
+    </plurals>
+</resources>

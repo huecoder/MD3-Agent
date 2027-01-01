@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_close">Đóng</string>
+    <string name="recap_next">Tiếp</string>
+    <string name="recap_open">Mở</string>
+    <string name="recap_share">Chia sẻ</string>
+    <string name="recap_save">Lưu</string>
+    <string name="recap_saved">Đã lưu vào thư viện</string>
+    <string name="recap_gift">Tổng kết năm của bạn</string>
+    <string name="recap_cover_your">Năm</string>
+    <string name="recap_cover_note">Mọi điều chúng ta đã làm cùng nhau</string>
+    <string name="recap_tokens_used">Token\nđã dùng</string>
+    <string name="recap_tokens">token</string>
+    <string name="recap_tokens_written">Trợ lý đã viết %1$s. Tức là</string>
+    <string name="recap_book_war_and_peace">%1$s × Chiến tranh\nvà hòa bình!</string>
+    <string name="recap_book_little_prince">%1$s × Hoàng tử\nbé!</string>
+    <string name="recap_book_page">Gần\nmột trang!</string>
+    <string name="recap_agents_title">Trợ lý hàng đầu</string>
+    <string name="recap_messages_title">Trong các cuộc trò chuyện</string>
+    <string name="recap_messages_user">tin nhắn từ bạn</string>
+    <string name="recap_messages_agent">tin nhắn từ trợ lý</string>
+    <string name="recap_turns">lượt cùng nhau</string>
+    <string name="recap_met_on">Chúng ta gặp nhau ngày</string>
+    <string name="recap_together_for">Chúng ta đã bên nhau</string>
+    <string name="recap_words_user">Từ bạn dùng nhiều nhất</string>
+    <string name="recap_words_agent">Từ trợ lý dùng nhiều nhất</string>
+    <string name="recap_model_title">Mô hình của năm</string>
+    <string name="recap_deeds_title">Đã làm cho bạn</string>
+    <string name="recap_type_title">Năm nay bạn là</string>
+    <string name="recap_surprise">Còn một\nđiều nữa\ncho bạn…</string>
+    <string name="recap_thanks">Cảm ơn\nbạn</string>
+    <string name="recap_thanks_note">vì đã dùng MD3 Agent!</string>
+    <string name="recap_card_title">%1$s của tôi</string>
+    <string name="recap_card_tokens">token đã dùng</string>
+    <string name="recap_card_replies">câu trả lời</string>
+    <string name="recap_card_messages">tin nhắn của bạn</string>
+    <string name="recap_card_days">ngày bên nhau</string>
+    <string name="recap_card_type">Kiểu người dùng:</string>
+    <string name="recap_card_made">Tạo bằng:</string>
+    <string name="recap_kind_night_owl">Cú đêm</string>
+    <string name="recap_kind_night_owl_about">Ý tưởng hay nhất đến với bạn khi mọi người đã ngủ.</string>
+    <string name="recap_kind_early_bird">Người dậy sớm</string>
+    <string name="recap_kind_early_bird_about">Trước bữa sáng bạn đã làm được nhiều hơn người khác cả ngày.</string>
+    <string name="recap_kind_builder">Người kiến tạo</string>
+    <string name="recap_kind_builder_about">Bạn yêu cầu và tệp xuất hiện. Năm nay bạn tạo ra chứ không chỉ nói.</string>
+    <string name="recap_kind_researcher">Nhà thám hiểm</string>
+    <string name="recap_kind_researcher_about">Bạn không dừng ở câu trả lời đầu tiên và luôn muốn tìm hiểu thêm.</string>
+    <string name="recap_kind_commander">Chỉ huy điện thoại</string>
+    <string name="recap_kind_commander_about">Bạn ra lệnh, điện thoại lo phần còn lại.</string>
+    <string name="recap_kind_planner">Người lên kế hoạch</string>
+    <string name="recap_kind_planner_about">Không gì lọt qua bạn. Việc quan trọng nào cũng có lời nhắc.</string>
+    <string name="recap_kind_thinker">Nhà tư tưởng</string>
+    <string name="recap_kind_thinker_about">Bạn đặt câu hỏi hay và lắng nghe câu trả lời.</string>
+    <plurals name="recap_chats">
+        <item quantity="other">%1$s chat</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="recap_files">
+        <item quantity="other">tệp đã tạo</item>
+    </plurals>
+    <plurals name="recap_searches">
+        <item quantity="other">lượt tìm kiếm</item>
+    </plurals>
+    <plurals name="recap_reminders">
+        <item quantity="other">lời nhắc</item>
+    </plurals>
+    <plurals name="recap_phone_actions">
+        <item quantity="other">thao tác trên điện thoại</item>
+    </plurals>
+</resources>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_close">닫기</string>
+    <string name="recap_next">다음</string>
+    <string name="recap_open">열기</string>
+    <string name="recap_share">공유</string>
+    <string name="recap_save">저장</string>
+    <string name="recap_saved">갤러리에 저장됨</string>
+    <string name="recap_gift">올해의 기록</string>
+    <string name="recap_cover_your">당신의</string>
+    <string name="recap_cover_note">우리가 함께한 모든 것</string>
+    <string name="recap_tokens_used">사용한\n토큰</string>
+    <string name="recap_tokens">토큰</string>
+    <string name="recap_tokens_written">에이전트가 쓴 양은 %1$s, 무려</string>
+    <string name="recap_book_war_and_peace">전쟁과 평화\n× %1$s!</string>
+    <string name="recap_book_little_prince">어린 왕자\n× %1$s!</string>
+    <string name="recap_book_page">거의\n한 페이지!</string>
+    <string name="recap_agents_title">최고의 에이전트</string>
+    <string name="recap_messages_title">우리의 채팅에서</string>
+    <string name="recap_messages_user">내가 보낸 메시지</string>
+    <string name="recap_messages_agent">에이전트의 메시지</string>
+    <string name="recap_turns">함께한 턴</string>
+    <string name="recap_met_on">처음 만난 날</string>
+    <string name="recap_together_for">함께한 시간</string>
+    <string name="recap_words_user">내가 가장 많이 쓴 단어</string>
+    <string name="recap_words_agent">에이전트가 가장 많이 쓴 단어</string>
+    <string name="recap_model_title">올해의 모델</string>
+    <string name="recap_deeds_title">당신을 위해 한 일</string>
+    <string name="recap_type_title">올해의 당신은</string>
+    <string name="recap_surprise">그리고\n드릴 것이\n있어요…</string>
+    <string name="recap_thanks">고마워요</string>
+    <string name="recap_thanks_note">MD3 Agent와 함께해 주셔서!</string>
+    <string name="recap_card_title">나의 %1$s</string>
+    <string name="recap_card_tokens">사용한 토큰</string>
+    <string name="recap_card_replies">에이전트 답변</string>
+    <string name="recap_card_messages">내 메시지</string>
+    <string name="recap_card_days">함께한 날</string>
+    <string name="recap_card_type">사용자 유형:</string>
+    <string name="recap_card_made">만든 앱:</string>
+    <string name="recap_kind_night_owl">밤 올빼미</string>
+    <string name="recap_kind_night_owl_about">모두가 잠든 뒤에 가장 좋은 아이디어가 떠오르네요.</string>
+    <string name="recap_kind_early_bird">아침형 인간</string>
+    <string name="recap_kind_early_bird_about">아침 식사 전에 남들의 하루치를 해내네요.</string>
+    <string name="recap_kind_builder">부지런한 제작자</string>
+    <string name="recap_kind_builder_about">부탁하면 파일이 생겨요. 올해는 말보다 만드는 해였어요.</string>
+    <string name="recap_kind_researcher">호기심 탐험가</string>
+    <string name="recap_kind_researcher_about">첫 번째 답에 멈추지 않고 늘 더 찾아봐요.</string>
+    <string name="recap_kind_commander">휴대폰 사령관</string>
+    <string name="recap_kind_commander_about">명령만 내리면 휴대폰이 알아서 움직여요.</string>
+    <string name="recap_kind_planner">차분한 계획가</string>
+    <string name="recap_kind_planner_about">놓치는 일이 없어요. 중요한 일에는 늘 알림이 있죠.</string>
+    <string name="recap_kind_thinker">깊은 사색가</string>
+    <string name="recap_kind_thinker_about">좋은 질문을 하고 답에 귀 기울여요.</string>
+    <plurals name="recap_chats">
+        <item quantity="other">채팅 %1$s개</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <plurals name="recap_files">
+        <item quantity="other">만든 파일</item>
+    </plurals>
+    <plurals name="recap_searches">
+        <item quantity="other">검색</item>
+    </plurals>
+    <plurals name="recap_reminders">
+        <item quantity="other">알림</item>
+    </plurals>
+    <plurals name="recap_phone_actions">
+        <item quantity="other">휴대폰 작업</item>
+    </plurals>
+</resources>

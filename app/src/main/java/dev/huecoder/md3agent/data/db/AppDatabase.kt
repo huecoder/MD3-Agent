@@ -1,5 +1,6 @@
 package dev.huecoder.md3agent.data.db
 
+import dev.huecoder.md3agent.data.recap.RecapDao
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Database
@@ -19,6 +20,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun folderDao(): FolderDao
     abstract fun reminderDao(): ReminderDao
     abstract fun revisionDao(): RevisionDao
+    abstract fun recapDao(): RecapDao
 
     companion object {
         private const val FILE_NAME = "assistant.db"

@@ -24,6 +24,8 @@ class MemoryStore(
 
     suspend fun instant(): List<MemoryEntity> = dao.listTier(MemoryTier.INSTANT)
 
+    suspend fun all(): List<MemoryEntity> = dao.all()
+
     suspend fun get(id: String): MemoryEntity? = dao.get(id.trim().lowercase())
 
     suspend fun save(tier: MemoryTier, title: String, content: String): MemoryEntity {

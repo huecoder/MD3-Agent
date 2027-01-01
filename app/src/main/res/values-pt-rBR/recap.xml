@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_close">Fechar</string>
+    <string name="recap_next">Avançar</string>
+    <string name="recap_open">Abrir</string>
+    <string name="recap_share">Compartilhar</string>
+    <string name="recap_save">Salvar</string>
+    <string name="recap_saved">Salvo na galeria</string>
+    <string name="recap_gift">Retrospectiva do seu ano</string>
+    <string name="recap_cover_your">Seu</string>
+    <string name="recap_cover_note">Tudo o que fizemos juntos</string>
+    <string name="recap_tokens_used">Tokens\nusados</string>
+    <string name="recap_tokens">tokens</string>
+    <string name="recap_tokens_written">Os agentes escreveram %1$s. São</string>
+    <string name="recap_book_war_and_peace">%1$s × Guerra\ne paz!</string>
+    <string name="recap_book_little_prince">%1$s × O Pequeno\nPríncipe!</string>
+    <string name="recap_book_page">Quase\numa página!</string>
+    <string name="recap_agents_title">Top agentes</string>
+    <string name="recap_messages_title">Nas nossas conversas</string>
+    <string name="recap_messages_user">mensagens suas</string>
+    <string name="recap_messages_agent">mensagens dos agentes</string>
+    <string name="recap_turns">turnos juntos</string>
+    <string name="recap_met_on">Nos conhecemos em</string>
+    <string name="recap_together_for">Estamos juntos há</string>
+    <string name="recap_words_user">Suas palavras mais usadas</string>
+    <string name="recap_words_agent">As mais usadas pelos agentes</string>
+    <string name="recap_model_title">Modelo do ano</string>
+    <string name="recap_deeds_title">Feito para você</string>
+    <string name="recap_type_title">Este ano você foi</string>
+    <string name="recap_surprise">E ainda\ntem algo\npara você…</string>
+    <string name="recap_thanks">Muito\nobrigado</string>
+    <string name="recap_thanks_note">por usar o MD3 Agent!</string>
+    <string name="recap_card_title">Meu %1$s</string>
+    <string name="recap_card_tokens">tokens usados</string>
+    <string name="recap_card_replies">respostas</string>
+    <string name="recap_card_messages">suas mensagens</string>
+    <string name="recap_card_days">dias juntos</string>
+    <string name="recap_card_type">Tipo:</string>
+    <string name="recap_card_made">Feito com:</string>
+    <string name="recap_kind_night_owl">Coruja noturna</string>
+    <string name="recap_kind_night_owl_about">As melhores ideias chegam quando todo mundo já foi dormir.</string>
+    <string name="recap_kind_early_bird">Ave madrugadora</string>
+    <string name="recap_kind_early_bird_about">Você faz mais antes do café do que muita gente no dia todo.</string>
+    <string name="recap_kind_builder">Mente criadora</string>
+    <string name="recap_kind_builder_about">Você pede e os arquivos aparecem. Este ano foi de criar, não só de falar.</string>
+    <string name="recap_kind_researcher">Mente curiosa</string>
+    <string name="recap_kind_researcher_about">Você nunca para na primeira resposta e sempre quer saber mais.</string>
+    <string name="recap_kind_commander">Comandante móvel</string>
+    <string name="recap_kind_commander_about">Você dá a ordem e o celular faz o caminho.</string>
+    <string name="recap_kind_planner">Mente organizada</string>
+    <string name="recap_kind_planner_about">Nada escapa de você. Há um lembrete para tudo o que importa.</string>
+    <string name="recap_kind_thinker">Mente profunda</string>
+    <string name="recap_kind_thinker_about">Você faz boas perguntas e escuta as respostas.</string>
+    <plurals name="recap_chats">
+        <item quantity="one">%1$s conversa</item>
+        <item quantity="many">%1$s conversas</item>
+        <item quantity="other">%1$s conversas</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d dias</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <plurals name="recap_files">
+        <item quantity="one">arquivo criado</item>
+        <item quantity="many">arquivos criados</item>
+        <item quantity="other">arquivos criados</item>
+    </plurals>
+    <plurals name="recap_searches">
+        <item quantity="one">busca</item>
+        <item quantity="many">buscas</item>
+        <item quantity="other">buscas</item>
+    </plurals>
+    <plurals name="recap_reminders">
+        <item quantity="one">lembrete</item>
+        <item quantity="many">lembretes</item>
+        <item quantity="other">lembretes</item>
+    </plurals>
+    <plurals name="recap_phone_actions">
+        <item quantity="one">ação no seu celular</item>
+        <item quantity="many">ações no seu celular</item>
+        <item quantity="other">ações no seu celular</item>
+    </plurals>
+</resources>

@@ -20,6 +20,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import dev.huecoder.md3agent.data.recap.RecapSeason
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,11 +61,14 @@ fun MainScreen(
     onOpenFolder: (LibraryRoot) -> Unit,
     onOpenMedia: () -> Unit,
     onOpenCollection: (ChatFilter) -> Unit,
+    onOpenRecap: () -> Unit,
     settingsDestinations: SettingsDestinations,
 ) {
     val container = (LocalContext.current.applicationContext as App).container
     val hasProvider by remember(container) { container.settings.settings.map { it.providers.isNotEmpty() } }
         .collectAsStateWithLifecycle(initialValue = true)
+    val recapSeason by produceState<RecapSeason?>(null, container) { value = container.recap.seasonToShow() }
+    val recapSeenYear by remember(container) { container.settings.settings.map { it.ui.recapSeenYear } }.collectAsStateWithLifecycle(initialValue = null)
     val pager = rememberPagerState { MainTab.entries.size }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -130,6 +135,8 @@ fun MainScreen(
                             onOpenMessage = onOpenMessage,
                             onOpenSettings = { open(MainTab.SETTINGS) },
                             onOpenDrawer = { scope.launch { drawerState.open() } },
+                            recapSeen = recapSeason?.let { season -> recapSeenYear?.let { it == season.year } },
+                            onOpenRecap = onOpenRecap,
                         )
                         MainTab.FILES -> FilesScreen(onOpenFolder = onOpenFolder, onOpenMedia = onOpenMedia)
                         MainTab.SETTINGS -> SettingsScreen(destinations = settingsDestinations)

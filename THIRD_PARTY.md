@@ -8,6 +8,12 @@ Vendor glyphs in `app/src/main/res/drawable/ic_vendor_*.xml` are monochrome trac
 # Fonts
 
 - [Google Sans](https://github.com/googlefonts/googlesans) (SIL OFL 1.1, Copyright 2025 The Google Sans Project Authors): `app/src/main/res/font/google_sans.ttf`, license text in `licenses/GoogleSans-OFL.txt`
+- [Google Sans Flex](https://github.com/googlefonts/googlesans-flex) (SIL OFL 1.1, Copyright 2015 The Google Sans Flex Authors): `app/src/main/res/font/google_sans_flex.ttf`, a Latin subset with the width axis, license text in `licenses/GoogleSansFlex-OFL.txt`
+- [Roboto Flex](https://github.com/TypeNetwork/Roboto-Flex) (SIL OFL 1.1, Copyright 2017 The Roboto Flex Project Authors): `app/src/main/res/font/roboto_flex.ttf`, a Cyrillic subset with the width axis, license text in `licenses/RobotoFlex-OFL.txt`
+
+# Word lists
+
+- [Stopwords ISO](https://github.com/stopwords-iso/stopwords-iso) (MIT, Copyright (c) 2020 Gene Diaz): `app/src/main/assets/recap/stopwords.txt`, merged and extended
 
 # Cursors
 

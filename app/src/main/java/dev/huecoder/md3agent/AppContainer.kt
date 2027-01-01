@@ -31,6 +31,8 @@ import dev.huecoder.md3agent.tools.chats.ExportChatTool
 import dev.huecoder.md3agent.tools.chats.ListChatsTool
 import dev.huecoder.md3agent.tools.chats.ReadChatTool
 import dev.huecoder.md3agent.tools.chats.SearchMessagesTool
+import dev.huecoder.md3agent.data.recap.RecapRepository
+import dev.huecoder.md3agent.data.recap.RecapWriter
 import dev.huecoder.md3agent.data.updates.UpdateChecker
 import dev.huecoder.md3agent.data.updates.UpdateDownloader
 import dev.huecoder.md3agent.data.chat.ChatRepository
@@ -287,6 +289,9 @@ class AppContainer(context: Context) {
         }
     }
 
+    val recap = RecapRepository(database.recapDao(), settings, appContext.assets)
+    val recapWriter = RecapWriter(recap, memories, completions, modelCatalog, settings, File(appContext.filesDir, RECAP_DIR))
+
     val updates = UpdateChecker(httpClients, BuildConfig.VERSION_NAME)
     val updateDownloader = UpdateDownloader(appContext, applicationScope, BuildConfig.VERSION_NAME)
 
@@ -359,6 +364,7 @@ class AppContainer(context: Context) {
         const val UPLOADS_DIR = "uploads"
         const val REVISIONS_DIR = "revisions"
         const val MODEL_CATALOG_DIR = "model-catalog"
+        const val RECAP_DIR = "recap"
         const val SKILLS_DIR = "skills"
         const val INCOGNITO_DIR = "incognito"
     }

@@ -41,6 +41,7 @@ import com.composables.icons.materialsymbols.rounded.Close
 import com.composables.icons.materialsymbols.rounded.Menu
 import com.composables.icons.materialsymbols.rounded.Select_all
 import dev.huecoder.md3agent.R
+import dev.huecoder.md3agent.feature.recap.RecapGift
 import dev.huecoder.md3agent.feature.models.ModelPickerSheet
 import dev.huecoder.md3agent.ui.avatar.AgentLook
 import dev.huecoder.md3agent.ui.components.BackButton
@@ -55,6 +56,8 @@ fun HomeScreen(
     collection: ChatFilter? = null,
     onBack: () -> Unit = {},
     onOpenDrawer: () -> Unit = {},
+    recapSeen: Boolean? = null,
+    onOpenRecap: () -> Unit = {},
 ) {
     val viewModel = appViewModel { HomeViewModel(it.chats, it.settings, it.conversations, collection ?: ChatFilter.All) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -120,10 +123,12 @@ fun HomeScreen(
                             Text(stringResource(R.string.home_empty_trash))
                         }
                     } else if (collection == null) {
+                        if (recapSeen != null) RecapGift(recapSeen, onOpenRecap)
                         if (state.hasProvider) DefaultAgentButton(
                             look = AgentLook.of(state.agents.active),
                             onClick = { pickingModel = true },
                             modifier = Modifier.padding(end = 8.dp),
+                            hintsAtGift = recapSeen == false,
                         )
                     }
                 },

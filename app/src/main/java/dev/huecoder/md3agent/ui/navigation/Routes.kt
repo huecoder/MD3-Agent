@@ -46,6 +46,9 @@ data object ToolSettingsRoute
 data object SkillsRoute
 
 @Serializable
+data object RecapRoute
+
+@Serializable
 data object UsageRoute
 
 @Serializable

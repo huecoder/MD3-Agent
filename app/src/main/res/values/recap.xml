@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recap_close">Close</string>
+    <string name="recap_next">Next</string>
+    <string name="recap_open">Open</string>
+    <string name="recap_share">Share</string>
+    <string name="recap_save">Save</string>
+    <string name="recap_saved">Saved to gallery</string>
+    <string name="recap_gift">Your year in review</string>
+    <string name="recap_cover_your">Your</string>
+    <string name="recap_cover_note">Everything we did together</string>
+    <string name="recap_tokens_used">Tokens\nused</string>
+    <string name="recap_tokens">tokens</string>
+    <string name="recap_tokens_written">Agents wrote %1$s. That’s</string>
+    <string name="recap_book_war_and_peace">%1$s × War and\nPeace!</string>
+    <string name="recap_book_little_prince">%1$s × The Little\nPrince!</string>
+    <string name="recap_book_page">Almost\na page!</string>
+    <string name="recap_agents_title">Top agents</string>
+    <string name="recap_messages_title">In our chats</string>
+    <string name="recap_messages_user">messages from you</string>
+    <string name="recap_messages_agent">messages from agents</string>
+    <string name="recap_turns">turns together</string>
+    <string name="recap_met_on">We met on</string>
+    <string name="recap_together_for">We’ve been together for</string>
+    <string name="recap_words_user">Most used words by you</string>
+    <string name="recap_words_agent">Most used words by agents</string>
+    <string name="recap_model_title">Model of the year</string>
+    <string name="recap_deeds_title">Done for you</string>
+    <string name="recap_type_title">This year you were a</string>
+    <string name="recap_surprise">Also there is\nsomething\nfor you…</string>
+    <string name="recap_thanks">Thank\nyou</string>
+    <string name="recap_thanks_note">for using MD3 Agent!</string>
+    <string name="recap_card_title">My %1$s</string>
+    <string name="recap_card_tokens">tokens used</string>
+    <string name="recap_card_replies">agent replies</string>
+    <string name="recap_card_messages">your messages</string>
+    <string name="recap_card_days">days together</string>
+    <string name="recap_card_type">User type:</string>
+    <string name="recap_card_made">Made with:</string>
+    <string name="recap_kind_night_owl">Night owl</string>
+    <string name="recap_kind_night_owl_about">The best ideas come to you after everyone else has gone to sleep.</string>
+    <string name="recap_kind_early_bird">Early bird</string>
+    <string name="recap_kind_early_bird_about">You get more done before breakfast than most people do all day.</string>
+    <string name="recap_kind_builder">Busy builder</string>
+    <string name="recap_kind_builder_about">You ask, files appear. This year you made things instead of just talking about them.</string>
+    <string name="recap_kind_researcher">Curious explorer</string>
+    <string name="recap_kind_researcher_about">You never stop at the first answer and always want to look it up.</string>
+    <string name="recap_kind_commander">Phone commander</string>
+    <string name="recap_kind_commander_about">You give the order, the phone does the walking.</string>
+    <string name="recap_kind_planner">Calm planner</string>
+    <string name="recap_kind_planner_about">Nothing slips by you. There is a reminder for everything that matters.</string>
+    <string name="recap_kind_thinker">Deep thinker</string>
+    <string name="recap_kind_thinker_about">You ask good questions and listen to the answers.</string>
+    <plurals name="recap_chats">
+        <item quantity="one">%1$s chat</item>
+        <item quantity="other">%1$s chats</item>
+    </plurals>
+    <plurals name="recap_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="recap_files">
+        <item quantity="one">file created</item>
+        <item quantity="other">files created</item>
+    </plurals>
+    <plurals name="recap_searches">
+        <item quantity="one">search</item>
+        <item quantity="other">searches</item>
+    </plurals>
+    <plurals name="recap_reminders">
+        <item quantity="one">reminder</item>
+        <item quantity="other">reminders</item>
+    </plurals>
+    <plurals name="recap_phone_actions">
+        <item quantity="one">action on your phone</item>
+        <item quantity="other">actions on your phone</item>
+    </plurals>
+</resources>
