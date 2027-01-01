@@ -11,7 +11,7 @@ data class InterfaceSettings(
     val lastUpdateCheckAt: Long = 0,
     val dismissedUpdateVersion: String = "",
     val recapSeenYear: Int = 0,
-    val telegramPromptSeen: Boolean = false,
+    val telegramChannelSeen: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_HAPTIC_STRENGTH = 0.85f

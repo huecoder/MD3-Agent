@@ -3,4 +3,5 @@
     <string name="telegram_prompt_title">¡MD3 Agent está en Telegram!</string>
     <string name="telegram_prompt_body">En el canal publicaré novedades y versiones beta.</string>
     <string name="telegram_prompt_open">Abrir canal</string>
+    <string name="telegram_prompt_subscribers">suscriptores</string>
 </resources>

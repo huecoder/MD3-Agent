@@ -3,4 +3,5 @@
     <string name="telegram_prompt_title">MD3 Agent ada di Telegram!</string>
     <string name="telegram_prompt_body">Pembaruan dan versi beta akan diposting di channel.</string>
     <string name="telegram_prompt_open">Buka channel</string>
+    <string name="telegram_prompt_subscribers">pelanggan</string>
 </resources>
