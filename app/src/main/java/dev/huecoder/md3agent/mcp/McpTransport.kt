@@ -3,6 +3,7 @@ package dev.huecoder.md3agent.mcp
 import dev.huecoder.md3agent.data.settings.HeaderEntry
 import dev.huecoder.md3agent.net.HttpStatusException
 import dev.huecoder.md3agent.net.executeCancellable
+import dev.huecoder.md3agent.net.userHeader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -103,7 +104,7 @@ class McpTransport(
             .post(body.toRequestBody(JSON_MEDIA))
             .header("Accept", ACCEPT)
             .apply {
-                headers.forEach { header(it.name, it.value) }
+                headers.forEach { userHeader(it.name.trim(), it.value.trim(), ::McpException) }
                 authorization?.let { header(AUTHORIZATION, it) }
                 sessionId?.let { header(SESSION_HEADER, it) }
                 protocolVersion?.let { header(VERSION_HEADER, it) }

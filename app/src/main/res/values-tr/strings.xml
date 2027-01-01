@@ -148,6 +148,7 @@
     <string name="provider_header_value">Değer</string>
     <string name="provider_header_remove">Başlığı kaldır</string>
     <string name="provider_header_add">Başlık ekle</string>
+    <string name="provider_header_latin_only">Yalnızca Latin karakterler, adda boşluk olmadan</string>
     <string name="chat_settings_section_replies">Yanıtlar</string>
     <string name="chat_settings_section_header">Sohbet başlığı</string>
     <string name="chat_settings_header_style">Başlık stili</string>

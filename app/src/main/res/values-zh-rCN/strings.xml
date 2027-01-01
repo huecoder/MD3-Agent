@@ -160,6 +160,7 @@
     <string name="provider_header_value">值</string>
     <string name="provider_header_remove">移除请求头</string>
     <string name="provider_header_add">添加请求头</string>
+    <string name="provider_header_latin_only">仅限拉丁字符，名称中不能有空格</string>
     <string name="chat_settings_section_replies">回复</string>
     <string name="chat_settings_section_header">聊天顶栏</string>
     <string name="chat_settings_header_style">顶栏样式</string>

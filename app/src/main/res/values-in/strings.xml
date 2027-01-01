@@ -147,6 +147,7 @@
     <string name="provider_header_value">Nilai</string>
     <string name="provider_header_remove">Hapus header</string>
     <string name="provider_header_add">Tambah header</string>
+    <string name="provider_header_latin_only">Hanya karakter Latin, nama tanpa spasi</string>
     <string name="chat_settings_section_replies">Balasan</string>
     <string name="chat_settings_section_header">Header obrolan</string>
     <string name="chat_settings_header_style">Gaya header</string>

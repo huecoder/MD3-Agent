@@ -149,6 +149,7 @@
     <string name="provider_header_value">Valor</string>
     <string name="provider_header_remove">Quitar cabecera</string>
     <string name="provider_header_add">Añadir cabecera</string>
+    <string name="provider_header_latin_only">Solo caracteres latinos, sin espacios en el nombre</string>
     <string name="chat_settings_section_replies">Respuestas</string>
     <string name="chat_settings_section_header">Cabecera del chat</string>
     <string name="chat_settings_header_style">Estilo de cabecera</string>

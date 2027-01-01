@@ -147,6 +147,7 @@
     <string name="provider_header_value">Giá trị</string>
     <string name="provider_header_remove">Xóa header</string>
     <string name="provider_header_add">Thêm header</string>
+    <string name="provider_header_latin_only">Chỉ ký tự Latinh, tên không có dấu cách</string>
     <string name="chat_settings_section_replies">Phản hồi</string>
     <string name="chat_settings_section_header">Đầu cuộc trò chuyện</string>
     <string name="chat_settings_header_style">Kiểu phần đầu</string>

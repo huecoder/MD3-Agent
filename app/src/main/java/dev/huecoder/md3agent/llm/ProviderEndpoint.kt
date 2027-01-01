@@ -4,6 +4,7 @@ import dev.huecoder.md3agent.data.settings.ApiFormat
 import dev.huecoder.md3agent.data.settings.ChatGptAuth
 import dev.huecoder.md3agent.data.settings.ProviderProfile
 import dev.huecoder.md3agent.net.NetworkFailureKind
+import dev.huecoder.md3agent.net.userHeader
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
@@ -20,18 +21,18 @@ class ProviderEndpoint(val provider: ProviderProfile) {
         val builder = Request.Builder().url(url)
         val key = provider.apiKey.trim()
         when (provider.format) {
-            ApiFormat.OPENAI -> if (key.isNotEmpty()) builder.header("Authorization", "Bearer $key")
-            ApiFormat.DEEPSEEK -> if (key.isNotEmpty()) builder.header("Authorization", "Bearer $key")
+            ApiFormat.OPENAI -> if (key.isNotEmpty()) builder.userHeader("Authorization", "Bearer $key", ProviderException::InvalidConfiguration)
+            ApiFormat.DEEPSEEK -> if (key.isNotEmpty()) builder.userHeader("Authorization", "Bearer $key", ProviderException::InvalidConfiguration)
             ApiFormat.OPENAI_RESPONSES -> provider.chatGptAuth?.let { builder.chatGptHeaders(it) }
-                ?: if (key.isNotEmpty()) builder.header("Authorization", "Bearer $key") else Unit
+                ?: if (key.isNotEmpty()) builder.userHeader("Authorization", "Bearer $key", ProviderException::InvalidConfiguration) else Unit
             ApiFormat.ANTHROPIC -> {
-                if (key.isNotEmpty()) builder.header("x-api-key", key)
+                if (key.isNotEmpty()) builder.userHeader("x-api-key", key, ProviderException::InvalidConfiguration)
                 builder.header("anthropic-version", ANTHROPIC_VERSION)
             }
-            ApiFormat.GEMINI -> if (key.isNotEmpty()) builder.header("x-goog-api-key", key)
-            ApiFormat.ELEVENLABS -> if (key.isNotEmpty()) builder.header("xi-api-key", key)
+            ApiFormat.GEMINI -> if (key.isNotEmpty()) builder.userHeader("x-goog-api-key", key, ProviderException::InvalidConfiguration)
+            ApiFormat.ELEVENLABS -> if (key.isNotEmpty()) builder.userHeader("xi-api-key", key, ProviderException::InvalidConfiguration)
         }
-        provider.extraHeaders.filter { it.name.isNotBlank() }.forEach { builder.header(it.name.trim(), it.value) }
+        provider.extraHeaders.filter { it.name.isNotBlank() }.forEach { builder.userHeader(it.name.trim(), it.value.trim(), ProviderException::InvalidConfiguration) }
         return builder
     }
 

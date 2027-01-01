@@ -148,6 +148,7 @@
     <string name="provider_header_value">Значение</string>
     <string name="provider_header_remove">Убрать заголовок</string>
     <string name="provider_header_add">Добавить заголовок</string>
+    <string name="provider_header_latin_only">Только латиница, в названии без пробелов</string>
     <string name="chat_settings_section_replies">Ответы</string>
     <string name="chat_settings_section_header">Шапка чата</string>
     <string name="chat_settings_header_style">Стиль шапки</string>

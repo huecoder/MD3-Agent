@@ -162,6 +162,7 @@
     <string name="provider_header_value">Value</string>
     <string name="provider_header_remove">Remove header</string>
     <string name="provider_header_add">Add header</string>
+    <string name="provider_header_latin_only">Latin characters only, no spaces in the name</string>
     <string name="chat_settings_section_replies">Replies</string>
     <string name="chat_settings_section_header">Chat header</string>
     <string name="chat_settings_header_style">Header style</string>

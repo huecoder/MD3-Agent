@@ -148,6 +148,7 @@
     <string name="provider_header_value">Wert</string>
     <string name="provider_header_remove">Header entfernen</string>
     <string name="provider_header_add">Header hinzufügen</string>
+    <string name="provider_header_latin_only">Nur lateinische Zeichen, keine Leerzeichen im Namen</string>
     <string name="chat_settings_section_replies">Antworten</string>
     <string name="chat_settings_section_header">Chat-Kopf</string>
     <string name="chat_settings_header_style">Kopfzeilenstil</string>

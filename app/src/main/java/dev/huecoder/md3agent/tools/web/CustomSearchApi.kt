@@ -2,6 +2,7 @@ package dev.huecoder.md3agent.tools.web
 
 import dev.huecoder.md3agent.data.settings.CustomSearch
 import dev.huecoder.md3agent.data.settings.SearchMethod
+import dev.huecoder.md3agent.net.userHeader
 import dev.huecoder.md3agent.tools.ToolArgumentException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -26,7 +27,7 @@ internal object CustomSearchApi {
         val url = fill(template, values, ::urlEncoded).toHttpUrlOrNull()
             ?: throw ToolArgumentException("Custom search address is not a valid URL: \"$template\"")
         val builder = Request.Builder().url(url).header("Accept", "application/json")
-        custom.headers.filter { it.name.isNotBlank() }.forEach { builder.header(it.name.trim(), fill(it.value, values) { text -> text }) }
+        custom.headers.filter { it.name.isNotBlank() }.forEach { builder.userHeader(it.name.trim(), fill(it.value, values) { text -> text }.trim(), ::ToolArgumentException) }
         if (custom.method == SearchMethod.GET) return builder.get().build()
         if (custom.body.isBlank()) throw ToolArgumentException("Custom search sends a POST request, so its body is needed in tool settings")
         return builder.post(fill(custom.body, values, ::jsonEscaped).toRequestBody(jsonBody)).build()
